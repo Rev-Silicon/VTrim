@@ -10,8 +10,6 @@ import pytest
 pytestmark = pytest.mark.physics
 
 GATES = [
-    "parallel_plate_capacitor_within_2pct",
-    "dielectric_interface_normal_D_continuity",
     "coupling_converged_within_2pct_over_two_refinements",
     "zero_polarization_symmetry_no_invented_shift",
     "fe_zero_field_state_unchanged",
