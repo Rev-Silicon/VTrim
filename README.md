@@ -2,7 +2,7 @@
 
 Simulation prototype for **nonvolatile post-fabrication threshold-voltage trimming of vertically stacked complementary FETs (CFETs)** using a localized HZO ferroelectric trim electrode, and its effect on clocked sense-amplifier input-referred offset.
 
-> **Status: scaffold (gate G1).** Interfaces, schemas, configs and tests exist; no physics, circuit or calibration pipeline is implemented and **no simulation results exist yet**. All material and geometry parameters in `configs/` are `unresolved`.
+> **Status: foundation (gate G1).** The first F1 electrostatic benchmarks pass on test fixtures. The full experiment pipelines are pending. Device and material parameters in `configs/` remain `unresolved`.
 > Simulation is not experimental validation. Keep this repository private until team/IP approval.
 
 - New here? Start with [briefs/00_project_overview.md](briefs/00_project_overview.md).
@@ -17,14 +17,14 @@ Simulation prototype for **nonvolatile post-fabrication threshold-voltage trimmi
 
 ## Quick start
 
-Requires [uv](https://docs.astral.sh/uv/) (Python 3.12 is fetched automatically). ngspice is needed for circuit work.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and follow the
+[setup guide](docs/SETUP.md) for your OS. Run these commands from the repo root:
 
 ```bash
-uv sync --locked          # pinned environment
-uv run vtrim doctor       # toolchain check (optional backends report "unavailable")
-uv run vtrim list         # experiments E01–E10
-uv run pytest -q          # unit + schema + import-rule tests
-make check                # ruff + mypy + tests
+uv sync --locked
+uv run --locked vtrim doctor
+uv run --locked python scripts/check.py
+uv run --locked vtrim list
 ```
 
 Planned once pipelines exist:
@@ -33,7 +33,7 @@ Planned once pipelines exist:
 uv run vtrim run E01 --config configs/experiments/E01.yaml
 uv run vtrim run E08 --seed 42 --samples 1000
 uv run vtrim reproduce --manifest results/<run>/manifest.json
-uv run streamlit run apps/demo/app.py
+uv run --locked --extra demo streamlit run apps/demo/app.py
 ```
 
 Running an unimplemented experiment writes a manifest with `status: unavailable`. It never writes placeholder numbers.

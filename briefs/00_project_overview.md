@@ -1,6 +1,6 @@
 # Brief 00: VTrim project overview and phases
 
-*Read time: ~5 min. Status as of 3 Dec 2026: repository scaffold only; no simulations have run.*
+*Read time: ~5 min. Status as of 3 Dec 2026: setup scripts and the first F1 electrostatic fixture checks are ready. Full CFET experiments are pending.*
 
 ## The problem in one paragraph
 
@@ -58,6 +58,11 @@ We compare six device variants on the same mismatch samples:
 | 6 | **Demo + narrative** | Jan 13–18 | **G5**: demo reads only verified artifacts; every claim maps to a manifest; mentor review |
 | 7 | **Freeze + submit** | Jan 21–24 | **G6**: clean-checkout rerun, 8–12 PDF slides, ≤7-min pitch, code submitted, receipt verified |
 
+**Latest check:** the 2D parallel-plate and layered dielectric fixtures agree with their
+analytic references. Next for E01 is the region-tagged CFET mesh. The circuit smoke run
+starts once we have ngspice and an inverter netlist. The [setup guide](../docs/SETUP.md)
+has the exact fixture command.
+
 **Critical path:** physics validation. **Fallbacks** if it slips:
 - If transport/TCAD isn't working by Dec 20, ship validated electrostatics plus a labeled compact sensitivity sweep.
 - If n/p trimming can't be done independently (ill-conditioned K), study shared-wall or single-branch compensation.
@@ -76,6 +81,7 @@ Simulation evidence, 8–12 PDF slides, a ≤7-minute recorded pitch, and docume
 
 ## Where to go next
 
-- Research briefs: [01 CFET & mismatch](01_cfet_and_mismatch.md) · [02 HZO](02_hzo_ferroelectrics.md) · [03 Electrostatics](03_electrostatics_and_coupling.md) · [04 Sense amp](04_sense_amp_offset.md) · [05 Calibration](05_calibration_loop.md) · [06 Prior art](06_prior_art_and_novelty.md) · [07 Validation](07_validation_and_statistics.md)
+- Getting started: [Brief 10 — Workflow and tools](10_workflow_and_tools.md) and the [setup guide](../docs/SETUP.md).
+- Research topics: [briefs index](README.md).
 - Full detail: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md), [docs/PHYSICS.md](../docs/PHYSICS.md), [docs/ROADMAP.md](../docs/ROADMAP.md)
 - How agents and people work in the repo: [agents/README.md](../agents/README.md)
