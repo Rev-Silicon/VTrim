@@ -26,7 +26,7 @@ def _git_commit() -> str | None:
         return None
 
 
-def cmd_doctor(_: argparse.Namespace) -> int:
+def cmd_doctor(args: argparse.Namespace) -> int:
     print(f"vtrim {__version__} | python {platform.python_version()} | {platform.platform()}")
     required = ["numpy", "scipy", "pydantic", "yaml", "jsonschema", "matplotlib"]
     optional_py = ["devsim", "gmsh", "streamlit"]
@@ -39,8 +39,10 @@ def cmd_doctor(_: argparse.Namespace) -> int:
         found = importlib.util.find_spec(mod) is not None
         print(f"  [{'ok' if found else 'unavailable'}] {mod} (optional)")
     ng = shutil.which("ngspice")
-    print(f"  [{'ok' if ng else 'unavailable'}] ngspice (circuit backend) {ng or ''}")
-    return 0 if ok else 1
+    ng_status = "ok" if ng else ("MISSING" if args.require_ngspice else "unavailable")
+    ng_role = "required for circuit work" if args.require_ngspice else "circuit backend"
+    print(f"  [{ng_status}] ngspice ({ng_role})" + (f" {ng}" if ng else ""))
+    return 0 if ok and (ng or not args.require_ngspice) else 1
 
 
 def cmd_list(_: argparse.Namespace) -> int:
@@ -89,7 +91,11 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="vtrim", description=__doc__)
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("doctor", help="check toolchain").set_defaults(fn=cmd_doctor)
+    doctor = sub.add_parser("doctor", help="check toolchain")
+    doctor.add_argument(
+        "--require-ngspice", action="store_true", help="fail if ngspice is missing from PATH"
+    )
+    doctor.set_defaults(fn=cmd_doctor)
     sub.add_parser("list", help="list experiments").set_defaults(fn=cmd_list)
     r = sub.add_parser("run", help="run an experiment")
     r.add_argument("experiment")

@@ -22,7 +22,7 @@ jobs:
       - name: Install ngspice
         run: sudo apt-get update && sudo apt-get install -y ngspice
       - run: uv sync --locked
-      - run: uv run vtrim doctor
+      - run: uv run --locked vtrim doctor --require-ngspice
       - name: Physics + integration smoke
         run: uv run pytest -q -m "physics or integration or needs_ngspice"
       - name: Slow suite
