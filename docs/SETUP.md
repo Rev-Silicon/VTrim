@@ -77,7 +77,8 @@ For an optional Python tool, select the corresponding extra for the command, for
 
 1. **E01 geometry and electrostatics.** Solve an analytic parallel-plate case and a two-layer
    dielectric case first. Compare potential, field, and charge per metre with the known
-   solutions. The fixture command below runs today. The CFET geometry and mesh study follow.
+   solutions. The fixture commands below also generate region-tagged B0, B1 and V1 meshes
+   and check a fixed-voltage field solve on V1.
 2. **E02 ferroelectric state and E03 coupling.** Check pulse history, bounded polarization,
    and save/reload behavior. Measure how retained polarization changes the simulated channel
    potential under explicit screening and boundary assumptions.
@@ -92,10 +93,15 @@ For an optional Python tool, select the corresponding extra for the command, for
 
 ```text
 uv run --locked pytest -q tests/physics/test_parallel_plates.py
+uv run --locked python scripts/e01_fixture.py --variant V1 --subdivisions 2
 uv run --locked vtrim list
 ```
 
-The E01 checks are F1 electrostatic test fixtures with synthetic inputs. They run through
-pytest and produce no experiment manifest. The current `vtrim run E01` entry point still
-reports `unavailable` for a full experiment. The [roadmap](ROADMAP.md) tracks phase gates
-and [brief 00](../briefs/00_project_overview.md) records the latest milestone.
+The E01 script prints JSON marked `is_fixture: true` and `classification: assumed`.
+It reports mesh areas and electrode node counts for each variant. V1 also reports F1
+conductor charges from a fixed-voltage solve with uniform permittivity. Use `--variant B0`
+or `--variant B1` for geometry alone, or `--upper-tier p` to swap the tier order.
+
+The preview and pytest checks produce no experiment manifest. The current `vtrim run E01`
+entry point reports `unavailable` for a full experiment. The [roadmap](ROADMAP.md) tracks
+phase gates and [brief 00](../briefs/00_project_overview.md) records the latest milestone.

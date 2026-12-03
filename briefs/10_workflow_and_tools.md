@@ -29,9 +29,9 @@ the [setup guide](../docs/SETUP.md).
 ## What we will do
 
 1. Start with a capacitor whose electric field and charge can be calculated by hand.
-   The first two F1 electrostatic benchmarks run today.
-2. Work toward CFET geometry, then model how pulses change the HZO state and how that
-   state couples to each transistor.
+   The first two F1 electrostatic benchmarks and the V1 field fixture run today.
+2. Build on the existing CFET mesh to model how pulses change the HZO state and how
+   that state couples to each transistor.
 3. Build the circuit baseline, measure the offset and close the loop with a bounded
    program-and-verify controller.
 4. Compare device variants on the same input samples and report uncertainty and failures.
@@ -43,5 +43,5 @@ The [roadmap](../docs/ROADMAP.md) gives the gate criteria.
 ## Open questions
 
 The Linux setup still needs verification on the target machine. The first actual
-ngspice circuit smoke run comes with its netlist. The current passing capacitor
-checks are test fixtures.
+ngspice circuit smoke run comes with its netlist. The current capacitor and CFET
+checks use synthetic test inputs.

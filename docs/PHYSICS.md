@@ -9,7 +9,10 @@ for data passed between models.
   The first F1 solver uses fixed top and bottom plates, insulated sides and zero free
   charge and polarization. The [analytic fixtures](../tests/physics/test_parallel_plates.py)
   check linear potential, terminal charge, and continuity of normal displacement in
-  a layered dielectric.
+  a layered dielectric. The [CFET mesh](../src/vtrim/device/mesh.py) represents a single
+  sheet per tier with explicitly chosen tier order, dielectric padding and an interface-aligned
+  grid. The [V1 fixture](../tests/physics/test_cfet_fields.py) uses uniform permittivity to
+  verify that the two trim terminals can be driven separately under insulated outer boundaries.
 - **Ferroelectric state.** The planned HZO model tracks signed, weighted domain states
   through pulses using the local electric field. It keeps retained state available for
   subsequent read and programming steps. Count polarization charge once in the field solve.

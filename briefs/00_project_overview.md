@@ -1,6 +1,6 @@
 # Brief 00: VTrim project overview and phases
 
-*Read time: ~5 min. Status as of 3 Dec 2026: setup scripts and the first F1 electrostatic fixture checks are ready. Full CFET experiments are pending.*
+*Read time: ~5 min. Status as of 3 Dec 2026: B0, B1 and V1 mesh previews and the first F1 electrostatic fixture checks are runnable. Full CFET experiments are pending.*
 
 ## The problem in one paragraph
 
@@ -58,10 +58,11 @@ We compare six device variants on the same mismatch samples:
 | 6 | **Demo + narrative** | Jan 13–18 | **G5**: demo reads only verified artifacts; every claim maps to a manifest; mentor review |
 | 7 | **Freeze + submit** | Jan 21–24 | **G6**: clean-checkout rerun, 8–12 PDF slides, ≤7-min pitch, code submitted, receipt verified |
 
-**Latest check:** the 2D parallel-plate and layered dielectric fixtures agree with their
-analytic references. Next for E01 is the region-tagged CFET mesh. The circuit smoke run
-starts once we have ngspice and an inverter netlist. The [setup guide](../docs/SETUP.md)
-has the exact fixture command.
+**Latest check** — The 2D capacitor and layered dielectric fixtures agree with their
+analytic references. The V1 preview drives one trim electrode at a time on a region-tagged
+mesh. Next for E01 is to connect sourced inputs and run the mesh study. The circuit smoke
+run starts once we have ngspice and an inverter netlist. The [setup guide](../docs/SETUP.md)
+has the exact preview command.
 
 **Critical path:** physics validation. **Fallbacks** if it slips:
 - If transport/TCAD isn't working by Dec 20, ship validated electrostatics plus a labeled compact sensitivity sweep.
