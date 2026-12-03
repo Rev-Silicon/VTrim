@@ -20,5 +20,9 @@ for data passed between models.
   the bias, units and fidelity used for coupling. F1 calculates fields and electrostatic
   coupling. Transistor current and circuit offset need the appropriate downstream model.
 
+Detailed references: [electrostatics](physics/ELECTROSTATICS.md) ·
+[ferroelectric model](physics/FERROELECTRIC.md) · [compact model](physics/COMPACT_MODEL.md) ·
+[circuit & calibration methodology](METHODOLOGY.md).
+
 Use SI internally, including C/m for terminal charge per out-of-plane length in a 2D
 cross-section. Use the [setup guide](SETUP.md) for commands and the implementation sequence.

@@ -14,6 +14,9 @@ Short, plain-language explainers: one page each, readable in under five minutes.
 | 05 | [Calibration loop](05_calibration_loop.md) | Measure → pulse → verify control algorithm |
 | 06 | [Prior art & novelty](06_prior_art_and_novelty.md) | What already exists, how VTrim is positioned, what not to claim |
 | 07 | [Validation & statistics](07_validation_and_statistics.md) | How we know results are trustworthy |
+| 08 | [Industry relevance](08_industry_relevance.md) | Where offset matters in real chips, today's fixes and their cost |
+| 09 | [Process feasibility](09_process_feasibility.md) | How a trim wall might fit a CFET flow; thermal budget, routing, risks |
+| 10 | [Workflow & tools](10_workflow_and_tools.md) | How we build, check and run VTrim; toolchain in plain language |
 
 ## Writing a new brief
 
