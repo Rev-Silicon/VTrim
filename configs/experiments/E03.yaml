@@ -1,0 +1,11 @@
+schema_version: 0.1.0
+experiment_id: E03
+title: Threshold/coupling
+owner: A+C
+devices:
+- V1
+- V2
+seed: 42
+samples: null
+required_evidence: K matrix, signed shifts, range, screening sensitivity
+success_thresholds: null

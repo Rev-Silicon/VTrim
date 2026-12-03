@@ -1,0 +1,12 @@
+# Record DOI + table/figure + sample conditions before changing classification.
+schema_version: 0.1.0
+material_id: sio2
+description: SiO2 interfacial / isolation dielectric
+parameters:
+- parameter_id: sio2.relative_permittivity
+  value: null
+  unit: '1'
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: stack geometry and temperature TBD

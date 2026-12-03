@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+from vtrim.cli import main
+from vtrim.core.interfaces import (
+    Controller,
+    MeasurementHistory,
+    ProgrammingAction,
+    PulseBudget,
+)
+from vtrim.experiments.registry import EXPERIMENTS
+
+
+class _StopController:
+    """FIXTURE: trivial controller used only to exercise the Protocol."""
+
+    def choose(self, history: MeasurementHistory, budget: PulseBudget) -> ProgrammingAction:
+        return ProgrammingAction(pulse=None, stop_reason="pulse_limit")
+
+
+def test_controller_protocol_conformance() -> None:
+    c = _StopController()
+    assert isinstance(c, Controller)
+    budget = PulseBudget(
+        max_pulses=0, max_abs_voltage_V=3.0, max_duration_s=1e-6, max_total_exposure_s=1e-5
+    )
+    assert c.choose(MeasurementHistory(), budget).stop_reason == "pulse_limit"
+
+
+def test_registry_complete() -> None:
+    assert list(EXPERIMENTS) == [f"E{i:02d}" for i in range(1, 11)]
+
+
+def test_cli_list_and_doctor(capsys) -> None:  # type: ignore[no-untyped-def]
+    assert main(["list"]) == 0
+    assert "E08" in capsys.readouterr().out
+    assert main(["doctor"]) == 0

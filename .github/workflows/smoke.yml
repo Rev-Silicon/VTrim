@@ -1,0 +1,30 @@
+name: simulation-smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Run nightly-scale checks (mesh refinement, paired MC)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install ngspice
+        run: sudo apt-get update && sudo apt-get install -y ngspice
+      - run: uv sync --locked
+      - run: uv run vtrim doctor
+      - name: Physics + integration smoke
+        run: uv run pytest -q -m "physics or integration or needs_ngspice"
+      - name: Slow suite
+        if: ${{ inputs.full || github.event_name == 'schedule' }}
+        run: uv run pytest -q -m slow

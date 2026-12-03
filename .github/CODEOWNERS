@@ -1,0 +1,16 @@
+# Fill in GitHub handles once workstream owners are assigned (see CONTRIBUTING.md).
+# Rules are commented out until then: an unknown handle makes CODEOWNERS invalid.
+#
+# *                         @integration-owner
+# /src/vtrim/core/          @integration-owner
+# /schemas/                 @integration-owner
+# /src/vtrim/device/        @device-owner
+# /src/vtrim/electrostatics/ @device-owner
+# /src/vtrim/ferroelectric/ @materials-owner
+# /src/vtrim/reliability/   @materials-owner
+# /configs/materials/       @materials-owner
+# /src/vtrim/compact/       @device-owner @circuit-owner
+# /src/vtrim/circuit/       @circuit-owner
+# /netlists/                @circuit-owner
+# /src/vtrim/calibration/   @control-owner
+# /docs/                    @integration-owner

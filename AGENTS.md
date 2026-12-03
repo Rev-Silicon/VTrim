@@ -1,0 +1,34 @@
+# AGENTS.md: rules for AI agents and contributors
+
+These rules apply to every coding agent (Claude, Codex, others) and every human contributor. Role-specific instructions live in [`agents/`](agents/README.md). *Status: proposed by spec v0.1; the team must review and adopt.*
+
+## Before you write anything
+1. Read [`briefs/00_project_overview.md`](briefs/00_project_overview.md), [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md), [`docs/PHYSICS.md`](docs/PHYSICS.md), [`docs/INTERFACES.md`](docs/INTERFACES.md), and the issue's acceptance criteria.
+2. Pick your role from [`agents/`](agents/README.md) and follow its procedure.
+3. Do not expand scope without an architecture decision record in `docs/decisions/`.
+
+## Scientific integrity (non-negotiable)
+- **Never invent** data, parameter values, model cards, citations, DOIs, performance improvements or tool access.
+- A missing or failed result is `null` with a status, never a plausible default. Nonconvergence is a status, not zero offset.
+- Mark fixtures (`is_fixture: true`) and assumptions (`classification: assumed`). Never ship fixture output as experiment output.
+- Preserve negative and null outcomes.
+- Exploratory values from early discussion (6.1% trim leverage, 7.3% gate-control loss, 10–50 mV target) are **unreproduced hypotheses**. Do not hardcode them or cite them as evidence.
+- State the fidelity level (F0 surrogate → F3 calibrated) with every result. Simulation is not experimental validation.
+
+## Engineering rules
+- SI units internally. Convert nm / mV / µC·cm⁻² only at user-facing boundaries. Vth is **signed** (Vth_p < 0).
+- `vtrim.core` imports no domain module, physics never imports the UI, and the calibration controller sees observations only (no hidden mismatch, except in the labeled oracle).
+- Shared contracts (`src/vtrim/core/interfaces.py`, `schemas/`) change only with owner approval and a migration note in `docs/INTERFACES.md`.
+- Optional backends (DEVSIM, Gmsh, TCAD, BSIM-CMG) are lazy-loaded and report `unavailable` when missing.
+- Never commit secrets, commercial model cards, licensed TCAD decks, paywalled PDFs or large generated outputs.
+
+## Git workflow
+- `main` is protected: changes go through reviewed PRs with green CI.
+- Branches: `feat/E01-poisson`, `feat/E02-preisach`, `fix/E06-offset`, `docs/brief-02`.
+- One small PR per issue. Include tests, the exact run command, the result manifest (if any) and limitations.
+- Do not edit another agent's unmerged files. Partition work by file.
+- Run before pushing: `make check` (ruff, mypy, pytest). If you touched the runner or simulators, also run `make smoke`.
+- Human reviewers verify equations, provenance and reproducibility. No agent-only approval.
+
+## Competition policy
+Respect the SEMI competition's originality requirements. Confirm the organizer's policy on AI-generated code and disclose assistance as required. Students must understand, verify and own all submitted work.

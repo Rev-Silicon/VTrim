@@ -1,0 +1,10 @@
+schema_version: 0.1.0
+experiment_id: E06
+title: Sense amplifier
+owner: C
+devices:
+- B0
+seed: 42
+samples: null
+required_evidence: Reference waveforms and offset search validation
+success_thresholds: null

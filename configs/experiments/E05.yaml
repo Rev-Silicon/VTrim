@@ -1,0 +1,11 @@
+schema_version: 0.1.0
+experiment_id: E05
+title: Inverter
+owner: C
+devices:
+- B0
+- B1
+seed: 42
+samples: null
+required_evidence: VTC, switching delay, energy, B0/B1 penalty
+success_thresholds: null

@@ -1,0 +1,97 @@
+# V2: Shared FE electrode / shared control. All values unresolved until sourced (see docs/ASSUMPTIONS.md).
+schema_version: 0.1.0
+device_id: V2
+description: Shared FE electrode / shared control
+purpose: Test limited controllability
+physical: true
+logic_gate_sides: 3
+trim:
+  kind: ferroelectric
+  electrodes:
+  - trim_shared
+  shared_control: true
+parameters:
+- parameter_id: v2.channel_width
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: v2.channel_thickness
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: v2.sheet_count
+  value: null
+  unit: '1'
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: v2.sheet_pitch
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: v2.channel_length
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: v2.logic_dielectric_eot
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: v2.logic_dielectric_physical_thickness
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: v2.inter_tier_spacing
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: v2.isolation_thickness
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: v2.hzo_thickness
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: null
+- parameter_id: v2.trim_logic_separation_dielectric
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: null
+- parameter_id: v2.trim_electrode_work_function
+  value: null
+  unit: V
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: null

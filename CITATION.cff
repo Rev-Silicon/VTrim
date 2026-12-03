@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "VTrim: nonvolatile post-fabrication threshold-voltage trimming for CFETs (simulation prototype)"
+version: 0.1.0
+date-released: 2026-12-03
+authors:
+  - name: "Rev-Silicon VTrim team"
+repository-code: "https://github.com/Rev-Silicon/VTrim"
+# Individual authors and license to be added after team/IP review.

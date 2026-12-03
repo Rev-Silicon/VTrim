@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vtrim/parameter.schema.json",
+  "title": "Provenanced scientific parameter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["parameter_id", "value", "unit", "classification", "source", "uncertainty"],
+  "properties": {
+    "parameter_id": {"type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$"},
+    "value": {"type": ["number", "null"]},
+    "unit": {"type": "string"},
+    "classification": {
+      "enum": ["literature", "measured", "derived", "fitted", "assumed", "design_target", "unresolved"]
+    },
+    "source": {"type": ["string", "null"]},
+    "uncertainty": {"type": ["number", "null"]},
+    "applicability": {"type": ["string", "null"]}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"classification": {"enum": ["literature", "measured", "fitted"]}}},
+      "then": {"properties": {"source": {"type": "string"}, "value": {"type": "number"}}}
+    }
+  ]
+}

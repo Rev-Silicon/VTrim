@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vtrim/run_manifest.schema.json",
+  "title": "Run manifest (mirrors vtrim.core.results.RunManifest)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "experiment_id", "run_id", "status", "model_fidelity", "is_fixture",
+               "git_commit", "config_sha256", "seed", "sample_count_requested",
+               "sample_count_completed", "parameter_sources", "metrics", "warnings", "artifacts",
+               "created_utc"],
+  "properties": {
+    "schema_version": {"const": "0.1.0"},
+    "experiment_id": {"type": "string"},
+    "run_id": {"type": "string"},
+    "status": {"enum": ["not_run", "running", "passed", "partial", "failed", "unavailable"]},
+    "model_fidelity": {"enum": ["F0_surrogate", "F1_electrostatic", "F2_transport", "F3_calibrated", "F4_experimental"]},
+    "is_fixture": {"type": "boolean"},
+    "git_commit": {"type": ["string", "null"]},
+    "config_sha256": {"type": ["string", "null"]},
+    "seed": {"type": ["integer", "null"]},
+    "sample_count_requested": {"type": ["integer", "null"]},
+    "sample_count_completed": {"type": "integer"},
+    "parameter_sources": {"type": "array", "items": {"type": "string"}},
+    "metrics": {"type": "object", "additionalProperties": {"type": ["number", "null"]}},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "artifacts": {"type": "object", "additionalProperties": {"type": "string"}},
+    "created_utc": {"type": "string"}
+  }
+}

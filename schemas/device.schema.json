@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vtrim/device.schema.json",
+  "title": "CFET device variant",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "device_id", "description", "purpose", "logic_gate_sides", "trim", "parameters"],
+  "properties": {
+    "schema_version": {"const": "0.1.0"},
+    "device_id": {"enum": ["B0", "B1", "B2", "V1", "V2", "UB"]},
+    "description": {"type": "string"},
+    "purpose": {"type": "string"},
+    "physical": {"type": "boolean", "default": true},
+    "logic_gate_sides": {"enum": [3, 4, null]},
+    "trim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "electrodes"],
+      "properties": {
+        "kind": {"enum": ["none", "passive_wall", "nonpolar_bias", "ferroelectric", "ideal"]},
+        "electrodes": {"type": "array", "items": {"type": "string"}},
+        "shared_control": {"type": "boolean", "default": false}
+      }
+    },
+    "parameters": {"type": "array", "items": {"$ref": "parameter.schema.json"}}
+  }
+}

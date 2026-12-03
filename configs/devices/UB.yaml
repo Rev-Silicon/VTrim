@@ -1,0 +1,12 @@
+# UB: Ideal threshold correction. All values unresolved until sourced (see docs/ASSUMPTIONS.md).
+schema_version: 0.1.0
+device_id: UB
+description: Ideal threshold correction
+purpose: Upper bound, not physical implementation
+physical: false
+logic_gate_sides: null
+trim:
+  kind: ideal
+  electrodes: []
+  shared_control: false
+parameters: []

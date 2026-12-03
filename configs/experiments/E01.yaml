@@ -1,0 +1,12 @@
+schema_version: 0.1.0
+experiment_id: E01
+title: Geometry and electrostatics
+owner: A
+devices:
+- B0
+- B1
+- V1
+seed: 42
+samples: null
+required_evidence: Analytic benchmarks, field maps, coupling vs mesh / dimensions
+success_thresholds: null

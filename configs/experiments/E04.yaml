@@ -1,0 +1,11 @@
+schema_version: 0.1.0
+experiment_id: E04
+title: Transistor characterization
+owner: C
+devices:
+- B0
+- B1
+seed: 42
+samples: null
+required_evidence: Id-Vg / Id-Vd, extraction criterion and fit error
+success_thresholds: null

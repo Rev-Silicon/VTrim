@@ -1,0 +1,11 @@
+schema_version: 0.1.0
+experiment_id: E07
+title: Calibration
+owner: D
+devices:
+- V1
+- V2
+seed: 42
+samples: null
+required_evidence: Pulse history, measured residual, failure reasons
+success_thresholds: null

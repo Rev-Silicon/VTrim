@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from vtrim.core.provenance import Classification, Parameter, UnresolvedParameterError
+from vtrim.core.results import RunManifest, RunStatus, read_manifest, write_manifest
+from vtrim.core.units import UnitError, from_si, to_si
+
+
+def test_unit_round_trip() -> None:
+    assert to_si(5.0, "nm") == pytest.approx(5e-9)
+    assert to_si(20.0, "uC/cm^2") == pytest.approx(0.2)
+    assert to_si(1.0, "MV/cm") == pytest.approx(1e8)
+    assert from_si(0.025, "mV") == pytest.approx(25.0)
+
+
+def test_unknown_unit_is_error() -> None:
+    with pytest.raises(UnitError):
+        to_si(1.0, "furlong")
+    with pytest.raises(ValueError):
+        Parameter(parameter_id="x.y", unit="furlong", classification=Classification.UNRESOLVED)
+
+
+def test_unresolved_parameter_refuses_use() -> None:
+    p = Parameter(
+        parameter_id="hzo.remanent_polarization",
+        unit="C/m^2",
+        classification=Classification.UNRESOLVED,
+    )
+    with pytest.raises(UnresolvedParameterError):
+        p.si()
+
+
+def test_assumed_parameter_needs_explicit_opt_in() -> None:
+    p = Parameter(
+        parameter_id="hzo.thickness_nominal",
+        value=10.0,
+        unit="nm",
+        classification=Classification.ASSUMED,
+    )
+    with pytest.raises(UnresolvedParameterError):
+        p.si()
+    assert p.si(allow_assumed=True) == pytest.approx(1e-8)
+
+
+def test_manifest_round_trip_and_null_metrics(tmp_path: Path) -> None:
+    m = RunManifest(
+        experiment_id="E08",
+        run_id="E08-test",
+        seed=42,
+        sample_count_requested=1000,
+        metrics={"baseline_offset_std_V": None, "success_rate": None},
+    )
+    path = write_manifest(tmp_path / m.run_id, m)
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    assert raw["status"] == "not_run"
+    assert raw["metrics"]["success_rate"] is None  # null, never a default number
+    assert read_manifest(path) == m
+    assert not list(path.parent.glob("*.tmp"))
+
+
+def test_manifest_matches_json_schema(tmp_path: Path) -> None:
+    from vtrim.core.config import validate
+
+    m = RunManifest(experiment_id="E01", run_id="E01-x", status=RunStatus.UNAVAILABLE)
+    validate(m.model_dump(mode="json"), "run_manifest")

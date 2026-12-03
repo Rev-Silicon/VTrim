@@ -1,0 +1,54 @@
+# Record DOI + table/figure + sample conditions before changing classification.
+schema_version: 0.1.0
+material_id: hzo
+description: Hf0.5Zr0.5O2 ferroelectric trim layer
+parameters:
+- parameter_id: hzo.relative_permittivity
+  value: null
+  unit: '1'
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: stack geometry and temperature TBD
+- parameter_id: hzo.remanent_polarization
+  value: null
+  unit: C/m^2
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: stack geometry and temperature TBD
+- parameter_id: hzo.coercive_field_positive
+  value: null
+  unit: V/m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: stack geometry and temperature TBD
+- parameter_id: hzo.coercive_field_negative
+  value: null
+  unit: V/m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: stack geometry and temperature TBD
+- parameter_id: hzo.saturation_polarization
+  value: null
+  unit: C/m^2
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: stack geometry and temperature TBD
+- parameter_id: hzo.switching_time_constant
+  value: null
+  unit: s
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: stack geometry and temperature TBD
+- parameter_id: hzo.thickness_nominal
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: stack geometry and temperature TBD

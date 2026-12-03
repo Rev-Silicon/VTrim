@@ -1,0 +1,62 @@
+[project]
+name = "vtrim"
+version = "0.1.0"
+description = "Simulation prototype: nonvolatile HZO threshold-voltage trimming for CFETs"
+readme = "README.md"
+requires-python = ">=3.12"
+# License intentionally unset pending team/IP review (spec section 10).
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "jsonschema>=4.22",
+    "matplotlib>=3.9",
+]
+
+[project.optional-dependencies]
+demo = ["streamlit>=1.36"]
+tcad = ["devsim>=2.8"]
+mesh = ["gmsh>=4.13"]
+
+[project.scripts]
+vtrim = "vtrim.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "types-PyYAML",
+    "types-jsonschema",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vtrim"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "NPY"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["vtrim"]
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "physics: analytic physics benchmarks",
+    "integration: multi-module pipeline tests",
+    "slow: long-running (nightly)",
+    "needs_ngspice: requires ngspice on PATH",
+]

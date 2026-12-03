@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vtrim/experiment.schema.json",
+  "title": "Experiment configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "experiment_id", "title", "owner", "devices", "seed", "required_evidence"],
+  "properties": {
+    "schema_version": {"const": "0.1.0"},
+    "experiment_id": {"type": "string", "pattern": "^E[0-9]{2}$"},
+    "title": {"type": "string"},
+    "owner": {"type": "string"},
+    "devices": {"type": "array", "items": {"enum": ["B0", "B1", "B2", "V1", "V2", "UB"]}},
+    "seed": {"type": "integer"},
+    "samples": {"type": ["integer", "null"], "minimum": 1},
+    "required_evidence": {"type": "string"},
+    "success_thresholds": {
+      "description": "Frozen with mentor before final runs; null until then.",
+      "type": ["object", "null"]
+    }
+  }
+}

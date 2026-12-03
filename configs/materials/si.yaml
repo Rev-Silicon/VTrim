@@ -1,0 +1,12 @@
+# Record DOI + table/figure + sample conditions before changing classification.
+schema_version: 0.1.0
+material_id: si
+description: Silicon channel
+parameters:
+- parameter_id: si.relative_permittivity
+  value: null
+  unit: '1'
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: stack geometry and temperature TBD

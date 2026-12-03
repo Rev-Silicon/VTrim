@@ -1,0 +1,75 @@
+# B0: Four-sided logic GAA, no trim. All values unresolved until sourced (see docs/ASSUMPTIONS.md).
+schema_version: 0.1.0
+device_id: B0
+description: Four-sided logic GAA, no trim
+purpose: Reference gate control
+physical: true
+logic_gate_sides: 4
+trim:
+  kind: none
+  electrodes: []
+  shared_control: false
+parameters:
+- parameter_id: b0.channel_width
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: b0.channel_thickness
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: b0.sheet_count
+  value: null
+  unit: '1'
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: b0.sheet_pitch
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: b0.channel_length
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: b0.logic_dielectric_eot
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: b0.logic_dielectric_physical_thickness
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: b0.inter_tier_spacing
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen
+- parameter_id: b0.isolation_thickness
+  value: null
+  unit: m
+  classification: unresolved
+  source: null
+  uncertainty: null
+  applicability: dimension sweep; no fabrication node chosen

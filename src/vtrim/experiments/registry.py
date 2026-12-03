@@ -1,0 +1,63 @@
+"""Experiment registry E01-E10 (spec section 9)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ExperimentSpec:
+    experiment_id: str
+    title: str
+    required_evidence: str
+    owner: str
+
+
+EXPERIMENTS: dict[str, ExperimentSpec] = {
+    e.experiment_id: e
+    for e in [
+        ExperimentSpec(
+            "E01",
+            "Geometry and electrostatics",
+            "Analytic benchmarks, field maps, coupling vs mesh / dimensions",
+            "A",
+        ),
+        ExperimentSpec(
+            "E02", "FE model", "Major/minor loops, pulse state trace, parameter source", "B"
+        ),
+        ExperimentSpec(
+            "E03",
+            "Threshold/coupling",
+            "K matrix, signed shifts, range, screening sensitivity",
+            "A+C",
+        ),
+        ExperimentSpec(
+            "E04",
+            "Transistor characterization",
+            "Id-Vg / Id-Vd, extraction criterion and fit error",
+            "C",
+        ),
+        ExperimentSpec("E05", "Inverter", "VTC, switching delay, energy, B0/B1 penalty", "C"),
+        ExperimentSpec(
+            "E06", "Sense amplifier", "Reference waveforms and offset search validation", "C"
+        ),
+        ExperimentSpec(
+            "E07", "Calibration", "Pulse history, measured residual, failure reasons", "D"
+        ),
+        ExperimentSpec(
+            "E08",
+            "Paired Monte Carlo",
+            "Before/after distributions, confidence intervals, failure rate",
+            "E",
+        ),
+        ExperimentSpec(
+            "E09",
+            "Reliability sensitivity",
+            "Drift, temperature, disturb, endurance scenarios",
+            "B",
+        ),
+        ExperimentSpec(
+            "E10", "Baseline comparison", "B0/B1/B2/V1/V2/oracle, metrics and tradeoffs", "E"
+        ),
+    ]
+}

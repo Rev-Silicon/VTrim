@@ -1,0 +1,9 @@
+schema_version: 0.1.0
+experiment_id: E02
+title: FE model
+owner: B
+devices: []
+seed: 42
+samples: null
+required_evidence: Major/minor loops, pulse state trace, parameter source
+success_thresholds: null

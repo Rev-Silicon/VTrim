@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vtrim/material.schema.json",
+  "title": "Material parameter set",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "material_id", "description", "parameters"],
+  "properties": {
+    "schema_version": {"const": "0.1.0"},
+    "material_id": {"type": "string"},
+    "description": {"type": "string"},
+    "parameters": {"type": "array", "items": {"$ref": "parameter.schema.json"}}
+  }
+}

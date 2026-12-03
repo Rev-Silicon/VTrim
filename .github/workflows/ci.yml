@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Types
+        run: uv run mypy
+      - name: Tests (unit + schema + import rules)
+        run: uv run pytest -q -m "not slow"
+      - name: Toolchain report
+        run: uv run vtrim doctor
+      - name: No large or generated files tracked
+        run: |
+          big=$(git ls-files -z | xargs -0 -I{} find {} -maxdepth 0 -size +2M -not -name '*.pdf' -print)
+          if [ -n "$big" ]; then echo "Large files tracked:"; echo "$big"; exit 1; fi
