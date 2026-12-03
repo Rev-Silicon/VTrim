@@ -1,8 +1,12 @@
-.PHONY: sync doctor lint type test smoke figures check clean agents
+.PHONY: sync doctor lint type test smoke figures check clean agents agents-check
 
-agents:  ## install agents/*.md roles as Claude Code subagents
+agents:  ## sync Claude role adapters; Codex adapters load agents/*.md directly
 	mkdir -p .claude/agents
 	for f in agents/*.md; do [ "$$(basename $$f)" = README.md ] || cp "$$f" .claude/agents/; done
+	uv run python scripts/check_agents.py
+
+agents-check:  ## verify shared, Claude and Codex role definitions stay aligned
+	uv run python scripts/check_agents.py
 
 sync:
 	uv sync --locked --all-extras
@@ -20,7 +24,7 @@ type:
 test:
 	uv run pytest -q -m "not slow"
 
-check: lint type test
+check: lint type test agents-check
 
 smoke:
 	uv run pytest -q -m "physics or integration" --maxfail=1
