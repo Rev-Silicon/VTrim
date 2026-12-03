@@ -29,6 +29,11 @@ gantt
 | G5 | Jan 18 | Demo consumes verified artifacts; claims and figures mapped to evidence; mentor review | ☐ |
 | G6 | Jan 21–24 | Freeze release, clean-checkout rerun, record pitch, PDF slides, submit, verify receipt | ☐ |
 
+Early E01 progress: the F1 parallel-plate and two-layer dielectric fixtures pass. Region-tagged
+B0, B1 and V1 meshes and a zero-polarization V1 field fixture are runnable. The full E01 gate
+still needs sourced dimensions and permittivities, followed by a mesh and dimension study.
+See [setup and workflow](SETUP.md) for the fixture command and environment setup.
+
 ## Suggested first issues (G1 → G2)
 | # | Issue | Role | Acceptance |
 |---|---|---|---|

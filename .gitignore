@@ -33,8 +33,8 @@ secrets/
 models/**/commercial/
 tcad/licensed/
 
-# Claude Code: .claude/agents/ is tracked so teammates get the role subagents
-# (agents/ is the source of truth; `make agents` re-syncs). Local settings stay local.
+# Agent adapters: .claude/agents/ and .codex/agents/ are tracked for teammates.
+# agents/ is the source of truth; `make agents` re-syncs Claude and validates both.
 #.claude/agents/
 .claude/settings.local.json
 

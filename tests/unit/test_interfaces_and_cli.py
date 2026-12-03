@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from vtrim.cli import main
 from vtrim.core.interfaces import (
     Controller,
@@ -34,3 +36,17 @@ def test_cli_list_and_doctor(capsys) -> None:  # type: ignore[no-untyped-def]
     assert main(["list"]) == 0
     assert "E08" in capsys.readouterr().out
     assert main(["doctor"]) == 0
+
+
+def test_doctor_requires_ngspice_only_when_requested(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("vtrim.cli.shutil.which", lambda _: None)
+    assert main(["doctor"]) == 0
+    assert "[unavailable] ngspice" in capsys.readouterr().out
+    assert main(["doctor", "--require-ngspice"]) == 1
+    assert "[MISSING] ngspice" in capsys.readouterr().out
+
+    monkeypatch.setattr("vtrim.cli.shutil.which", lambda _: "ngspice-path")
+    assert main(["doctor", "--require-ngspice"]) == 0
+    assert "[ok] ngspice" in capsys.readouterr().out

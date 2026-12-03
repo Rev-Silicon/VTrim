@@ -1,0 +1,835 @@
+% VTrim reference base. Compiled 2026-12-03.
+% Rule: only fields verified in the compiling session (Crossref metadata, publisher/institute page,
+% or Google Patents page) are included. Long author lists are truncated with "and others".
+% Patents use @misc for portability; publication numbers are copied exactly from Google Patents.
+% Annotations, reading depth and evidence type: see docs/REFERENCES.md.
+
+% ---------------------------------------------------------------------------
+% A. Competition and toolchain (spec [1], [6], [7], [8], [9])
+% ---------------------------------------------------------------------------
+
+@misc{semi2026guide,
+  author       = {{SEMI Foundation}},
+  title        = {Chip the Future Challenge 2026--2027: Official Competition Guide},
+  year         = {2026},
+  howpublished = {PDF},
+  url          = {https://semifoundation.org/wp-content/uploads/2026/09/SEMI_CTF-Competition-Guide_Final.pdf},
+  note         = {Spec reference [1]. Stage 2 rubric: Appendix B, pp. 18--19; submission guidelines p. 7; rubric overview p. 8. Accessed 2026-12-03}
+}
+
+@misc{semi2026ctf,
+  author       = {{SEMI Foundation}},
+  title        = {Chip the Future Challenge},
+  howpublished = {Competition homepage},
+  url          = {https://semifoundation.org/chip-the-future-challenge/},
+  note         = {Spec reference [9]. Final submission deadline 24 January 2027. Accessed 2026-12-03}
+}
+
+@misc{devsim_docs,
+  author       = {{DEVSIM LLC}},
+  title        = {{DEVSIM} {TCAD} Semiconductor Device Simulator: Documentation},
+  url          = {https://devsim.org/},
+  note         = {Spec reference [6]. Source code: https://github.com/devsim/devsim. Accessed 2026-12-03}
+}
+
+@article{sanchez2022devsim,
+  author  = {Sanchez, Juan},
+  title   = {{DEVSIM}: A {TCAD} Semiconductor Device Simulator},
+  journal = {Journal of Open Source Software},
+  volume  = {7},
+  number  = {70},
+  pages   = {3898},
+  year    = {2022},
+  doi     = {10.21105/joss.03898}
+}
+
+@manual{ngspice_manual,
+  title        = {Ngspice User's Manual},
+  organization = {ngspice developers},
+  edition      = {Version 47 (release manual listed on the documentation page)},
+  url          = {https://ngspice.sourceforge.io/docs.html},
+  note         = {Spec reference [7]. HTML manual: https://ngspice.sourceforge.io/docs/ngspice-html-manual/manual.xhtml. Accessed 2026-12-03}
+}
+
+@misc{bsimcmg_web,
+  author       = {{BSIM Group, University of California, Berkeley}},
+  title        = {{BSIM-CMG}: Common Multi-Gate {MOSFET} Compact Model},
+  url          = {https://bsim.berkeley.edu/models/bsimcmg/},
+  note         = {Spec reference [8]. Page lists release 112.1.0 (04/28/2026); Verilog-A implementation; see the Agreement for Use. Accessed 2026-12-03}
+}
+
+% ---------------------------------------------------------------------------
+% B. CFET and forksheet architecture (spec [2], [3])
+% ---------------------------------------------------------------------------
+
+@misc{imec2026mcfet,
+  author       = {{imec}},
+  title        = {Performance boosters to scale monolithic {CFET} across multiple logic technology nodes},
+  year         = {2026},
+  month        = feb,
+  howpublished = {imec article, 26 February 2026},
+  url          = {https://www.imec-int.com/en/articles/performance-boosters-scale-monolithic-cfet-across-multiple-logic-technology-nodes},
+  note         = {Spec reference [2]. Accessed 2026-12-03}
+}
+
+@misc{imec2025outerwall,
+  author       = {{imec}},
+  title        = {Outer wall forksheet to bridge nanosheet and {CFET} device architectures in the logic technology roadmap},
+  year         = {2025},
+  month        = jun,
+  howpublished = {imec article, 11 June 2025},
+  url          = {https://www.imec-int.com/en/articles/outer-wall-forksheet-bridge-nanosheet-and-cfet-device-architectures-logic-technology},
+  note         = {Spec reference [3]. Accessed 2026-12-03}
+}
+
+@misc{imec2022cfet,
+  author       = {{imec}},
+  title        = {Imec puts complementary {FET} ({CFET}) on the logic technology roadmap},
+  year         = {2022},
+  month        = jun,
+  howpublished = {imec article, 16 June 2022},
+  url          = {https://www.imec-int.com/en/articles/imec-puts-complementary-fet-cfet-logic-technology-roadmap},
+  note         = {Accessed 2026-12-03}
+}
+
+@inproceedings{ryckaert2018cfet,
+  author    = {Ryckaert, J. and Schuddinck, P. and Weckx, P. and Bouche, G. and Vincent, B. and Smith, J. and Sherazi, Y. and Mallik, A. and Mertens, H. and Demuynck, S. and others},
+  title     = {The Complementary {FET} ({CFET}) for {CMOS} scaling beyond {N3}},
+  booktitle = {2018 IEEE Symposium on VLSI Technology},
+  pages     = {141--142},
+  year      = {2018},
+  doi       = {10.1109/VLSIT.2018.8510618}
+}
+
+@inproceedings{weckx2019forksheet,
+  author    = {Weckx, P. and Ryckaert, J. and Dentoni Litta, E. and Yakimets, D. and Matagne, P. and Schuddinck, P. and Jang, D. and Chehab, B. and Baert, R. and Gupta, M. and others},
+  title     = {Novel forksheet device architecture as ultimate logic scaling device towards 2nm},
+  booktitle = {2019 IEEE International Electron Devices Meeting (IEDM)},
+  pages     = {36.5.1--36.5.4},
+  year      = {2019},
+  doi       = {10.1109/IEDM19573.2019.8993635}
+}
+
+@inproceedings{subramanian2020cfet,
+  author    = {Subramanian, S. and Hosseini, M. and Chiarella, T. and Sarkar, S. and Schuddinck, P. and Chan, B. T. and Radisic, D. and Mannaert, G. and Hikavyy, A. and Rosseel, E. and others},
+  title     = {First Monolithic Integration of {3D} Complementary {FET} ({CFET}) on 300mm Wafers},
+  booktitle = {2020 IEEE Symposium on VLSI Technology},
+  year      = {2020},
+  doi       = {10.1109/VLSITechnology18217.2020.9265073}
+}
+
+@inproceedings{huang2020stacked,
+  author    = {Huang, C.-Y. and Dewey, G. and Mannebach, E. and Phan, A. and Morrow, P. and Rachmady, W. and Tung, I.-C. and Thomas, N. and Alaan, U. and Paul, R. and others},
+  title     = {{3-D} Self-aligned Stacked {NMOS}-on-{PMOS} Nanoribbon Transistors for Continued {Moore's} Law Scaling},
+  booktitle = {2020 IEEE International Electron Devices Meeting (IEDM)},
+  pages     = {20.6.1--20.6.4},
+  year      = {2020},
+  doi       = {10.1109/IEDM13553.2020.9372066}
+}
+
+@inproceedings{schuddinck2022ppac,
+  author    = {Schuddinck, P. and Bufler, F. M. and Xiang, Y. and Farokhnejad, A. and Mirabelli, G. and Vandooren, A. and Chehab, B. and Gupta, A. and Roda Neve, C. and Hellings, G. and Ryckaert, J.},
+  title     = {{PPAC} of sheet-based {CFET} configurations for 4 track design with 16nm metal pitch},
+  booktitle = {2022 IEEE Symposium on VLSI Technology and Circuits},
+  pages     = {365--366},
+  year      = {2022},
+  doi       = {10.1109/VLSITechnologyandCir46769.2022.9830492}
+}
+
+@inproceedings{radosavljevic2023stacked,
+  author    = {Radosavljevi{\'c}, Marko and Huang, C.-Y. and Galatage, R. and Qayyum, M. F. and Wiedemer, J. A. and Clinton, E. and Bennett, D. and Ryu, H. and Thomas, N. K. and Morrow, P. and others},
+  title     = {Demonstration of a Stacked {CMOS} Inverter at 60nm Gate Pitch with Power Via and Direct Backside Device Contacts},
+  booktitle = {2023 International Electron Devices Meeting (IEDM)},
+  year      = {2023},
+  doi       = {10.1109/IEDM45741.2023.10413678}
+}
+
+@inproceedings{liao2023cfet,
+  author    = {Liao, S. and Yang, L. and Chiu, T. K. and You, W. X. and Wu, T. Y. and Yang, K. F. and Woon, W. Y. and Ho, W. D. and Lin, Z. C. and Hung, H. Y. and others},
+  title     = {Complementary Field-Effect Transistor ({CFET}) Demonstration at 48nm Gate Pitch for Future Logic Technology Scaling},
+  booktitle = {2023 International Electron Devices Meeting (IEDM)},
+  year      = {2023},
+  doi       = {10.1109/IEDM45741.2023.10413672}
+}
+
+@inproceedings{liao2024cfet,
+  author    = {Liao, S. and Yang, L. and You, W. X. and Wu, T. Y. and Lee, Y. C. and Chiu, T. K. and Hsu, J. and Ho, W. D. and Yang, Y. C. and Tsai, M. C. and others},
+  title     = {First Demonstration of Monolithic {CFET} Inverter at 48nm Gate Pitch Toward Future Logic Technology Scaling},
+  booktitle = {2024 IEEE International Electron Devices Meeting (IEDM)},
+  year      = {2024},
+  doi       = {10.1109/IEDM50854.2024.10873334}
+}
+
+@inproceedings{vandooren2024mcfet,
+  author    = {Vandooren, A. and Stiers, K. and Sheng, C. and Toledo de Carvalho Cavalcante, C. and Hosseini, M. and Batuk, D. and Peng, A. and Zhou, X. and Mertens, H. and Veloso, A. and others},
+  title     = {Monolithic-{CFET} with Direct Backside Contact to Source/Drain and Backside Dielectric Isolation},
+  booktitle = {2024 IEEE International Electron Devices Meeting (IEDM)},
+  year      = {2024},
+  doi       = {10.1109/IEDM50854.2024.10873520}
+}
+
+@inproceedings{yang2025mcfet,
+  author    = {Yang, S. and Verschueren, L. and B{\"o}mmels, J. and K{\"u}kner, H. and Lin, J. Y. and Bufler, F. M. and Sankatali, V. and Farokhnejad, A. and Van de Put, M. and Hellings, G.},
+  title     = {Multi-node scaling potential of monolithic {CFET}},
+  booktitle = {2025 IEEE International Electron Devices Meeting (IEDM)},
+  year      = {2025},
+  doi       = {10.1109/IEDM50572.2025.11353555}
+}
+
+@inproceedings{verschueren2025outerwall,
+  author    = {Verschueren, Lynn and Eneman, Geert and Yang, Sheng and B{\"o}mmels, J{\"u}rgen and Matagne, Philippe and Beltr{\'a}n Cahue{\~n}as, Katty and Sharma, Arvind and Abdi, Dawit and Mertens, Hans and Mirabelli, Gioele and Hellings, Geert},
+  title     = {Extending the Gate-All-Around ({GAA}) Era to the {A10} Node: Outer Wall Forksheet Enabling Full Channel Strain and Superior Gate Control},
+  booktitle = {2025 Symposium on VLSI Technology and Circuits},
+  year      = {2025},
+  doi       = {10.23919/VLSITechnologyandCir65189.2025.11075021}
+}
+
+@misc{moore2023spectrum,
+  author       = {Moore, Samuel K.},
+  title        = {Intel, Samsung, and {TSMC} Demo {3D}-Stacked Transistors},
+  howpublished = {IEEE Spectrum},
+  year         = {2023},
+  month        = dec,
+  url          = {https://spectrum.ieee.org/cfet-intel-samsung-tsmc},
+  note         = {Published 16 December 2023. Accessed 2026-12-03}
+}
+
+@misc{derbyshire2024cfet,
+  author       = {Derbyshire, Katherine},
+  title        = {Building {CFETs} With Monolithic And Sequential {3D}},
+  howpublished = {Semiconductor Engineering},
+  year         = {2024},
+  month        = feb,
+  url          = {https://semiengineering.com/building-cfets-with-monolithic-and-sequential-3d},
+  note         = {Published 22 February 2024. Accessed 2026-12-03}
+}
+
+@misc{shilov2026imec,
+  author       = {Shilov, Anton},
+  title        = {Imec's 2026 roadmap details 0.3nm nodes by 2038, {CFET} transistors become viable at 0.7nm},
+  howpublished = {Tom's Hardware},
+  year         = {2026},
+  month        = jun,
+  url          = {https://www.tomshardware.com/tech-industry/semiconductors/imecs-2026-roadmap-details-0-3nm-nodes-by-2038-cfet-transistors-become-viable-at-0-7nm-company-redefines-moores-law-as-cell-sizes-gain-importance-for-density},
+  note         = {Published 29 June 2026; headline truncated. Accessed 2026-12-03}
+}
+
+@misc{irds2022mm,
+  author       = {{IEEE}},
+  title        = {International Roadmap for Devices and Systems, 2022 Update: More Moore},
+  year         = {2022},
+  url          = {https://irds.ieee.org/images/files/pdf/2022/2022IRDS_MM.pdf},
+  note         = {Accessed 2026-12-03}
+}
+
+@inproceedings{jung2024splitgate,
+  author    = {Jung, Seung-Woo and Kim, In Ki and Lee, Kwang-Woon and Hong, Sung-Min},
+  title     = {Process Emulation and Device Simulation of Monolithic {CFET} Inverter and Transmission Gate with Split-Gate Structure},
+  booktitle = {2024 International Conference on Simulation of Semiconductor Processes and Devices (SISPAD)},
+  year      = {2024},
+  doi       = {10.1109/SISPAD62626.2024.10733193}
+}
+
+% ---------------------------------------------------------------------------
+% C. Variability, mismatch and sense amplifiers
+% ---------------------------------------------------------------------------
+
+@article{kola2025cfet,
+  author  = {Kola, Sekhar Reddy and Li, Yiming},
+  title   = {Simultaneously Estimating Process Variation Effect, Work Function Fluctuation, and Random Dopant Fluctuation of Gate-All-Around Silicon Nanosheet Complementary Field-Effect Transistors},
+  journal = {Nanomaterials},
+  volume  = {15},
+  number  = {17},
+  pages   = {1306},
+  year    = {2025},
+  doi     = {10.3390/nano15171306}
+}
+
+@inproceedings{chuang2024cfetvar,
+  author    = {Chuang, Min-Hui and Kola, Sekhar Reddy and Li, Yiming},
+  title     = {Characteristic Variability of {GAA} {Si} {NS} {CFETs} Induced by Process Variation Effect and Intrinsic Parameter Fluctuation},
+  booktitle = {2024 International Conference on Simulation of Semiconductor Processes and Devices (SISPAD)},
+  year      = {2024},
+  doi       = {10.1109/SISPAD62626.2024.10733115}
+}
+
+@article{kola2023ojnano,
+  author  = {Kola, Sekhar Reddy and Li, Yiming},
+  title   = {Electrical Characteristic and Power Fluctuations of {GAA} {Si} {NS} {CFETs} by Simultaneously Considering Six Process Variation Factors},
+  journal = {IEEE Open Journal of Nanotechnology},
+  volume  = {4},
+  pages   = {229--238},
+  year    = {2023},
+  doi     = {10.1109/OJNANO.2023.3335942}
+}
+
+@article{pelgrom1989matching,
+  author  = {Pelgrom, Marcel J. M. and Duinmaijer, Aad C. J. and Welbers, A. P. G.},
+  title   = {Matching properties of {MOS} transistors},
+  journal = {IEEE Journal of Solid-State Circuits},
+  volume  = {24},
+  number  = {5},
+  pages   = {1433--1439},
+  year    = {1989},
+  doi     = {10.1109/JSSC.1989.572629}
+}
+
+@article{wicht2004sense,
+  author  = {Wicht, B. and Nirschl, T. and Schmitt-Landsiedel, D.},
+  title   = {Yield and speed optimization of a latch-type voltage sense amplifier},
+  journal = {IEEE Journal of Solid-State Circuits},
+  volume  = {39},
+  number  = {7},
+  pages   = {1148--1158},
+  year    = {2004},
+  doi     = {10.1109/JSSC.2004.829399}
+}
+
+@article{razavi2015strongarm,
+  author  = {Razavi, Behzad},
+  title   = {The {StrongARM} Latch [A Circuit for All Seasons]},
+  journal = {IEEE Solid-State Circuits Magazine},
+  volume  = {7},
+  number  = {2},
+  pages   = {12--17},
+  year    = {2015},
+  doi     = {10.1109/MSSC.2015.2418155}
+}
+
+@article{park2016dram,
+  author  = {Park, J. and Shin, D.-H. and Cho, Y.-H. and Kwon, K.-W.},
+  title   = {Inverted bit-line sense amplifier with offset-cancellation capability},
+  journal = {Electronics Letters},
+  volume  = {52},
+  number  = {9},
+  pages   = {692--694},
+  year    = {2016},
+  doi     = {10.1049/el.2015.4368}
+}
+
+% ---------------------------------------------------------------------------
+% D. Ferroelectric hafnia and FeFET fundamentals (spec [4], [5])
+% ---------------------------------------------------------------------------
+
+@article{boscke2011hfo2,
+  author  = {B{\"o}scke, T. S. and M{\"u}ller, J. and Br{\"a}uhaus, D. and Schr{\"o}der, U. and B{\"o}ttger, U.},
+  title   = {Ferroelectricity in hafnium oxide thin films},
+  journal = {Applied Physics Letters},
+  volume  = {99},
+  number  = {10},
+  pages   = {102903},
+  year    = {2011},
+  doi     = {10.1063/1.3634052}
+}
+
+@article{muller2012zro2,
+  author  = {M{\"u}ller, Johannes and B{\"o}scke, Tim S. and Schr{\"o}der, Uwe and Mueller, Stefan and Br{\"a}uhaus, Dennis and B{\"o}ttger, Ulrich and Frey, Lothar and Mikolajick, Thomas},
+  title   = {Ferroelectricity in Simple Binary {ZrO2} and {HfO2}},
+  journal = {Nano Letters},
+  volume  = {12},
+  number  = {8},
+  pages   = {4318--4323},
+  year    = {2012},
+  doi     = {10.1021/nl302049k}
+}
+
+@inproceedings{trentzsch2016fefet,
+  author    = {Trentzsch, M. and Flachowsky, S. and Richter, R. and Paul, J. and Reimer, B. and Utess, D. and Jansen, S. and Mulaosmanovic, H. and Muller, S. and Slesazeck, S. and others},
+  title     = {A 28nm {HKMG} super low power embedded {NVM} technology based on ferroelectric {FETs}},
+  booktitle = {2016 IEEE International Electron Devices Meeting (IEDM)},
+  pages     = {11.5.1--11.5.4},
+  year      = {2016},
+  doi       = {10.1109/IEDM.2016.7838397}
+}
+
+@inproceedings{dunkel2017fefet,
+  author    = {D{\"u}nkel, S. and Trentzsch, M. and Richter, R. and Moll, P. and Fuchs, C. and Gehring, O. and Majer, M. and Wittek, S. and Muller, B. and Melde, T. and others},
+  title     = {A {FeFET} based super-low-power ultra-fast embedded {NVM} technology for 22nm {FDSOI} and beyond},
+  booktitle = {2017 IEEE International Electron Devices Meeting (IEDM)},
+  pages     = {19.7.1--19.7.4},
+  year      = {2017},
+  doi       = {10.1109/IEDM.2017.8268425}
+}
+
+@article{khan2020fefet,
+  author  = {Khan, Asif Islam and Keshavarzi, Ali and Datta, Suman},
+  title   = {The future of ferroelectric field-effect transistor technology},
+  journal = {Nature Electronics},
+  volume  = {3},
+  number  = {10},
+  pages   = {588--597},
+  year    = {2020},
+  doi     = {10.1038/s41928-020-00492-7}
+}
+
+@article{mulaosmanovic2021review,
+  author  = {Mulaosmanovic, Halid and Breyer, Evelyn T. and D{\"u}nkel, Stefan and Beyer, Sven and Mikolajick, Thomas and Slesazeck, Stefan},
+  title   = {Ferroelectric field-effect transistors based on {HfO2}: a review},
+  journal = {Nanotechnology},
+  volume  = {32},
+  number  = {50},
+  pages   = {502002},
+  year    = {2021},
+  doi     = {10.1088/1361-6528/ac189f}
+}
+
+@article{glasmann2025variability,
+  author  = {Glasmann, Andreu L. and Sarney, Wendy L. and McGinn, Christine K. and Hacker, Christina A. and Najmaei, Sina},
+  title   = {Analysis of Short-Channel Hafnia-Based {FeFET} Device Variability Guided by Piezoresponse Force Microscopy},
+  journal = {IEEE Transactions on Electron Devices},
+  volume  = {72},
+  number  = {11},
+  pages   = {6361--6367},
+  year    = {2025},
+  doi     = {10.1109/TED.2025.3611907},
+  note    = {Spec reference [4]}
+}
+
+@article{chae2021hzo,
+  author  = {Chae, Kisung and Kummel, Andrew C. and Cho, Kyeongjae},
+  title   = {Hafnium--zirconium oxide interface models with a semiconductor and metal for ferroelectric devices},
+  journal = {Nanoscale Advances},
+  volume  = {3},
+  number  = {16},
+  pages   = {4750--4755},
+  year    = {2021},
+  doi     = {10.1039/d1na00230a},
+  note    = {Spec reference [5]. A correction to Fig. 7 appeared in Nanoscale Advances 3(17)}
+}
+
+@inproceedings{ni2018compact,
+  author    = {Ni, Kai and Jerry, Matthew and Smith, Jeffrey A. and Datta, Suman},
+  title     = {A Circuit Compatible Accurate Compact Model for Ferroelectric-{FETs}},
+  booktitle = {2018 IEEE Symposium on VLSI Technology},
+  pages     = {131--132},
+  year      = {2018},
+  doi       = {10.1109/VLSIT.2018.8510622}
+}
+
+@inproceedings{deng2020fefet,
+  author    = {Deng, Shan and Yin, Guodong and Chakraborty, Wriddhi and Dutta, Sourav and Datta, Suman and Li, Xueqing and Ni, Kai},
+  title     = {A Comprehensive Model for Ferroelectric {FET} Capturing the Key Behaviors: Scalability, Variation, Stochasticity, and Accumulation},
+  booktitle = {2020 IEEE Symposium on VLSI Technology},
+  year      = {2020},
+  doi       = {10.1109/VLSITechnology18217.2020.9265014}
+}
+
+@article{kim2025mpb,
+  author  = {Kim, Sihyun and Kim, Hyun-Min and Kwon, Ki-Ryun and Kwon, Daewoong},
+  title   = {Stacked Nanosheet Gate-All-Around Morphotropic Phase Boundary Field-Effect Transistors},
+  journal = {Advanced Science},
+  volume  = {12},
+  number  = {18},
+  pages   = {2413090},
+  year    = {2025},
+  doi     = {10.1002/advs.202413090}
+}
+
+% ---------------------------------------------------------------------------
+% E. Multi-gate / split-gate / back-gate FE devices; FE Vth compensation
+% ---------------------------------------------------------------------------
+
+@article{mulaosmanovic2021doublegate,
+  author  = {Mulaosmanovic, Halid and Kleimaier, Dominik and D{\"u}nkel, Stefan and Beyer, Sven and Mikolajick, Thomas and Slesazeck, Stefan},
+  title   = {Ferroelectric transistors with asymmetric double gate for memory window exceeding 12 {V} and disturb-free read},
+  journal = {Nanoscale},
+  volume  = {13},
+  number  = {38},
+  pages   = {16258--16266},
+  year    = {2021},
+  doi     = {10.1039/D1NR05107E}
+}
+
+@article{zhao2023dualport,
+  author  = {Zhao, Zijian and Deng, Shan and Chatterjee, Swetaki and Jiang, Zhouhang and Islam, Muhammad Shaffatul and Xiao, Yi and Xu, Yixin and Meninger, Scott and Mohamed, Mohamed and Joshi, Rajiv and others},
+  title   = {Powering Disturb-Free Reconfigurable Computing and Tunable Analog Electronics with Dual-Port Ferroelectric {FET}},
+  journal = {ACS Applied Materials \& Interfaces},
+  volume  = {15},
+  number  = {47},
+  pages   = {54602--54610},
+  year    = {2023},
+  doi     = {10.1021/acsami.3c07827},
+  note    = {Preprint: arXiv:2305.01484}
+}
+
+@article{katsouras2015dualgate,
+  author  = {Katsouras, Ilias and Zhao, Dong and Spijkman, Mark-Jan and Li, Mengyuan and Blom, Paul W. M. and de Leeuw, Dago M. and Asadi, Kamal},
+  title   = {Controlling the on/off current ratio of ferroelectric field-effect transistors},
+  journal = {Scientific Reports},
+  volume  = {5},
+  pages   = {12094},
+  year    = {2015},
+  doi     = {10.1038/srep12094}
+}
+
+@article{sessi2020nanowire,
+  author  = {Sessi, Violetta and Simon, Maik and Mulaosmanovic, Halid and Pohl, Darius and Loeffler, Markus and Mauersberger, Tom and Fengler, Franz P. G. and Mittmann, Terence and Richter, Claudia and Slesazeck, Stefan and others},
+  title   = {A Silicon Nanowire Ferroelectric Field-Effect Transistor},
+  journal = {Advanced Electronic Materials},
+  volume  = {6},
+  number  = {4},
+  pages   = {1901244},
+  year    = {2020},
+  doi     = {10.1002/aelm.201901244}
+}
+
+@article{nazzari2025rfet,
+  author  = {Nazzari, Daniele and Wind, Lukas and Sistani, Masiar and Mayr, Dominik and Kim, Kihye and Wahler, Viktor and Weber, Walter M.},
+  title   = {Nonvolatile Reconfigurable Transistor via Ferroelectrically Induced Current Modulation},
+  journal = {ACS Applied Materials \& Interfaces},
+  volume  = {17},
+  number  = {7},
+  pages   = {10784--10791},
+  year    = {2025},
+  doi     = {10.1021/acsami.4c16400},
+  note    = {Preprint: arXiv:2404.19535}
+}
+
+@article{wen2022hzo,
+  author  = {Wen, Xin and Halter, Mattia and B{\'e}gon-Lours, Laura and Luisier, Mathieu},
+  title   = {Physical modeling of {HZO}-based ferroelectric field-effect transistors with a {WOx} channel},
+  journal = {Frontiers in Nanotechnology},
+  volume  = {4},
+  pages   = {900592},
+  year    = {2022},
+  doi     = {10.3389/fnano.2022.900592}
+}
+
+@article{cristoloveanu2025febox,
+  author  = {Cristoloveanu, Sorin and Nowak, Etienne and Barbot, Justine and Grenouillet, Laurent and Radu, Ionut},
+  title   = {Enhanced threshold voltage tuning in {FD-SOI} {MOSFET} with ferroelectric buried oxide},
+  journal = {Solid-State Electronics},
+  volume  = {224},
+  pages   = {109052},
+  year    = {2025},
+  doi     = {10.1016/j.sse.2024.109052}
+}
+
+@article{joch2024igzo,
+  author  = {Joch, Daniel and Lehninger, David and Sunil, Athira and Sanctis, Shawn and Lang, Thomas and Zeltner, Johannes and Wartenberg, Philipp and Seidel, Konrad and Jank, Michael P. M.},
+  title   = {Late-News Paper: Precise Compensation of Device Variability in {IGZO}-based Ferroelectric Thin-Film Transistors for Enhanced Transparent Display Performance},
+  journal = {SID Symposium Digest of Technical Papers},
+  volume  = {55},
+  number  = {1},
+  pages   = {100--103},
+  year    = {2024},
+  doi     = {10.1002/sdtp.17463}
+}
+
+@article{mattar2026fefet,
+  author  = {Mattar, Jeries and Dahan, Mor M. and D{\"u}nkel, Stefan and Mulaosmanovic, Halid and Beernink, Gunda and Beyer, Sven and Yalon, Eilam and Wainstein, Nicol{\'a}s},
+  title   = {A Reconfigurable Time-Domain In-Memory Computing Macro Using {FeFET}-Based {CAM} With Multilevel Delay Calibration in 28-nm {CMOS}},
+  journal = {IEEE Transactions on Circuits and Systems I: Regular Papers},
+  volume  = {73},
+  number  = {6},
+  pages   = {4036--4047},
+  year    = {2026},
+  doi     = {10.1109/TCSI.2026.3664755},
+  note    = {Preprint: arXiv:2504.03925}
+}
+
+@misc{mattar2026vtc,
+  author        = {Mattar, Jeries and Eqeiq, Hanaa and D{\"u}nkel, Stefan and Mulaosmanovic, Halid and Beernink, Gunda and Beyer, Sven and Wainstein, Nicol{\'a}s},
+  title         = {A {FeFET} Voltage-to-Time Converter with Offset Trim by Programmed Multilevel State in 28-nm {CMOS}},
+  howpublished  = {arXiv preprint arXiv:2610.05016},
+  year          = {2026},
+  month         = oct,
+  eprint        = {2610.05016},
+  archiveprefix = {arXiv},
+  primaryclass  = {cs.ET},
+  doi           = {10.48550/arXiv.2610.05016},
+  url           = {https://arxiv.org/abs/2610.05016},
+  note          = {Submitted 4 Oct 2026 (v1); no journal reference listed}
+}
+
+% ---------------------------------------------------------------------------
+% F. Post-fabrication trimming and offset calibration
+% ---------------------------------------------------------------------------
+
+@article{kawasumi2010hci,
+  author  = {Kawasumi, Atsushi and Takeyama, Yasuhisa and Hirabayashi, Osamu and Kushida, Keiichi and Fujimura, Yuki and Yabe, Tomoaki},
+  title   = {A Low-Supply-Voltage-Operation {SRAM} With {HCI} Trimmed Sense Amplifiers},
+  journal = {IEEE Journal of Solid-State Circuits},
+  volume  = {45},
+  number  = {11},
+  pages   = {2341--2347},
+  year    = {2010},
+  doi     = {10.1109/JSSC.2010.2065750}
+}
+
+@article{hasler2001autozero,
+  author  = {Hasler, P. and Minch, B. A. and Diorio, C.},
+  title   = {An autozeroing floating-gate amplifier},
+  journal = {IEEE Transactions on Circuits and Systems II: Analog and Digital Signal Processing},
+  volume  = {48},
+  number  = {1},
+  pages   = {74--82},
+  year    = {2001},
+  doi     = {10.1109/82.913189}
+}
+
+@article{tschanz2002abb,
+  author  = {Tschanz, J. W. and Kao, J. T. and Narendra, S. G. and Nair, R. and Antoniadis, D. A. and Chandrakasan, A. P. and De, V.},
+  title   = {Adaptive body bias for reducing impacts of die-to-die and within-die parameter variations on microprocessor frequency and leakage},
+  journal = {IEEE Journal of Solid-State Circuits},
+  volume  = {37},
+  number  = {11},
+  pages   = {1396--1402},
+  year    = {2002},
+  doi     = {10.1109/JSSC.2002.803949}
+}
+
+@inproceedings{feng2020fdsoi,
+  author    = {Feng, Yulang and Fan, Qingjun and Deng, Hao and Chen, Jeffrey and Zhang, Runxi and Bikkina, Phaneendra and Chen, Jinghong},
+  title     = {An Automatic Comparator Offset Calibration for High-Speed Flash {ADCs} in {FDSOI} {CMOS} Technology},
+  booktitle = {2020 IEEE 11th Latin American Symposium on Circuits \& Systems (LASCAS)},
+  pages     = {1--4},
+  year      = {2020},
+  doi       = {10.1109/LASCAS45839.2020.9069018}
+}
+
+@article{khan2017ctt,
+  author  = {Khan, Faraz and Cartier, Eduard and Woo, Jason C. S. and Iyer, Subramanian S.},
+  title   = {Charge Trap Transistor ({CTT}): An Embedded Fully Logic-Compatible Multiple-Time Programmable Non-Volatile Memory Element for High-$k$-Metal-Gate {CMOS} Technologies},
+  journal = {IEEE Electron Device Letters},
+  volume  = {38},
+  number  = {1},
+  pages   = {44--47},
+  year    = {2017},
+  doi     = {10.1109/LED.2016.2633490}
+}
+
+@article{zeinali2026ctt,
+  author  = {Zeinali, Mohammadreza and Pamarti, Sudhakar},
+  title   = {On-Chip Charge-Trap-Transistor-Based Mismatch Calibration of an 8-Bit Thermometer Current-Source {DAC}},
+  journal = {IEEE Solid-State Circuits Letters},
+  volume  = {9},
+  pages   = {53--56},
+  year    = {2026},
+  doi     = {10.1109/LSSC.2026.3656261}
+}
+
+@article{kothandaraman2002efuse,
+  author  = {Kothandaraman, C. and Iyer, S. K. and Iyer, S. S.},
+  title   = {Electrically programmable fuse ({eFUSE}) using electromigration in silicides},
+  journal = {IEEE Electron Device Letters},
+  volume  = {23},
+  number  = {9},
+  pages   = {523--525},
+  year    = {2002},
+  doi     = {10.1109/LED.2002.802657}
+}
+
+@inproceedings{miyahara2008comparator,
+  author    = {Miyahara, Masaya and Asada, Yusuke and Paik, Daehwa and Matsuzawa, Akira},
+  title     = {A low-noise self-calibrating dynamic comparator for high-speed {ADCs}},
+  booktitle = {2008 IEEE Asian Solid-State Circuits Conference (A-SSCC)},
+  pages     = {269--272},
+  year      = {2008},
+  doi       = {10.1109/ASSCC.2008.4708780}
+}
+
+% ---------------------------------------------------------------------------
+% G. Patents (numbers exactly as shown on Google Patents)
+% ---------------------------------------------------------------------------
+
+@misc{cheng2021febackgate,
+  author       = {Cheng, Kangguo and Fetterolf, Shawn P. and Hook, Terence B.},
+  title        = {Fully depleted {SOI} transistor with a buried ferroelectric layer in back-gate},
+  howpublished = {US Patent US10903332B2},
+  year         = {2021},
+  url          = {https://patents.google.com/patent/US10903332B2/en},
+  note         = {Assignee: International Business Machines Corp. Priority 2018-08-22; granted 2021-01-26}
+}
+
+@misc{vanhoudt2025splitgate,
+  author       = {Van Houdt, Jan},
+  title        = {Split gate {FerroFET}},
+  howpublished = {US Patent US12439673B2},
+  year         = {2025},
+  url          = {https://patents.google.com/patent/US12439673B2/en},
+  note         = {Assignee: imec. Priority 2021-12-21; granted 2025-10-07; earlier publication US20230197807A1}
+}
+
+@misc{sharma2024doublegate,
+  author       = {Sharma, Abhishek A. and Doyle, Brian S. and Pillarisetty, Ravi and Majhi, Prashant and Karpov, Elijah V.},
+  title        = {Double-gated ferroelectric field-effect transistor},
+  howpublished = {US Patent US11895846B2},
+  year         = {2024},
+  url          = {https://patents.google.com/patent/US11895846B2/en},
+  note         = {Assignee: Intel Corp. Priority 2017-09-29; granted 2024-02-06}
+}
+
+@misc{frank2019fecfet,
+  author       = {Frank, David J. and Solomon, Paul M. and Sun, Xiao},
+  title        = {Ferro-electric complementary {FET}},
+  howpublished = {US Patent Application US20190157278A1},
+  year         = {2019},
+  url          = {https://patents.google.com/patent/US20190157278A1/en},
+  note         = {Assignee: International Business Machines Corp. Priority 2017-11-22; published 2019-05-23; family lists grant US10615176B2}
+}
+
+@misc{zhang2024nanosheetfe,
+  author       = {Zhang, Jingyun and Vega, Reinaldo and Wang, Miaomiao and Ando, Takashi},
+  title        = {Nanosheet transistor with ferroelectric region},
+  howpublished = {US Patent US11973141B2},
+  year         = {2024},
+  url          = {https://patents.google.com/patent/US11973141B2/en},
+  note         = {Assignee: International Business Machines Corp. Priority 2021-08-09; granted 2024-04-30}
+}
+
+@misc{then2017fevt,
+  author       = {Then, Han Wui and Dasgupta, Sansaptak and Radosavljevic, Marko},
+  title        = {Ferroelectric-based field-effect transistor with threshold voltage switching for enhanced on-state and off-state performance},
+  howpublished = {International Patent Application WO2017171851A1},
+  year         = {2017},
+  url          = {https://patents.google.com/patent/WO2017171851A1/en},
+  note         = {Applicant: Intel Corp. Priority 2016-04-01; published 2017-10-05}
+}
+
+@misc{frougier2023cfetvt,
+  author       = {Frougier, Julien and Loubet, Nicolas Jean and Xie, Ruilong and Bergendahl, Marc and Rubin, Joshua},
+  title        = {Complementary field effect transistors having multiple voltage thresholds},
+  howpublished = {International Patent Application WO2023104536A1},
+  year         = {2023},
+  url          = {https://patents.google.com/patent/WO2023104536A1/en},
+  note         = {Applicants: IBM United Kingdom Ltd; International Business Machines Corp. Priority 2021-12-06; published 2023-06-15}
+}
+
+@misc{frougier2019cfetgate,
+  author       = {Frougier, Julien and Xie, Ruilong and Suvarna, Puneet Harischandra},
+  title        = {Vertically stacked complementary-{FET} device with independent gate control},
+  howpublished = {US Patent US10510622B1},
+  year         = {2019},
+  url          = {https://patents.google.com/patent/US10510622B1/en},
+  note         = {Assignee: GlobalFoundries Inc. Priority 2018-07-27; granted 2019-12-17}
+}
+
+@misc{kawasumi2011hcipatent,
+  author       = {Kawasumi, Atsushi and Urakawa, Yukihiro},
+  title        = {Semiconductor integrated memory circuit and trimming method thereof},
+  howpublished = {US Patent US8077499B2},
+  year         = {2011},
+  url          = {https://patents.google.com/patent/US8077499B2/en},
+  note         = {Assignee: Kabushiki Kaisha Toshiba. Priority 2008-08-26; granted 2011-12-13}
+}
+
+@misc{pan2002hcitrim,
+  author       = {Pan, Yang},
+  title        = {Use of hot carrier effects to trim analog transistor pair},
+  howpublished = {US Patent US6380506B1},
+  year         = {2002},
+  url          = {https://patents.google.com/patent/US6380506B1/en},
+  note         = {Assignee: Chartered Semiconductor Manufacturing Pte Ltd. Priority 1999-11-22; granted 2002-04-30}
+}
+
+@misc{hasler2010fgoffset,
+  author       = {Hasler, Paul and Srinivasan, Venkatesh and Serrano, Guillermo and Gray, Jordan},
+  title        = {Method and device for performing offset cancellation in an amplifier using floating-gate transistors},
+  howpublished = {US Patent US7714650B2},
+  year         = {2010},
+  url          = {https://patents.google.com/patent/US7714650B2/en},
+  note         = {Assignee: Georgia Tech Research Corp. Priority 2005-08-30; granted 2010-05-11}
+}
+
+@misc{patel2017fgmismatch,
+  author       = {Patel, Ujas Natvarlal and Marshall, Andrew and Stiegler, Harvey J. and Jarreau, Keith M.},
+  title        = {Mismatch correction in differential amplifiers using analog floating gate transistors},
+  howpublished = {US Patent US9787263B2},
+  year         = {2017},
+  url          = {https://patents.google.com/patent/US9787263B2/en},
+  note         = {Assignee: Texas Instruments Inc. Priority 2015-11-23; granted 2017-10-10}
+}
+
+@misc{maffitt2020mramtrim,
+  author       = {Maffitt, Thomas Martin and DeBrosse, John Kenneth and Wordeman, Matthew R.},
+  title        = {Trimming {MRAM} sense amp with offset cancellation},
+  howpublished = {US Patent US10726897B1},
+  year         = {2020},
+  url          = {https://patents.google.com/patent/US10726897B1/en},
+  note         = {Assignee: International Business Machines Corp. Priority 2019-05-14; granted 2020-07-28}
+}
+
+@misc{chan2016bodybias,
+  author       = {Chan, Allen K. and Giridharan, Vishal and Bahadur, Syed Reza},
+  title        = {Apparatus and method for sense amplifier offset cancellation},
+  howpublished = {US Patent US9384791B1},
+  year         = {2016},
+  url          = {https://patents.google.com/patent/US9384791B1/en},
+  note         = {Original assignee: Altera Corp; current assignee shown as Tahoe Research Ltd. Priority and filing 2014-12-30; granted 2016-07-05}
+}
+
+% ---------------------------------------------------------------------------
+% H. HZO stack reliability and low-temperature processing
+% ---------------------------------------------------------------------------
+
+@article{yu2023hzo,
+  author  = {Yu, Eunseon and Lyu, Xiao and Si, Mengwei and Ye, Peide D. and Roy, Kaushik},
+  title   = {Interfacial Layer Engineering in Sub-5-nm {HZO}: Enabling Low-Temperature Process, Low-Voltage Operation, and High Robustness},
+  journal = {IEEE Transactions on Electron Devices},
+  volume  = {70},
+  number  = {6},
+  pages   = {2962--2969},
+  year    = {2023},
+  doi     = {10.1109/TED.2023.3270397}
+}
+
+@article{tian2021interlayer,
+  author  = {Tian, Fengbin and Zhao, Shujing and Xu, Hao and Xiang, Jinjuan and Li, Tingting and Xiong, Wenjuan and Duan, Jiahui and Chai, Junshuai and Han, Kai and Wang, Xiaolei and others},
+  title   = {Impact of Interlayer and Ferroelectric Materials on Charge Trapping During Endurance Fatigue of {FeFET} With {TiN/HfxZr1-xO2}/Interlayer/{Si} ({MFIS}) Gate Structure},
+  journal = {IEEE Transactions on Electron Devices},
+  volume  = {68},
+  number  = {11},
+  pages   = {5872--5878},
+  year    = {2021},
+  doi     = {10.1109/TED.2021.3114663},
+  note    = {Preprint: arXiv:2107.03854}
+}
+
+@misc{tan2021sinx,
+  author       = {Tan, Ava Jiang and Liao, Yu-Hung and Wang, Li-Chen and Bae, Jong-Ho and Hu, Chenming and Salahuddin, Sayeef},
+  title        = {Ferroelectric {HfO2} Memory Transistors with High-$\kappa$ Interfacial Layer and Write Endurance Exceeding $10^{10}$ Cycles},
+  howpublished = {arXiv preprint arXiv:2103.08806},
+  year         = {2021},
+  url          = {https://arxiv.org/abs/2103.08806}
+}
+
+@article{toprasertpong2022breakdown,
+  author  = {Toprasertpong, Kasidit and Takenaka, Mitsuru and Takagi, Shinichi},
+  title   = {Breakdown-limited endurance in {HZO} {FeFETs}: Mechanism and improvement under bipolar stress},
+  journal = {Frontiers in Electronics},
+  volume  = {3},
+  pages   = {1091343},
+  year    = {2022},
+  doi     = {10.3389/felec.2022.1091343},
+  note    = {Preprint: arXiv:2301.03742}
+}
+
+@misc{ravikumar2026firstswitch,
+  author       = {Ravikumar, Priyankka and Venkatesan, Prasanna and Park, Chinsung and Afroze, Nashrah and Tian, Mengkun and Chern, Winston and Datta, Suman and Yu, Shimeng and Mahapatra, Souvik and Khan, Asif},
+  title        = {The First Switch Effect in Ferroelectric Field-Effect Transistors},
+  howpublished = {arXiv preprint arXiv:2601.21107},
+  year         = {2026},
+  url          = {https://arxiv.org/abs/2601.21107},
+  note         = {arXiv comment states publication in IEEE TDMR (2025); journal DOI not verified}
+}
+
+@article{hwang2025damage,
+  author  = {Hwang, Junghyeon and Shin, Hunbeom and Kim, Chaeheon and Ahn, Jinho and Jeon, Sanghun},
+  title   = {Damage mitigation as a strategy to achieve high ferroelectricity and reliability in hafnia for random-access-memory},
+  journal = {Journal of Materials Chemistry C},
+  volume  = {13},
+  number  = {1},
+  pages   = {214--229},
+  year    = {2025},
+  doi     = {10.1039/d4tc02460e}
+}
+
+@inproceedings{pesic2021variability,
+  author    = {Pesic, Milan and Beltrando, Bastien and Padovani, Andrea and Gangopadhyay, Shruba and Kaliappan, Muthukumar and Haverty, Michael and Villena, Marco A. and Piccinini, Enrico and Bertocchi, Matteo and Chiang, Tony and others},
+  title     = {Variability sources and reliability of {3D} -- {FeFETs}},
+  booktitle = {2021 IEEE International Reliability Physics Symposium (IRPS)},
+  pages     = {1--7},
+  year      = {2021},
+  doi       = {10.1109/IRPS46558.2021.9405118}
+}

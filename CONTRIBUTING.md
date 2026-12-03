@@ -1,12 +1,10 @@
 # Contributing
 
 ## Setup
-```bash
-uv sync --locked
-uv run vtrim doctor
-make check
-```
-Install ngspice for circuit work: `apt install ngspice` (Ubuntu/WSL) or the Windows build from ngspice.sourceforge.io.
+
+Follow the [setup guide](docs/SETUP.md) for Windows or Linux. Run
+`uv run --locked python scripts/check.py` before opening a PR. It runs the same
+development checks as CI.
 
 ## Workflow
 1. **Issue first.** Use a template (feature / experiment / bug). State the objective, files in scope, acceptance tests and the evidence produced.

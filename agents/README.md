@@ -14,20 +14,24 @@ General-purpose **roles** for AI coding agents and human contributors on VTrim. 
 
 ## Model allocation
 
-The orchestrator (Claude Opus) runs the project and assigns each delegated task to a role and a model. Defaults are set in each file's `model:` frontmatter.
+The role is the stable abstraction; tool-specific adapters select an available model. The
+checked-in defaults keep planning, physics and independent review on the strongest reasoning
+tier, while execution-heavy roles use the general engineering tier.
 
-| Role | Default | Why |
-|---|---|---|
-| orchestrator | **opus** | Planning, integration, final verification; mistakes here cascade |
-| modeler | **opus** | Physics/numerics correctness is the critical path; wrong signs and double-counted charge are subtle |
-| reviewer | **opus** | Must catch what the author missed; an independent, skeptical, high-reasoning pass |
-| researcher | **sonnet** | High-volume search and reading under strict citation rules; reviewer spot-checks |
-| engineer | **sonnet** | Well-specified plumbing (CLI, runner, CI) against frozen contracts and tests |
-| experimenter | **sonnet** | Runs defined experiments and standard statistics |
-| writer | **sonnet** | Prose from verified evidence |
+| Role | Claude adapter | Codex adapter | Why |
+|---|---|---|---|
+| orchestrator | **opus** | **gpt-6.2-astra / high** | Planning, integration and final verification; mistakes here cascade |
+| modeler | **opus** | **gpt-6.2-astra / high** | Physics and numerics are the critical path; sign and charge errors are subtle |
+| reviewer | **opus** | **gpt-6.2-astra / high** | Independent, skeptical review must catch what the author missed |
+| researcher | **sonnet** | **gpt-6.2-sol / high** | High-volume source work under strict provenance rules |
+| engineer | **sonnet** | **gpt-6.2-sol / high** | Typed plumbing against frozen contracts and tests |
+| experimenter | **sonnet** | **gpt-6.2-sol / high** | Defined experiments, statistics and artifact checks |
+| writer | **sonnet** | **gpt-6.2-sol / medium** | Evidence-bound technical prose and submission material |
 
-**Escalate to opus** when a task changes a shared contract, derives or implements physics, interprets a surprising result, or failed a review once. Foundational research that sets the evidence base (e.g. the initial literature pass) is also opus.
-**Downshift to haiku** for mechanical work: link checks, renames, formatting, CSV/YAML hygiene, filling templates.
+Escalate an execution role to the strongest reasoning tier when a task changes a shared
+contract, derives physics, interprets a surprising result, establishes the initial evidence
+base, or has already failed review. Use a faster model only for mechanical work such as link
+checks, renames, formatting and CSV/YAML hygiene.
 
 ## How roles are used
 
@@ -37,9 +41,20 @@ The orchestrator (Claude Opus) runs the project and assigns each delegated task 
 
 ## Using these with tools
 
-- **Claude Code**: each role file has subagent frontmatter (`name`, `description`, `model`). Run `make agents` to install them into `.claude/agents/` as invocable subagents. Without make (e.g. Windows Git Bash), run `for f in agents/*.md; do [ "$(basename $f)" = README.md ] || cp "$f" .claude/agents/; done`. `agents/` is the source of truth. The installed copies in `.claude/agents/` are committed so teammates get them on clone; edit here, re-run and commit both.
-- **Codex / other agents**: point the agent at `AGENTS.md` and the role file, e.g. "Act as `agents/modeler.md`; task: issue #12."
-- **Humans**: the same files work as role checklists for team members.
+- **Shared source:** `agents/*.md` defines each role's procedure, boundaries and handoff. Edit
+  these files first.
+- **Claude Code:** `.claude/agents/*.md` is a tracked copy with Claude-compatible frontmatter.
+  Run `make agents` after editing a shared role.
+- **Codex:** `.codex/agents/*.toml` contains native project-scoped custom-agent definitions.
+  Each definition selects a Codex model and instructs the agent to load its shared role file;
+  the role body is not duplicated.
+- **Other agents:** point the agent at `AGENTS.md` and the role file, for example: "Act as
+  `agents/modeler.md`; task: issue #12."
+- **Humans:** use the same shared files as role checklists.
+
+Run `make agents-check` to verify that the role names match, Claude copies are current, and
+every Codex TOML has the required fields and canonical-role reference. `make check` includes
+this validation.
 
 ## Role ↔ workstream map
 

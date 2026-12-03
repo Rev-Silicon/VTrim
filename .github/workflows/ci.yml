@@ -17,14 +17,8 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - name: Lint
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
-      - name: Types
-        run: uv run mypy
-      - name: Tests (unit + schema + import rules)
-        run: uv run pytest -q -m "not slow"
+      - name: Lint, types, tests and agent configuration
+        run: uv run --locked python scripts/check.py
       - name: Toolchain report
         run: uv run vtrim doctor
       - name: No large or generated files tracked
