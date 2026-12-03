@@ -53,7 +53,7 @@ Running an unimplemented experiment writes a manifest with `status: unavailable`
 | `configs/` | Device variants (B0 B1 B2 V1 V2 UB), materials, experiments |
 | `schemas/` | JSON Schemas for parameters, devices, materials, experiments, manifests |
 | `docs/` | Architecture, physics, interfaces, methodology, validation, prior art, ADRs |
-| `research/` | Parameter registry, references (links only, no paywalled copies) |
+| `research/` | Parameter registry, references (links only, no paywalled copies), [open questions](research/OPEN_QUESTIONS.md) research queue |
 | `results/` | Run outputs (git-ignored except selected reference manifests) |
 | `submission/` | Report, slides, pitch, demo recording |
 
