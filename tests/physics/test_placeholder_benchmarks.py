@@ -10,7 +10,6 @@ import pytest
 pytestmark = pytest.mark.physics
 
 GATES = [
-    "coupling_converged_within_2pct_over_two_refinements",
     "fe_zero_field_state_unchanged",
     "fe_pulse_sweep_bounded_history_saturation",
     "fe_serialization_identical_next_pulse",

@@ -63,9 +63,10 @@ The **Status** column of every table in §3–§5 uses these labels.
 | E01 electrostatics, code verification | **PASS**: 1D-exact plates, two-layer stack, hand-solved non-uniform-ε grid, degenerate grid, charge balance (P = 0), input validation. **PARTIAL**: V1 mirror symmetry, equal-voltage gauge case. *Planned*: MMS, fringing, superposition, reciprocity, depolarization benchmark | [`tests/physics/test_parallel_plates.py`](../tests/physics/test_parallel_plates.py), [`tests/physics/test_cfet_fields.py`](../tests/physics/test_cfet_fields.py) |
 | E01 geometry and mesh | **PASS**: region areas, terminal tags vs `configs/devices`, tier swap, input rejection | [`tests/unit/test_device_mesh.py`](../tests/unit/test_device_mesh.py) |
 | E01 preview command | **PASS**: fixture labelling and status reporting | [`tests/integration/test_e01_fixture.py`](../tests/integration/test_e01_fixture.py) (runs [`scripts/e01_fixture.py`](../scripts/e01_fixture.py)) |
-| E01 solution verification (GCI) | **XFAIL** placeholder | `tests/physics/test_placeholder_benchmarks.py` |
+| E01 solution verification (GCI) | **PASS (fixture)**: K_psi on the synthetic V1 fixture, subdivisions 4/8/16 (V-E01-13). **PARTIAL**: V-E01-14 | [`tests/physics/test_coupling.py`](../tests/physics/test_coupling.py) |
 | E02 FE model | **XFAIL**: 3 placeholders. Rest *planned* | same |
-| E03–E10 | *planned*, except V-E07-1 (**PASS**) | [`tests/unit/test_import_rules.py`](../tests/unit/test_import_rules.py) |
+| E03 coupling (F1 K_psi = Δψ/P, not ΔVth) | **PASS (fixture)**: V-E03-5, V-E03-6. **PARTIAL**: V-E03-1, V-E03-2, V-E03-4 | [`tests/physics/test_coupling.py`](../tests/physics/test_coupling.py) |
+| E04–E10 | *planned*, except V-E07-1 (**PASS**) | [`tests/unit/test_import_rules.py`](../tests/unit/test_import_rules.py) |
 | Scaffold contracts (not catalogue gates) | Pass: schemas, units, refusal of unresolved parameters, manifest round-trip, import rules, registry, CLI. These back A-044 and part of V-E02-12 | `tests/unit/test_core.py`, `test_configs.py`, `test_import_rules.py`, `test_interfaces_and_cli.py` |
 
 `python scripts/check.py` runs ruff, ruff format check, mypy, `pytest -m "not slow"` and `scripts/check_agents.py`. `make smoke` runs the `physics or integration` markers.
@@ -169,8 +170,8 @@ The 1.25 safety factor applies to three or more grids. A factor of 3 is quoted f
 
 | Gate | Check | Tolerance | Alias | Status |
 |---|---|---|---|---|
-| V-E01-13 | GCI_fine of each headline quantity | ≤ 2% **(spec: "coupling changes less than 2% over two refinements")** | `coupling_converged_within_2pct_over_two_refinements` | **XFAIL** placeholder `coupling_converged_within_2pct_over_two_refinements` |
-| V-E01-14 | Near-zero quantities (e.g. cross terms K_np, K_pn), where relative error is meaningless | Report **absolute** GCI in V·m²/C (spec: "report absolute error near zero"). Threshold for "near zero": \|φ\| < 1% of max \|K_ij\| **(P)** | same alias | **XFAIL** (same placeholder) |
+| V-E01-13 | GCI_fine of each headline quantity | ≤ 2% **(spec: "coupling changes less than 2% over two refinements")** | `coupling_converged_within_2pct_over_two_refinements` | **PASS (fixture only)**: `test_K_mesh_refinement_and_two_refinement_gate`. Synthetic V1, K_psi; max entry change < 2% of max\|K\| for 4→8 and 8→16; K_nn GCI_fine 0.3% (p ≈ 1.66). Subdivisions 2/4/8 is monotone but pre-asymptotic (p < 0). Real-device geometry pending |
+| V-E01-14 | Near-zero quantities (e.g. cross terms K_np, K_pn), where relative error is meaningless | Report **absolute** GCI in V·m²/C (spec: "report absolute error near zero"). Threshold for "near zero": \|φ\| < 1% of max \|K_ij\| **(P)** | same alias | **PARTIAL**: K_np change normalized by max\|K\| is gated (< 2%); absolute GCI of K_np not yet reported |
 | V-E01-15 | Apparent order plausibility | **Flag, don't fail**, if p differs from formal order by > 50% **(P)**. Celik et al. note that disagreement is "not necessarily" a sign of a bad calculation | new | *planned* |
 | V-E01-16 | GCI implementation correctness | Reproduce the published worked example (reattachment length, Table 1 of Celik et al. 2008: p ≈ 1.53, φ_ext ≈ 6.1685, e_a ≈ 1.5%, e_ext ≈ 1.7%, GCI ≈ 2.2%), to the rounding shown | new, `regression` | *planned* |
 
@@ -183,7 +184,7 @@ If convergence is noisy, use the least-squares GCI variant that Celik et al. 200
 | V-E02-9 | FE time step (only if the Landau–Khalatnikov backend is used) | Halve dt; final P changes | ≤ 0.5% of P_r **(P)** | *planned* |
 | V-E05-5 / V-E06-7 | ngspice transient: max time step and `reltol` | Halve tmax and tighten reltol 10×; delay and offset change | delay ≤ 1% **(P)**; offset ≤ bisection resolution **(P)** | *planned* |
 | V-E06-8 | Offset-search resolution | Bisection bracket width is the offset quantization. Report it in every table | Resolution ≤ 1/10 of the smallest offset difference claimed **(P)** | *planned* |
-| V-E03-5 | K finite-difference step | Central differences at ΔP = h and h/2 | Agree within 1% **(P)** | *planned* |
+| V-E03-5 | K finite-difference step | Central differences at ΔP = h and h/2 | Agree within 1% **(P)** | **PASS (S0, fixture)**: linear solve, probe P 1e-3 vs 0.3 C/m² agree to 1e-9 (`test_K_is_independent_of_probe_magnitude`) |
 
 ---
 
@@ -225,12 +226,12 @@ Rationale for V-E02-5/6: wiping-out and congruency together characterize the cla
 
 | Gate | Check | Method | Tolerance | Marker | Status |
 |---|---|---|---|---|---|
-| V-E03-1 | Units and shape | K in V·m²/C, rows labelled (n, p), one column per trim electrode: 2×2 for V1, 2×1 for V2 (proposed ADR 0002; current draft contract says 2×2; RN-7). Signed Vth_p < 0 convention (A-012) | exact | unit | *planned* |
-| V-E03-2 | Sign test | A documented fixture polarity gives the documented sign of ΔVth | exact | physics | *planned* |
+| V-E03-1 | Units and shape | K in V·m²/C, rows labelled (n, p), one column per trim electrode: 2×2 for V1, 2×1 for V2 (proposed ADR 0002; current draft contract says 2×2; RN-7). Signed Vth_p < 0 convention (A-012) | exact | unit | **PARTIAL**: `CouplingResult` K_psi (V·m²/C, rows (n, p), labelled columns, 2×2 / 2×1); not yet in `FieldResult` |
+| V-E03-2 | Sign test | A documented fixture polarity gives the documented sign of ΔVth | exact | physics | **PARTIAL**: F1 sign of K_psi only (P along n̂_tc → diagonal > 0); ΔVth sign needs α_g mapping at F2 |
 | V-E03-3 | Linear range (A-010) | Fit residual over the claimed ΔP range | ≤ 5% of max shift **(P)**, else switch to nonlinear interpolation (spec §06) | physics | *planned* |
-| V-E03-4 | Conditioning report | Singular values, rank, condition number, with GCI and parameter uncertainty | reported, never thresholded silently | physics | *planned* |
+| V-E03-4 | Conditioning report | Singular values, rank, condition number, with GCI and parameter uncertainty | reported, never thresholded silently | physics | **PARTIAL**: singular values, rank (round-off floor), κ; GCI/parameter uncertainty not yet in the rank threshold |
 | V-E03-5 | FD step convergence | §4 | ≤ 1% **(P)** | physics | *planned* |
-| V-E03-6 | V2 controllability | One shared control input means the reachable (ΔVth_n, ΔVth_p) set is one-dimensional | exact by construction | unit | *planned* |
+| V-E03-6 | V2 controllability | One shared control input means the reachable (ΔVth_n, ΔVth_p) set is one-dimensional | exact by construction | unit | **PASS (proxy)**: shared state on both V1 films gives 2×1, rank 1, σ₂ = 0 (`test_shared_control_is_rank_one`); no V2 geometry yet |
 | V-E03-7 | Screening sensitivity (A-003) | Sweep the screening model choice; report the spread of K | reported | physics, slow | *planned* |
 
 Artifacts: `K.json` (matrix, uncertainty, σ_i, cond), sensitivity CSV, GCI table.

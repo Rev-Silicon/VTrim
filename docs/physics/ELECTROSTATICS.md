@@ -30,8 +30,8 @@
 | Field recovery (§5.5) | Cell-center mean of the two edge differences (equal to the bilinear gradient). Array `(ny, nx, 2)` indexed `[y, x]`. | Implemented; reshape needed for the contract. |
 | Linear algebra (§5.6) | `splu` on the interior block, after removing the common-mode voltage. `factor_dirichlet_grid` factors once and `DirichletGrid.solve` reuses it for any voltage, P or $\rho_f$ right-hand side; `solve_dirichlet_grid` is the one-shot form. | Implemented (R5). |
 | `FieldResult`, residuals, `ElectrostaticsBackend` (§8, §12) | Functions return `DirichletSolution` / `PlateSolution`, not `FieldResult`. No residuals are reported. | Planned. |
-| Channel metrics, K, SVD, selectivity (§9–§10) | Not implemented. `tests/physics/test_placeholder_benchmarks.py` holds strict-xfail gates, e.g. `coupling_converged_within_2pct_over_two_refinements`. The `zero_polarization_symmetry_no_invented_shift` gate is now covered by `test_polarization.py` (B6 rows below). | Planned. |
-| Mesh convergence / GCI (§6) | Not implemented. | Planned. |
+| Channel metrics, K, SVD, selectivity (§9–§10) | `vtrim.electrostatics.coupling.extract_coupling`: metric M1 only (area-weighted mean of the bilinear φ over `channel_<tier>`). Returns `CouplingResult` with **K_psi = Δψ_i/P_j = L_ij (V·m²/C), not ΔVth**, rows (n, p), columns per control; α_g = ∂ψ/∂V_g per tier; zero-padded singular values, rank (round-off floor), κ. P is along n̂_tc (film → channel), so the diagonal is > 0. Read point: all terminals grounded, S0, P⁽⁰⁾ = 0; one factorization, one solve per control plus one for V_g. V2 is a proxy (`SHARED_CONTROL`: one state on both V1 films). Not done: M2/M3, −L/α_g mapping, uncertainty-aware rank, selectivity (§10.8), `FieldResult`. | Partial (F1, fixture). |
+| Mesh convergence / GCI (§6) | `coupling.grid_convergence`: observed order, Richardson value, GCI_fine (F_s = 1.25), monotone/asymptotic flags. Applied to K_psi on the fixture (`tests/physics/test_coupling.py`). | Partial: K_psi only; other QoIs planned. |
 
 ### 0.2 Benchmarks that exist
 
@@ -47,6 +47,7 @@
 | B8 superposition | `test_applied_voltage_superposes_with_polarization` | $\phi(V,P)=\phi(V,0)+\phi(0,P)$ and charges, 1e-9; the P = 0 case is B2 at 1e-9. |
 | B9 charge balance | `test_free_charge_matches_parabola_and_balances_terminals`; `test_uniform_polarization_creates_no_bulk_source`; V1 test | Uniform $\rho_f$: parabola and plate charges $-\rho_f d W/2$ to 1e-9. Uniform P across two dielectrics in a grounded box gives φ ≡ 0. V1 charges sum to < 1e-10 of max. |
 | P sign (§2, B4) | `test_polarization_toward_channel_raises_channel_potential` | P pointing from the trim toward the channel raises the potential beyond the film (1D) and the mean `channel_n` potential (V1, $P_x<0$). V1 shift is > 0 and below $Pt_f/\varepsilon_f$. |
+| K_psi (§10) | `tests/physics/test_coupling.py` | Fixture V1: K independent of probe P (1e-9); diagonal > 0; cross-talk < 1 (value printed, no target); K permutes under the n/p mirror (1e-12); 2% two-refinement gate over subdivisions 4/8/16; shared control is rank 1 and equals the V1 row sum; K_np vs padding and isolation printed (R9/R11). |
 | B4, B7 | — | Not implemented. |
 
 ### 0.3 Review notes: where the code differs from this document
