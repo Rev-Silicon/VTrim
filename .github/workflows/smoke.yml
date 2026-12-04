@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -31,3 +31,20 @@ jobs:
           rc=0
           uv run pytest -q -m slow || rc=$?
           if [ "$rc" -ne 0 ] && [ "$rc" -ne 5 ]; then exit "$rc"; fi  # 5 = no tests collected
+
+  capture-snapshots:
+    # Reference-snapshot capture (ADR 0003 §3.1, ADR 0004 §6): manual only, on the reference platform.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install ngspice
+        run: sudo apt-get update && sudo apt-get install -y ngspice
+      - run: uv sync --locked
+      - name: Capture snapshots
+        run: uv run --locked python scripts/capture_snapshots.py --out snapshots-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference-snapshots
+          path: snapshots-out
