@@ -9,11 +9,8 @@ import pytest
 
 pytestmark = pytest.mark.physics
 
-GATES = [
-    "fe_zero_field_state_unchanged",
-    "fe_pulse_sweep_bounded_history_saturation",
-    "fe_serialization_identical_next_pulse",
-]
+# Empty: every catalogued placeholder now has a real test. Add new gates here as strict xfails.
+GATES: list[str] = []
 
 
 @pytest.mark.xfail(reason="not implemented", strict=True, raises=NotImplementedError)
