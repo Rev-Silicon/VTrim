@@ -1,0 +1,15 @@
+* VTrim level-1 CMOS inverter ($mode). Synthetic fixture: generic level-1 cards, no technology claim.
+.temp $temp_C
+$cards
+$instances
+CL out 0 $load_F
+VDD vdd 0 DC $vdd_V
+VIN in 0 $vin_spec
+$analysis
+.control
+run
+set filetype=ascii
+write $rawfile v(in) v(out) i(vdd)
+quit
+.endc
+.end
