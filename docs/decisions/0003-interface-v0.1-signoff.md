@@ -1,7 +1,7 @@
 # ADR 0003: Sign-off of interfaces v0.1: accept ADR 0002 with amendments
 
-- **Status:** proposed, awaiting human approval
-- **Date:** 2026-12-04 (rev. 3, after two independent reviews)
+- **Status:** accepted (project lead, 2026-12-04): rev. 3 adapter architecture approved; rev. 4 amends §3 (snapshots and reproducibility) per [ADR 0004](0004-execution-environment.md)
+- **Date:** 2026-12-04 (rev. 4; rev. 3 passed two independent reviews)
 - **Decision owner:** interim integration owner (to be named; see `research/OPEN_QUESTIONS.md` H-05)
 - **Amends:** [ADR 0002](0002-interface-v0.1-freeze.md)
 
@@ -53,20 +53,29 @@ Their gaps, plus an independent review of the rev. 1 draft, are dispositioned be
 
 The merged modules need real adapter code, not just constructor edits. The work is split so that each PR is reviewable and provably behavior-preserving:
 
-1. **Golden snapshots first**, taken after `fix/review-pr2-5` merges (it changes NLS and inverter behavior). Capture bit-identical goldens of the current behavior:
+1. **Reference snapshots first**, taken after `fix/review-pr2-5` merged (PR #6, which changed NLS and inverter behavior), and before any scientific code changes:
    - generated decks;
    - φ and terminal charges for the fixtures;
    - K_psi and α_g;
-   - FE pulse traces;
-   - `fe_state` JSON.
+   - FE pulse traces and domain states;
+   - `fe_state` JSON;
+   - inverter waveforms and metrics (real ngspice).
 
-   Commit them as test fixtures.
+   `scripts/capture_snapshots.py` generates them **on the reference platform** of [ADR 0004](0004-execution-environment.md) §6 (CI `ubuntu-24.04`, `workflow_dispatch`), uploads them as a workflow artifact, and commits them under `tests/snapshots/`. They carry a manifest recording the Git commit, the configuration, the dependency and ngspice versions, the seeds, `fidelity` and **`is_fixture: true`**. They are synthetic test fixtures, not experiment results.
+
+   **Comparison policy** (ADR 0004 §6): text and integer artifacts must match exactly on every platform. Solver floats must match exactly on the reference platform and within `rtol 1e-10` elsewhere. ngspice outputs must match within `rtol 1e-6`, and only with the same ngspice version. Snapshot tests mark which tier each artifact uses.
 2. **Contract PR.** Types, validation, `CONTRACT_VERSION`, schema for A15, unit tests for every row above, and `docs/INTERFACES.md`. No module changes.
 3. **FE PR.** `program` returns `FerroelectricResult`; call sites updated. The pulse-trace and domain-state goldens stay identical. The `fe_state` golden is regenerated, because item 3 and A15 change `model_id` and the file layout; a migration note records that.
 4. **Electrostatics PR.** An `ElectrostaticsBackend` adapter that wraps `poisson`/`coupling`, with the R6 reshape and K labels; goldens identical.
 5. **Circuit PR.** A `CircuitBackend` adapter (A13), metrics with per-metric status (A10); deck and metric goldens identical.
 
-Each PR leaves existing tests unchanged, except for new files and call-site updates that its own description lists.
+Each PR leaves existing tests unchanged, except for new files and call-site updates that its own description lists. In addition, every migration PR:
+- has a single stated scope;
+- passes the snapshot comparison;
+- is independently reviewed (reviewer role) before merge;
+- does not change any physical assumption, equation, parameter or sign convention.
+
+Any intentional behavior change, such as the `fe_state` layout in PR 3, is listed in a separate "Intentional changes" section of the PR. The affected snapshot is regenerated on the reference platform, with a migration note.
 
 ## 4. Version
 

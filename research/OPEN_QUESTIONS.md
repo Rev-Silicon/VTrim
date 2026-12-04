@@ -96,6 +96,7 @@ Priority: **P1** blocks a gate or a model, **P2** affects a figure or claim, **P
 | H-06 | Which numeric success thresholds (offset reduction, overhead limits) get frozen, and when? | mentor | before G4 runs |
 | H-07 | Accept or reject the proposed contract changes: 8 FE mismatches in FERROELECTRIC §13; `Observation.reason`, new `StopReason` values, `Stimulus.noise_seed`, `CircuitConfig.simulator_options` and named `CompactParams.fitted` keys in METHODOLOGY §0; `LocalField` ∂E/∂P. | orchestrator + integration owner | ADR 0002 sign-off |
 | H-08 | Design choices: n/p tier order, trim segmentation, and confirming the StrongARM topology. | team / mentor | G2 |
+| H-09 | Compute platform (ADR 0004 U1): what Cybertron is (OS, admin/package rights, scheduler), and whether a dedicated workstation is planned. Nothing may be installed on external machines without explicit authorization. | team | before E08 at scale (late Dec) |
 
 ## Answers
 
