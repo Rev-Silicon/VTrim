@@ -177,7 +177,7 @@ class GridConvergence:
     values: tuple[float, float, float]  # (coarse, medium, fine)
     monotone: bool
     asymptotic: bool
-    observed_order: float
+    observed_order: float | None
     richardson: float
     gci_fine: float
 
@@ -185,6 +185,9 @@ class GridConvergence:
 def grid_convergence(coarse: float, medium: float, fine: float, r: float = 2.0) -> GridConvergence:
     e21, e32 = fine - medium, medium - coarse
     nan = float("nan")
+    scale = max(abs(coarse), abs(medium), abs(fine))
+    if max(abs(e21), abs(e32)) <= 1e-14 * scale:  # exactly converged: no order is defined
+        return GridConvergence((coarse, medium, fine), True, True, None, fine, 0.0)
     monotone = bool(e21 * e32 > 0)
     p = float(np.log(e32 / e21) / np.log(r)) if monotone else nan
     if not (monotone and p > 0):

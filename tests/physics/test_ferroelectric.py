@@ -172,8 +172,12 @@ def test_fe_longer_pulses_switch_at_lower_amplitude() -> None:
     amps = np.linspace(0.0, 4e8, 401)
     e_half = []  # smallest amplitude that switches at least half of P_s, per width
     for w in (1e-6, 1e-5, 1e-4, 1e-3):
-        p = [be.program(neg, pulse(a, w), LocalField(EL, a), T_K).P_C_per_m2 for a in amps]
-        e_half.append(amps[int(np.argmax(np.array(p) >= 0.0))])
+        p = np.array(
+            [be.program(neg, pulse(a, w), LocalField(EL, a), T_K).P_C_per_m2 for a in amps]
+        )
+        switched = p >= 0.0
+        assert switched.any(), f"no amplitude switches at width {w}"
+        e_half.append(amps[int(np.argmax(switched))])
     assert all(x > y for x, y in zip(e_half, e_half[1:], strict=False))
     for w in (1e-6, 1e-3):  # §5.3 inversion: tau(E_th) * median age == t_p
         e_th = median_switching_field(KIN, w, T_K)
@@ -247,3 +251,19 @@ def test_fe_rejects_mismatched_inputs() -> None:
         be.program(s, pulse(0.0, 0.0), LocalField(EL, 0.0), T_K)
     with pytest.raises(ValueError, match="unresolved"):
         dataclasses.replace(SPEC, classification=Classification.UNRESOLVED)
+
+
+@pytest.mark.parametrize("width", [1e-6, 1e-3, 1.0])
+def test_fe_zero_field_pulse_never_switches_imprinted_nls(width: float) -> None:
+    """Imprint shifts thresholds but cannot switch a domain without a driving local field."""
+    be = backend(
+        RelayMode.NLS_DETERMINISTIC,
+        E_bias_V_per_m=5e8,
+        E_bias_sigma_V_per_m=5e7,
+        Ec_V_per_m=None,
+        Ec_sigma_V_per_m=None,
+    )
+    for start in (-1, 1):
+        state = be.initial_state(start)
+        out = be.program(state, pulse(0.0, width), LocalField(EL, 0.0), T_K)
+        assert np.array_equal(out.domain_state, state.domain_state)

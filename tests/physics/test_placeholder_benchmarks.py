@@ -9,8 +9,9 @@ import pytest
 
 pytestmark = pytest.mark.physics
 
-# Empty: every catalogued placeholder now has a real test. Add new gates here as strict xfails.
-GATES: list[str] = []
+# Spec section 04 stays visibly open: fixture convergence does not close it.
+# Add new gates here as strict xfails.
+GATES: list[str] = ["coupling_converged_within_2pct_on_sourced_device_geometry"]
 
 
 @pytest.mark.xfail(reason="not implemented", strict=True, raises=NotImplementedError)

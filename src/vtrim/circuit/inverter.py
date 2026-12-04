@@ -27,6 +27,8 @@ class InverterMetrics:
     tp_hl_s: float | None
     tp_lh_s: float | None
     status: SimStatus
+    is_fixture: bool
+    fidelity: str
     logs: dict[str, dict[str, str]] = field(default_factory=dict)
 
 
@@ -73,11 +75,18 @@ def run_inverter(
     *,
     timeout_s: float = 60.0,
     runner: Runner = run_deck,
+    is_fixture: bool,
+    fidelity: str,
 ) -> InverterMetrics:
     """Run VTC and transient decks; the first non-OK status is reported with None metrics."""
     common = dict(
         vdd_V=cfg.VDD_V, load_F=cfg.load_F, temperature_K=cfg.temperature_K, rawfile="out.raw"
     )
+    if stim.clock_period_s is None:
+        return InverterMetrics(
+            None, None, None, None, None, SimStatus.FAILED, is_fixture, fidelity,
+            {"error": {"message": "clock_period_s is required for the transient deck"}},
+        )  # fmt: skip
     runs: dict[str, NgspiceRun] = {}
     for mode in ("vtc", "tran"):
         deck = build_inverter_deck(mn, mp, mode=mode, clock_period_s=stim.clock_period_s, **common)  # type: ignore[arg-type]
@@ -85,7 +94,7 @@ def run_inverter(
     logs = {m: r.logs for m, r in runs.items()}
     bad = next((r.status for r in runs.values() if r.status is not SimStatus.OK), None)
     if bad is not None:
-        return InverterMetrics(None, None, None, None, None, bad, logs)
+        return InverterMetrics(None, None, None, None, None, bad, is_fixture, fidelity, logs)
     try:
         v, t = runs["vtc"], runs["tran"]
         if v.axis is None or t.axis is None:
@@ -93,5 +102,9 @@ def run_inverter(
         vm, gain, mono, status = vtc_metrics(v.axis, v.vectors["v(out)"])
         tphl, tplh = delays(t.axis, t.vectors["v(in)"], t.vectors["v(out)"], cfg.VDD_V)
     except KeyError:
-        return InverterMetrics(None, None, None, None, None, SimStatus.FAILED, logs)
-    return InverterMetrics(vm, gain, mono, tphl, tplh, status, logs)
+        return InverterMetrics(
+            None, None, None, None, None, SimStatus.FAILED, is_fixture, fidelity, logs
+        )
+    if status is SimStatus.OK and (tphl is None or tplh is None):
+        status = SimStatus.NO_BRACKET  # a delay crossing is missing: not an OK result
+    return InverterMetrics(vm, gain, mono, tphl, tplh, status, is_fixture, fidelity, logs)

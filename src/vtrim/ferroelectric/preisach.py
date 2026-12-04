@@ -88,8 +88,14 @@ class PreisachRelayBackend:
         e_eff = pop.eta * field.E_V_per_m + pop.E_bias_V_per_m
         h = self.thresholds_V_per_m(pulse.duration_s, temperature_K)
         s = state.domain_state.copy()
-        s[(s < 0) & (e_eff >= h)] = 1
-        s[(s > 0) & (e_eff <= -h)] = -1
+        up, down = (e_eff >= h), (e_eff <= -h)
+        if self.mode is RelayMode.NLS_DETERMINISTIC:
+            # Imprint shifts thresholds but never switches a domain by itself: the applied
+            # local field must be nonzero and point in the switching direction.
+            up &= field.E_V_per_m > 0.0
+            down &= field.E_V_per_m < 0.0
+        s[(s < 0) & up] = 1
+        s[(s > 0) & down] = -1
         return make_state(
             pop,
             self.model_id,

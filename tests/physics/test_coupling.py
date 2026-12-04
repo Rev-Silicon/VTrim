@@ -128,3 +128,9 @@ def test_rejects_bad_inputs(kwargs: dict[str, object], message: str) -> None:
     mesh, eps = fixture_mesh(1)
     with pytest.raises(ValueError, match=message):
         extract_coupling(mesh, eps, subdivisions=1, is_fixture=True, **kwargs)  # type: ignore[arg-type]
+
+
+def test_grid_convergence_exactly_converged_sequence() -> None:
+    gc = grid_convergence(0.5, 0.5, 0.5)
+    assert gc.monotone and gc.asymptotic
+    assert gc.observed_order is None and gc.gci_fine == 0.0 and gc.richardson == 0.5
