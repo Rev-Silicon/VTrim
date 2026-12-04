@@ -87,9 +87,18 @@ class PreisachRelayBackend:
         pop = self.population
         e_eff = pop.eta * field.E_V_per_m + pop.E_bias_V_per_m
         h = self.thresholds_V_per_m(pulse.duration_s, temperature_K)
+        if self.mode is RelayMode.NLS_DETERMINISTIC and np.any(np.abs(pop.E_bias_V_per_m) >= h):
+            # At this pulse width some domain's imprint alone reaches its switching field, so
+            # any applied field (even ~0) would switch it. That is an implicit retention/imprint
+            # effect, which must be an explicit E09 scenario, never a side effect of programming.
+            raise ValueError(
+                "imprint |E_b| reaches the NLS switching field at this pulse width; "
+                "imprint-driven switching must be modelled as an explicit scenario"
+            )
         s = state.domain_state.copy()
-        s[(s < 0) & (e_eff >= h)] = 1
-        s[(s > 0) & (e_eff <= -h)] = -1
+        up, down = (e_eff >= h), (e_eff <= -h)
+        s[(s < 0) & up] = 1
+        s[(s > 0) & down] = -1
         return make_state(
             pop,
             self.model_id,

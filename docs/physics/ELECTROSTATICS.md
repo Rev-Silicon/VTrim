@@ -46,9 +46,9 @@
 | B6 zero P, symmetry | `test_zero_polarization_and_free_charge_reproduce_laplace_exactly`; `test_v1_trim_polarization_is_bounded_and_mirrored` | P = 0 and $\rho_f$ = 0 are bit-identical to `None`. V1 with synthetic per-material ε: P in `hzo_n` mirrors P in `hzo_p` (1e-12 of $Pt_f/\varepsilon_f$), for both $P_x$ and $P_y$, at subdivisions 1, 2, 4. |
 | B8 superposition | `test_applied_voltage_superposes_with_polarization` | $\phi(V,P)=\phi(V,0)+\phi(0,P)$ and charges, 1e-9; the P = 0 case is B2 at 1e-9. |
 | B9 charge balance | `test_free_charge_matches_parabola_and_balances_terminals`; `test_uniform_polarization_creates_no_bulk_source`; V1 test | Uniform $\rho_f$: parabola and plate charges $-\rho_f d W/2$ to 1e-9. Uniform P across two dielectrics in a grounded box gives φ ≡ 0. V1 charges sum to < 1e-10 of max. |
-| P sign (§2, B4) | `test_polarization_toward_channel_raises_channel_potential` | P pointing from the trim toward the channel raises the potential beyond the film (1D) and the mean `channel_n` potential (V1, $P_x<0$). V1 shift is > 0 and below $Pt_f/\varepsilon_f$. |
+| P sign (§2) | `test_polarization_toward_channel_raises_channel_potential` | P pointing from the trim toward the channel raises the potential beyond the film (1D) and the mean `channel_n` potential (V1, $P_x<0$). V1 shift is > 0 and below $Pt_f/\varepsilon_f$. |
 | K_psi (§10) | `tests/physics/test_coupling.py` | Fixture V1: K independent of probe P (1e-9); diagonal > 0; cross-talk < 1 (value printed, no target); K permutes under the n/p mirror (1e-12); 2% two-refinement gate over subdivisions 4/8/16; shared control is rank 1 and equals the V1 row sum; K_np vs padding and isolation printed (R9/R11). |
-| B4, B7 | — | Not implemented. |
+| B4, B7 | — | Not implemented. Only the P-sign direction of B4 is tested (row above); the closed-form $K_{1D}$ is not. |
 
 ### 0.3 Review notes: where the code differs from this document
 

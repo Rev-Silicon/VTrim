@@ -9,7 +9,7 @@ import pytest
 from vtrim.circuit import ngspice
 from vtrim.circuit.inverter import delays, run_inverter, vtc_metrics
 from vtrim.circuit.netlist import MosSpec, build_dc_sweep_deck, build_inverter_deck
-from vtrim.core.interfaces import CircuitConfig, SimStatus, Stimulus
+from vtrim.core.interfaces import CircuitConfig, ModelLevel, SimStatus, Stimulus
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "ngspice" / "tiny_dc.rawtxt"
 
@@ -132,14 +132,26 @@ def test_run_inverter_propagates_status(tmp_path: Path) -> None:
     def runner(deck: str, run_dir: Path, **kw: object) -> ngspice.NgspiceRun:
         return ngspice.NgspiceRun(SimStatus.TIMEOUT, logs={"deck": deck})
 
-    res = run_inverter(CFG, _n(), _p(), STIM, tmp_path, runner=runner)
+    res = run_inverter(
+        CFG, _n(), _p(), STIM, tmp_path, runner=runner, is_fixture=True, fidelity=ModelLevel.F0
+    )
     assert res.status is SimStatus.TIMEOUT and res.vm_V is None and res.tp_hl_s is None
 
 
 @pytest.mark.needs_ngspice
 def test_real_inverter_vtc_and_trim_direction(tmp_path: Path) -> None:
-    lo = run_inverter(CFG, _n(), _p(), STIM, tmp_path / "a")
-    hi = run_inverter(CFG, _n(dvth_trim_V=0.05), _p(), STIM, tmp_path / "b")
+    lo = run_inverter(
+        CFG, _n(), _p(), STIM, tmp_path / "a", is_fixture=True, fidelity=ModelLevel.F0
+    )
+    hi = run_inverter(
+        CFG,
+        _n(dvth_trim_V=0.05),
+        _p(),
+        STIM,
+        tmp_path / "b",
+        is_fixture=True,
+        fidelity=ModelLevel.F0,
+    )
     assert lo.status is SimStatus.OK and hi.status is SimStatus.OK
     assert lo.monotone and lo.gain_max is not None and lo.gain_max > 1
     assert lo.vm_V is not None and hi.vm_V is not None and hi.vm_V > lo.vm_V
@@ -157,3 +169,101 @@ def test_real_dc_sweep_shift_moves_current(tmp_path: Path) -> None:
         return float(abs(run.vectors["i(vds)"][-1]))
 
     assert idrain(0.1) < idrain(0.0)  # higher Vth_n, less current at fixed Vg
+
+
+def test_stale_rawfile_is_removed_and_missing_raw_fails(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls: list[int] = []
+
+    def fake_run(cmd: list[str], **kw: object) -> _Proc:
+        if not calls:
+            (Path(str(kw["cwd"])) / "out.raw").write_text(FIXTURE.read_text())
+        calls.append(1)
+        return _Proc(0, b"circuit not parsed")  # exit 0, second run writes nothing
+
+    monkeypatch.setattr(ngspice.shutil, "which", lambda exe: "/fake/ngspice")
+    monkeypatch.setattr(ngspice.subprocess, "run", fake_run)
+    first = ngspice.run_deck("* a\n.end\n", tmp_path)
+    second = ngspice.run_deck("* b\n.end\n", tmp_path)
+    assert first.status is SimStatus.OK
+    assert second.status is SimStatus.FAILED and not second.vectors
+
+
+RECOVERED = (
+    b"Warning: Dynamic gmin stepping failed\nNote: Starting source stepping\n"
+    b"Note: Transient op finished successfully\n"
+)
+ABORTED = (
+    b"Warning: Dynamic gmin stepping failed\nWarning: source stepping failed\n"
+    b"doAnalyses: TRAN:  Timestep too small\ntransient analysis failed\n"
+    b"run simulation(s) aborted\n"
+)
+
+
+SINGULAR_RECOVERED = b"Warning: singular matrix:  check node x\nNote: op finished successfully\n"
+SINGULAR_FINAL = b"Note: op finished successfully\nError: singular matrix:  check node x\n"
+
+
+@pytest.mark.parametrize(
+    ("out", "status"),
+    [
+        (RECOVERED, SimStatus.OK),
+        (ABORTED, SimStatus.NONCONVERGED),
+        (SINGULAR_RECOVERED, SimStatus.OK),
+        (SINGULAR_FINAL, SimStatus.NONCONVERGED),
+    ],
+)
+def test_convergence_log_classification(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, out: bytes, status: SimStatus
+) -> None:
+    def fake_run(cmd: list[str], **kw: object) -> _Proc:
+        (Path(str(kw["cwd"])) / "out.raw").write_text(FIXTURE.read_text())
+        return _Proc(0, out)
+
+    monkeypatch.setattr(ngspice.shutil, "which", lambda exe: "/fake/ngspice")
+    monkeypatch.setattr(ngspice.subprocess, "run", fake_run)
+    assert ngspice.run_deck("* deck\n", tmp_path).status is status
+
+
+def test_run_inverter_missing_delay_is_no_bracket_and_carries_labels(tmp_path: Path) -> None:
+    vin = np.linspace(0, 1, 101)
+    t = np.linspace(0, 1e-9, 101)
+
+    def runner(deck: str, run_dir: Path, **kw: object) -> ngspice.NgspiceRun:
+        if run_dir.name == "vtc":
+            vec = {"v-sweep": vin, "v(out)": 1 - vin**2}
+            return ngspice.NgspiceRun(SimStatus.OK, vec, "v-sweep", {})
+        vec = {"time": t, "v(in)": np.zeros_like(t), "v(out)": np.ones_like(t)}  # no edges
+        return ngspice.NgspiceRun(SimStatus.OK, vec, "time", {})
+
+    res = run_inverter(
+        CFG, _n(), _p(), STIM, tmp_path, runner=runner, is_fixture=True, fidelity=ModelLevel.F0
+    )
+    assert res.status is SimStatus.NO_BRACKET and res.tp_hl_s is None and res.tp_lh_s is None
+    assert res.is_fixture is True and res.fidelity == "F0_surrogate"
+
+
+def test_run_inverter_without_clock_period_returns_status(tmp_path: Path) -> None:
+    res = run_inverter(
+        CFG, _n(), _p(), Stimulus(None, None, None), tmp_path,
+        is_fixture=True, fidelity=ModelLevel.F0,
+    )  # fmt: skip
+    assert res.status is SimStatus.FAILED and res.vm_V is None
+
+
+def test_pmos_netlist_writes_negative_vto() -> None:
+    inv = build_inverter_deck(_n(), _p(), vdd_V=1.0, load_F=1e-15, mode="vtc")
+    assert ".model pch_p1 pmos level=1 vto=-0.4" in inv
+    assert ".model pch_p1 pmos level=1 vto=-0.45" in build_inverter_deck(
+        _n(), _p(dvth_trim_V=-0.05), vdd_V=1.0, load_F=1e-15, mode="vtc"
+    )
+
+
+@pytest.mark.needs_ngspice
+def test_real_larger_abs_vth_p_lowers_switching_threshold(tmp_path: Path) -> None:
+    kw = dict(is_fixture=True, fidelity=ModelLevel.F0)
+    base = run_inverter(CFG, _n(), _p(), STIM, tmp_path / "a", **kw)  # type: ignore[arg-type]
+    more = run_inverter(CFG, _n(), _p(dvth_trim_V=-0.05), STIM, tmp_path / "b", **kw)  # type: ignore[arg-type]
+    assert base.status is SimStatus.OK and more.status is SimStatus.OK
+    assert base.vm_V is not None and more.vm_V is not None and more.vm_V < base.vm_V

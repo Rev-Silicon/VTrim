@@ -17,11 +17,23 @@ import numpy as np
 
 from vtrim.core.interfaces import FloatArray, SimStatus
 
-_NONCONVERGED = re.compile(
-    r"no convergence|singular matrix|timestep too small|iteration limit"
-    r"|gmin stepping failed|source stepping failed|convergence failed",
+# Final-abort messages only. Intermediate "gmin stepping failed" lines that are followed by a
+# successful source-stepping recovery are not failures.
+_ABORTED = re.compile(
+    r"simulation\(s\) aborted|transient analysis failed|timestep too small|convergence failed",
     re.IGNORECASE,
 )
+# Recoverable messages: nonconverged only if no success marker follows the last one.
+_NO_CONVERGENCE = re.compile(r"no convergence|singular matrix|iteration limit", re.IGNORECASE)
+_SUCCESS = re.compile(r"finished successfully|op finished|dc analysis finished", re.IGNORECASE)
+
+
+def _nonconverged(text: str) -> bool:
+    """True on a final abort, or a "no convergence" message with no success marker after it."""
+    if _ABORTED.search(text):
+        return True
+    matches = list(_NO_CONVERGENCE.finditer(text))
+    return bool(matches) and not _SUCCESS.search(text[matches[-1].end() :])
 
 
 @dataclass(frozen=True)
@@ -81,6 +93,8 @@ def run_deck(
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "deck.cir").write_text(deck, encoding="utf-8")
     logs = {"deck": deck}
+    for stale in (run_dir / rawfile, run_dir / "ngspice.log"):
+        stale.unlink(missing_ok=True)  # never parse output from an earlier run
     path = shutil.which(exe)
     if path is None:
         return NgspiceRun(SimStatus.UNAVAILABLE, logs=logs | {"error": f"{exe} not on PATH"})
@@ -102,11 +116,13 @@ def run_deck(
     }
     (run_dir / "stdout.txt").write_text(logs["stdout"], encoding="utf-8")
     (run_dir / "stderr.txt").write_text(logs["stderr"], encoding="utf-8")
-    if _NONCONVERGED.search(logs["stdout"] + logs["stderr"] + logs["log"]):
+    if _nonconverged(logs["stdout"] + logs["stderr"] + logs["log"]):
         return NgspiceRun(SimStatus.NONCONVERGED, logs=logs)
     if proc.returncode != 0:
         return NgspiceRun(SimStatus.FAILED, logs=logs)
     raw = run_dir / rawfile
+    if not raw.exists():
+        return NgspiceRun(SimStatus.FAILED, logs=logs | {"error": "rawfile not written"})
     try:
         axis, vectors = parse_ascii_raw(raw.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:

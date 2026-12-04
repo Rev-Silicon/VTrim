@@ -172,8 +172,12 @@ def test_fe_longer_pulses_switch_at_lower_amplitude() -> None:
     amps = np.linspace(0.0, 4e8, 401)
     e_half = []  # smallest amplitude that switches at least half of P_s, per width
     for w in (1e-6, 1e-5, 1e-4, 1e-3):
-        p = [be.program(neg, pulse(a, w), LocalField(EL, a), T_K).P_C_per_m2 for a in amps]
-        e_half.append(amps[int(np.argmax(np.array(p) >= 0.0))])
+        p = np.array(
+            [be.program(neg, pulse(a, w), LocalField(EL, a), T_K).P_C_per_m2 for a in amps]
+        )
+        switched = p >= 0.0
+        assert switched.any(), f"no amplitude switches at width {w}"
+        e_half.append(amps[int(np.argmax(switched))])
     assert all(x > y for x, y in zip(e_half, e_half[1:], strict=False))
     for w in (1e-6, 1e-3):  # §5.3 inversion: tau(E_th) * median age == t_p
         e_th = median_switching_field(KIN, w, T_K)
@@ -247,3 +251,24 @@ def test_fe_rejects_mismatched_inputs() -> None:
         be.program(s, pulse(0.0, 0.0), LocalField(EL, 0.0), T_K)
     with pytest.raises(ValueError, match="unresolved"):
         dataclasses.replace(SPEC, classification=Classification.UNRESOLVED)
+
+
+@pytest.mark.parametrize("width", [1e-6, 1e-3, 1.0])
+@pytest.mark.parametrize("e_loc", [0.0, 1e-9, -1e-9])
+def test_fe_imprint_reaching_nls_threshold_is_refused(width: float, e_loc: float) -> None:
+    """Imprint at or above the NLS switching field would switch domains under ~0 applied field.
+
+    That is an implicit retention effect, so programming must refuse it rather than flip the film
+    (review finding: +1e-9 V/m previously flipped every domain).
+    """
+    be = backend(
+        RelayMode.NLS_DETERMINISTIC,
+        E_bias_V_per_m=5e8,
+        E_bias_sigma_V_per_m=5e7,
+        Ec_V_per_m=None,
+        Ec_sigma_V_per_m=None,
+    )
+    assert np.max(np.abs(be.population.E_bias_V_per_m)) >= np.min(be.thresholds_V_per_m(width, T_K))
+    for start in (-1, 1):
+        with pytest.raises(ValueError, match="imprint"):
+            be.program(be.initial_state(start), pulse(0.0, width), LocalField(EL, e_loc), T_K)
