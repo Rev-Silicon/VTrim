@@ -1,7 +1,7 @@
 # ADR 0003: Sign-off of interfaces v0.1: accept ADR 0002 with amendments
 
 - **Status:** proposed, awaiting human approval
-- **Date:** 2026-12-04 (rev. 2, after independent review)
+- **Date:** 2026-12-04 (rev. 3, after two independent reviews)
 - **Decision owner:** interim integration owner (to be named; see `research/OPEN_QUESTIONS.md` H-05)
 - **Amends:** [ADR 0002](0002-interface-v0.1-freeze.md)
 
@@ -21,7 +21,7 @@ Their gaps, plus an independent review of the rev. 1 draft, are dispositioned be
 |---|---|
 | 1 Polarization collection | `polarization: tuple[PolarizationState, ...]`, unique `electrode_id` |
 | 2 Labeled coupling | `K_rows: tuple[str, ...]` (`"n"`, `"p"`), `K_columns: tuple[str, ...]` (electrode ids), `coupling_status: SimStatus \| None` |
-| 3 Self-contained FE state | `PolarizationState.population_sha256: str`, `model_state: Mapping[str, NDArray]`. `model_id` names the model only and no longer carries a hash |
+| 3 Self-contained FE state | `PolarizationState.population_sha256: str`, `model_state: Mapping[str, NDArray]`. `model_id` names the model only and no longer carries a hash. Sign: `P_C_per_m2` > 0 means polarization along n̂_tc (film → channel) |
 | 4 Result wrappers | `FerroelectricResult(state, status, diagnostics)`, `CompactParams.status` |
 | 5 Enums | `TransistorPolarity`, `StopReason` (values in A12) |
 | 6 Return code | `CircuitResult.return_code: int \| None` |
@@ -46,13 +46,14 @@ Their gaps, plus an independent review of the rev. 1 draft, are dispositioned be
 | A13 | `CircuitResult`: replace `time_s` with `x_values: NDArray` and `x_quantity: {time_s, sweep_V}`. Exactly one analysis per result; log keys are flat names (`stdout`, `stderr`, `deck`, `log`) | **Accept** | DC sweeps don't fit a time axis. A composite such as the inverter metrics combines several `CircuitResult`s outside the contract. |
 | A14 | `FieldResult.K_metric: str` (e.g. `"M1_area_mean_phi"`) and `alpha_g: NDArray \| None` (per-row ∂ψ/∂V_g) | **Accept** | K_psi cannot be interpreted without its channel metric and gate leverage. |
 | A15 | FE state file `vtrim.fe_state` v1 (JSON): `schema_version`, `population_sha256`, `model_id`, `model_state`, plus `schemas/fe_state.schema.json` | **Accept** | PR #4 already writes this file. Freeze it now, before `model_id` changes format. |
-| A16 | Contract hygiene: `CONTRACT_VERSION = "0.1.0"`. Dataclasses that hold arrays use `eq=False`, and their arrays are made read-only on construction | **Accept** | Frozen dataclasses with ndarrays currently raise on `==` and stay mutable (verified in review). |
+| A16 | Contract hygiene: `CONTRACT_VERSION = "0.1.0"`. Dataclasses that hold arrays use `eq=False`, their arrays are made read-only on construction, and mappings such as `model_state` are wrapped in `MappingProxyType` | **Accept** | Frozen dataclasses with ndarrays currently raise on `==` and stay mutable (verified in review). |
+| A17 | `model_level: ModelLevel` on `CircuitResult` and `FerroelectricResult` | **Accept** | Every result carries its fidelity, not only `FieldResult` and `CompactParams`. |
 
 ## 3. Migration plan (replaces ADR 0002's "no implementation in the freeze PR")
 
 The merged modules need real adapter code, not just constructor edits. The work is split so that each PR is reviewable and provably behavior-preserving:
 
-1. **Golden snapshots first.** Capture bit-identical goldens of the current behavior:
+1. **Golden snapshots first**, taken after `fix/review-pr2-5` merges (it changes NLS and inverter behavior). Capture bit-identical goldens of the current behavior:
    - generated decks;
    - φ and terminal charges for the fixtures;
    - K_psi and α_g;
@@ -61,7 +62,7 @@ The merged modules need real adapter code, not just constructor edits. The work 
 
    Commit them as test fixtures.
 2. **Contract PR.** Types, validation, `CONTRACT_VERSION`, schema for A15, unit tests for every row above, and `docs/INTERFACES.md`. No module changes.
-3. **FE PR.** `program` returns `FerroelectricResult`; call sites updated; FE goldens identical.
+3. **FE PR.** `program` returns `FerroelectricResult`; call sites updated. The pulse-trace and domain-state goldens stay identical. The `fe_state` golden is regenerated, because item 3 and A15 change `model_id` and the file layout; a migration note records that.
 4. **Electrostatics PR.** An `ElectrostaticsBackend` adapter that wraps `poisson`/`coupling`, with the R6 reshape and K labels; goldens identical.
 5. **Circuit PR.** A `CircuitBackend` adapter (A13), metrics with per-metric status (A10); deck and metric goldens identical.
 
