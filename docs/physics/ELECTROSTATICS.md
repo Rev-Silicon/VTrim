@@ -9,7 +9,7 @@
 
 ## 0. Implementation status (reconciled with the code on 3 Dec 2026)
 
-**What runs today:** an F1, fixed-voltage, polarization-free solve on synthetic inputs marked `is_fixture: true`. No experiment manifest exists and no material value from `configs/` is used. Commands are in [../SETUP.md](../SETUP.md).
+**What runs today:** an F1 fixed-voltage solve, with optional cell-wise polarization **P** and fixed free charge $\rho_f$, on synthetic inputs marked `is_fixture: true`. No experiment manifest exists and no material value from `configs/` is used. Commands are in [../SETUP.md](../SETUP.md).
 
 ### 0.1 Formulation vs code
 
@@ -17,20 +17,20 @@
 |---|---|---|
 | Region-tagged cross-section (§2) | `vtrim.device.geometry.cross_section_regions` builds B0, B1 and V1 from `CrossSectionDimensions` and `TrimWall`. One sheet per tier; `upper_tier` sets n/p order. Each `RegionRectangle` has a material and optional terminal. | Partial: B2, V2 and multi-sheet stacks raise `unsupported`. |
 | Interface-aligned mesh (§5, §6) | `vtrim.device.mesh.build_cfet_mesh(..., subdivisions)`: a tensor grid with a line at every rectangle edge plus a `padding_m` margin. Every interval is split into `subdivisions` equal cells. Returns `Geometry` (CCW quads, region IDs, terminals = all nodes of terminal cells) and `RectilinearMesh` edges. | Implemented. |
-| Discretization (§5.2) | `vtrim.electrostatics.poisson.solve_dirichlet_grid`: node unknowns. Each edge gets half-cell dual-face contributions from its adjoining cells, i.e. length-weighted arithmetic coefficients. | Implemented; **matches the §5.2 recommendation.** |
+| Discretization (§5.2) | `vtrim.electrostatics.poisson.solve_dirichlet_grid`: node unknowns. Each edge gets half-cell dual-face contributions from its adjoining cells, i.e. length-weighted arithmetic coefficients, plus the $\ell_c\,\mathbf P_c\cdot\hat{\mathbf t}$ flux of each piece. Derivation, units and signs are in the module docstring. | Implemented; **matches the §5.2 recommendation.** |
 | Harmonic mean (§5.1) | No explicit harmonic mean. It is implicit in the interface nodes, as §5.2 explains. The independent 1D cell-centered reference solver does not exist yet. | As recommended; reference solver planned. |
 | Permittivity input (§3) | Caller passes a per-cell absolute permittivity array `(ny, nx)`; every cell, metal included, must be > 0. No material→ε mapping yet. | Partial. |
-| Polarization **P** (§3, §5.3) | Not implemented: the edge flux has no P term. | Planned. |
-| Fixed charge / carriers (§3.4, S1–S3) | Not implemented. Effectively S0, with whatever ε the caller assigns to Si. | Planned. |
+| Polarization **P** (§3, §5.3) | `polarization_C_per_m2`, a per-cell `(ny, nx, 2)` array of $(P_x, P_y)$ in C/m²; `region_polarization` expands per-region values. P enters only inside the edge D-flux, so bound charge is counted once (§5.3 item 1, option a). `None` is the Laplace solve, and P = 0 reproduces it bit for bit. No P ↔ `PolarizationState` mapping yet (needs $\hat{\mathbf n}_{tc}$ per electrode). | Implemented (F1, fixed P). |
+| Fixed charge / carriers (§3.4, S1–S3) | `free_charge_C_per_m3`: per-cell $\rho_f$, a quarter of each cell's charge lumped to each corner node (S1-ready). No carriers: S0/S1 only, with whatever ε the caller assigns to Si. | Partial. |
 | Dirichlet terminals (§4) | Node sets from `Geometry.terminals`. The applied voltage is used directly as the potential (no work-function offset). | Partial. |
 | Outer boundaries (§4) | Zero normal flux on all four domain edges, `padding_m` from the device. | Implemented (far-field truncation option). Domain-size study not done. |
 | Floating terminal (§4) | Not supported. | Planned (needs gap G3). |
-| Terminal charge (§5.4) | Nodal flux residual summed per terminal, in C/m. Positive on the higher-potential electrode. | Implemented. |
+| Terminal charge (§5.4) | Net outward D-flux of the terminal's nodes (P included, §5.3 item 4) minus the enclosed $\rho_f$, in C/m. Positive on the higher-potential electrode at P = 0. | Implemented. |
 | Capacitance matrix (§5.4) | Not implemented. One column per `solve_dirichlet_grid` call is possible today. | Planned. |
 | Field recovery (§5.5) | Cell-center mean of the two edge differences (equal to the bilinear gradient). Array `(ny, nx, 2)` indexed `[y, x]`. | Implemented; reshape needed for the contract. |
-| Linear algebra (§5.6) | `splu` on the interior block, after removing the common-mode voltage. The factorization is rebuilt on every call. | Implemented; no reuse. |
+| Linear algebra (§5.6) | `splu` on the interior block, after removing the common-mode voltage. `factor_dirichlet_grid` factors once and `DirichletGrid.solve` reuses it for any voltage, P or $\rho_f$ right-hand side; `solve_dirichlet_grid` is the one-shot form. | Implemented (R5). |
 | `FieldResult`, residuals, `ElectrostaticsBackend` (§8, §12) | Functions return `DirichletSolution` / `PlateSolution`, not `FieldResult`. No residuals are reported. | Planned. |
-| Channel metrics, K, SVD, selectivity (§9–§10) | Not implemented. `tests/physics/test_placeholder_benchmarks.py` holds strict-xfail gates, e.g. `coupling_converged_within_2pct_over_two_refinements` and `zero_polarization_symmetry_no_invented_shift`. | Planned. |
+| Channel metrics, K, SVD, selectivity (§9–§10) | Not implemented. `tests/physics/test_placeholder_benchmarks.py` holds strict-xfail gates, e.g. `coupling_converged_within_2pct_over_two_refinements`. The `zero_polarization_symmetry_no_invented_shift` gate is now covered by `test_polarization.py` (B6 rows below). | Planned. |
 | Mesh convergence / GCI (§6) | Not implemented. | Planned. |
 
 ### 0.2 Benchmarks that exist
@@ -41,17 +41,23 @@
 | B2 two-layer, no P | `test_dielectric_interface_normal_D_continuity` | $\varepsilon E_y$ within 2% of the series-capacitor D on a non-uniform grid. Plate charges within 2%. |
 | Stencil check (extra) | `test_lateral_flux_balances_with_nonuniform_permittivity` | Hand-solved nodal balances for a 2×2 grid with one high-ε cell, to 1e-12. Confirms the box-method coefficients. |
 | V1 field fixture | `tests/physics/test_cfet_fields.py`; `scripts/e01_fixture.py` | **Uniform synthetic ε everywhere.** Equal terminal voltages give exactly zero field and charge. Driving `trim_n` vs `trim_p` gives vertically mirrored potentials (1e-12). Charges sum to ≈ 0. `trim_n` charge > 0 when it is the driven electrode. The script prints a JSON summary marked `is_fixture: true`, `classification: assumed`. |
-| B3–B9 | — | Not implemented. |
+| B3 multilayer with P | `tests/physics/test_polarization.py::test_mfim_stack_matches_closed_form` | Grounded two-layer stack with ±P in the film on a non-uniform grid. φ, $\varepsilon E_y+P_y$ (normal-D continuity), depolarization field and plate charges match the closed form to 1e-9 relative. |
+| B5 bound charge once | `test_bound_charge_is_counted_once` | P in the flux matches the ±P sheets supplied as thin-row $\rho_f$ to $O(\delta/t)$. Supplying both doubles the interface potential (negative control). |
+| B6 zero P, symmetry | `test_zero_polarization_and_free_charge_reproduce_laplace_exactly`; `test_v1_trim_polarization_is_bounded_and_mirrored` | P = 0 and $\rho_f$ = 0 are bit-identical to `None`. V1 with synthetic per-material ε: P in `hzo_n` mirrors P in `hzo_p` (1e-12 of $Pt_f/\varepsilon_f$), for both $P_x$ and $P_y$, at subdivisions 1, 2, 4. |
+| B8 superposition | `test_applied_voltage_superposes_with_polarization` | $\phi(V,P)=\phi(V,0)+\phi(0,P)$ and charges, 1e-9; the P = 0 case is B2 at 1e-9. |
+| B9 charge balance | `test_free_charge_matches_parabola_and_balances_terminals`; `test_uniform_polarization_creates_no_bulk_source`; V1 test | Uniform $\rho_f$: parabola and plate charges $-\rho_f d W/2$ to 1e-9. Uniform P across two dielectrics in a grounded box gives φ ≡ 0. V1 charges sum to < 1e-10 of max. |
+| P sign (§2, B4) | `test_polarization_toward_channel_raises_channel_potential` | P pointing from the trim toward the channel raises the potential beyond the film (1D) and the mean `channel_n` potential (V1, $P_x<0$). V1 shift is > 0 and below $Pt_f/\varepsilon_f$. |
+| B4, B7 | — | Not implemented. |
 
 ### 0.3 Review notes: where the code differs from this document
 
 No code was changed; these are notes for review.
 
-* **R1 Tolerances.** B1/B2 assert E, D and C' to 2%. On an interface-aligned grid the box method should reproduce these 1D solutions to round-off (§7) **[derived]**. A ~1e-9 relative tolerance would catch regressions that the 2% gate cannot. Potential is already checked at 1e-12.
+* **R1 Tolerances.** *Partly addressed:* the new P benchmarks, and B2 via the P = 0 case of B8, use 1e-9. B1/B2 in `test_parallel_plates.py` still assert E, D and C' to 2%. On an interface-aligned grid the box method should reproduce these 1D solutions to round-off (§7) **[derived]**. A ~1e-9 relative tolerance would catch regressions that the 2% gate cannot. Potential is already checked at 1e-12.
 * **R2 Uniform permittivity in the V1 fixture.** It verifies symmetry and that the two trims can be driven independently. It does not test dielectric contrast (Si/HfO2/SiO2/HZO) in the CFET geometry. That needs sourced ε values, or an explicitly labelled assumed scenario.
-* **R3 Polarization path.** When added, put P inside the edge flux as a per-half-cell $\mathbf P_c\cdot\hat{\mathbf t}$ term (§5.2), not as a separate bound-charge source. Add B3 and B5 (with the double-count negative control) at the same time.
+* **R3 Polarization path.** *Resolved:* implemented as recommended, with B3 and B5 (§0.2). Original note: when added, put P inside the edge flux as a per-half-cell $\mathbf P_c\cdot\hat{\mathbf t}$ term (§5.2), not as a separate bound-charge source. Add B3 and B5 (with the double-count negative control) at the same time.
 * **R4 Metal-cell permittivity.** The solver requires ε > 0 in metal cells. This is harmless today: every node of a terminal cell is Dirichlet, so metal-cell coefficients only connect fixed nodes at equal potential **[derived from the code]**. It should be asserted, so that a future floating-conductor or partial-terminal change cannot silently use a dummy metal ε.
-* **R5 Factorization reuse.** The K and capacitance-matrix extractions solve many right-hand sides against one matrix, but the current function refactors on every call. Split assembly/factorization from solve (§12).
+* **R5 Factorization reuse.** *Resolved* by `factor_dirichlet_grid` / `DirichletGrid.solve`. Original note: the K and capacitance-matrix extractions solve many right-hand sides against one matrix, but the current function refactors on every call. Split assembly/factorization from solve (§12).
 * **R6 Output shapes.** `phi_V` is `(ny+1, nx+1)` and `E_V_per_m` is `(ny, nx, 2)`, whereas the contract uses `(n_nodes,)` and `(n_cells, 2)`. `mesh.py` and `poisson.py` both use row-major-in-y ordering for nodes and cells, so the adapter is a plain reshape **[derived from the code]**. Pin it with a test.
 * **R7 Work-function offsets.** Voltages are applied directly as potentials. This is acceptable for F1 K, which does not depend on work function in a linear model (§3.3). It is not acceptable for absolute potentials or F2.
 * **R8 Geometry vs config naming.**
