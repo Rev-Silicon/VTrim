@@ -2,7 +2,7 @@
 
 A simulation study of nonvolatile, post-fabrication threshold-voltage (Vth) trimming for vertically stacked complementary FETs (CFETs), using a localized HZO ferroelectric trim electrode, and of its effect on clocked sense-amplifier input-referred offset.
 
-*Status: v0.1 foundation, simulation only; no experimental results have been produced yet. Details in [briefs/00_project_overview.md](briefs/00_project_overview.md).*
+*Status: v0.1 foundation, simulation only. No experiment (E01–E10) has produced results yet; current outputs are synthetic test fixtures. Details in [briefs/00_project_overview.md](briefs/00_project_overview.md).*
 
 Submission to the SEMI Foundation Chip the Future Challenge, Stage 2. This repository is private pending team and IP review.
 
@@ -41,7 +41,7 @@ VTrim is a computational study. It asks whether this mechanism survives screenin
 
 ```mermaid
 flowchart TD
-  P["Geometry and material parameters<br/>configs/, SI units, sourced"] --> ES["Electrostatics<br/>potential, field, coupling matrix K"]
+  P["Geometry and material parameters<br/>configs/, SI units, provenance-tracked"] --> ES["Electrostatics<br/>potential, field, coupling matrix K"]
   ES --> FE["Ferroelectric state<br/>pulse history to polarization"]
   FE --> CM["Compact model<br/>signed delta-Vth"]
   ES --> CM
@@ -51,14 +51,14 @@ flowchart TD
   CAL --> MC["Paired Monte Carlo<br/>statistics, baselines, demo"]
 ```
 
-| Stage | What it does |
-|---|---|
-| Electrostatics | Solves the 2D cross-section for potential and field, and extracts the coupling matrix K from each trim electrode to the n and p channels. |
-| Ferroelectric state | A multi-domain (Preisach-style) HZO model maps pulse history to retained polarization, with retention scenarios. |
-| Coupling and compact model | Maps polarization through K to a signed Vth shift in a compact transistor model, labeled by fidelity level. |
-| ngspice circuit | Builds inverter and sense-amplifier netlists and measures input-referred offset in batch runs. |
-| Closed-loop calibration | A program/verify controller that sees circuit observations only, never the hidden mismatch. |
-| Paired Monte Carlo | Runs every device variant on identical mismatch samples and reports paired statistics with failures retained. |
+| Stage | What it does | Status |
+|---|---|---|
+| Electrostatics | Solves the 2D cross-section for potential and field, and extracts the coupling matrix K from each trim electrode to the n and p channels. | F1 solver verified against analytic fixtures; device geometry pending sourced dimensions |
+| Ferroelectric state | A multi-domain (Preisach-style) HZO model maps pulse history to retained polarization, with retention scenarios. | F0 relay model, unit-tested; retention planned |
+| Coupling and compact model | Maps polarization through K to a signed Vth shift in a compact transistor model, labeled by fidelity level. | K extraction on fixture geometry; compact mapping planned |
+| ngspice circuit | Builds inverter and sense-amplifier netlists and measures input-referred offset in batch runs. | Inverter runs in real ngspice with synthetic level-1 cards (F0); sense amplifier in progress |
+| Closed-loop calibration | A program/verify controller that sees circuit observations only, never the hidden mismatch. | Planned |
+| Paired Monte Carlo | Runs every device variant on identical mismatch samples and reports paired statistics with failures retained. | Planned |
 
 Design details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PHYSICS.md](docs/PHYSICS.md), [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
@@ -108,7 +108,7 @@ Early exploratory estimates from project discussion are treated as unreproduced 
 
 ## Positioning relative to prior art
 
-VTrim builds on established lines of work: dual-port FeFETs that separate a ferroelectric write gate from the read gate, post-fabrication offset trimming of sense amplifiers, and the use of a programmed ferroelectric state as a nonvolatile offset trim in a published 28 nm converter. VTrim tests, in simulation, whether such a trim can be carried into a stacked CFET by placing an HZO electrode on one face of each nanosheet tier, and quantifies the trim range, n/p cross-coupling and gate-control penalty this requires. The search behind this positioning was limited and is documented, with its gaps, in [docs/PRIOR_ART.md](docs/PRIOR_ART.md). It is not a novelty or patentability opinion.
+VTrim builds on established lines of work: dual-port FeFETs that separate a ferroelectric write gate from the read gate, post-fabrication offset trimming of sense amplifiers, and the use of a programmed ferroelectric state as a nonvolatile offset trim in a 28 nm voltage-to-time converter reported in an October 2026 preprint. VTrim tests, in simulation, whether such a trim can be carried into a stacked CFET by placing an HZO electrode on one face of each nanosheet tier, and quantifies the trim range, n/p cross-coupling and gate-control penalty this requires. The search behind this positioning was limited and is documented, with its gaps, in [docs/PRIOR_ART.md](docs/PRIOR_ART.md). It is not a novelty or patentability opinion.
 
 ## Repository structure
 
@@ -122,7 +122,7 @@ VTrim builds on established lines of work: dual-port FeFETs that separate a ferr
 | `src/vtrim/{compact,circuit}` | Compact model, ngspice netlists, offset measurement |
 | `src/vtrim/calibration` | Program/verify controller |
 | `src/vtrim/{experiments,analysis}`, `apps/demo` | Runner, Monte Carlo, statistics, demo |
-| `configs/`, `schemas/` | Device variants, materials, experiments; JSON Schemas for all contracts |
+| `configs/`, `schemas/` | Device variants, materials, experiments; JSON Schemas for configs, parameters and run manifests |
 | `research/` | Parameter registry, references (links only), open questions |
 | `tests/`, `scripts/` | Test suite and the project check script |
 | `submission/` | Report, slides and pitch material |
@@ -130,7 +130,7 @@ VTrim builds on established lines of work: dual-port FeFETs that separate a ferr
 
 ## Getting started
 
-v0.1 runs from a source checkout; it is not yet packaged for installation. The toolchain is portable across Windows, WSL2 and Linux, and nothing depends on a specific machine. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then from the repository root:
+v0.1 runs from a source checkout; it is not yet packaged for installation. The code has no hardcoded hosts or machine paths. CI runs it on Ubuntu, including real ngspice simulations; setup notes for Windows and WSL2 are in [docs/SETUP.md](docs/SETUP.md). Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then from the repository root:
 
 ```bash
 uv sync --locked
@@ -157,7 +157,7 @@ uv run --locked python scripts/check.py
 
 ## Competition context
 
-VTrim is prepared for the SEMI Foundation Chip the Future Challenge, Stage 2, with submission due 24 January 2027. Deliverables are simulation evidence, 8 to 12 PDF slides, a recorded pitch of at most seven minutes, and documented code. Submitted work is the team's own; AI assistance is disclosed per the organizer's policy.
+VTrim is prepared for the SEMI Foundation Chip the Future Challenge, Stage 2, with submission due 24 January 2027. Deliverables are simulation evidence, 8 to 12 PDF slides, a recorded pitch of at most seven minutes, and documented code. Submitted work is the team's own; any AI assistance will be disclosed according to the organizer's policy once it is confirmed.
 
 ## Citation and license
 
