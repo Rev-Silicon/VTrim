@@ -157,7 +157,7 @@ uv run --locked python scripts/check.py
 
 ## Competition context
 
-VTrim is prepared for the SEMI Foundation Chip the Future Challenge, Stage 2, with submission due in January 2027. Deliverables are simulation evidence, 8 to 12 PDF slides, a recorded pitch of at most seven minutes, and documented code. Submitted work is the team's own; AI assistance is disclosed per the organizer's policy.
+VTrim is prepared for the SEMI Foundation Chip the Future Challenge, Stage 2, with submission due 24 January 2027. Deliverables are simulation evidence, 8 to 12 PDF slides, a recorded pitch of at most seven minutes, and documented code. Submitted work is the team's own; AI assistance is disclosed per the organizer's policy.
 
 ## Citation and license
 
