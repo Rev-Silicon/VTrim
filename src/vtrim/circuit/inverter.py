@@ -14,7 +14,7 @@ import numpy as np
 
 from vtrim.circuit.netlist import MosSpec, build_inverter_deck
 from vtrim.circuit.ngspice import NgspiceRun, run_deck
-from vtrim.core.interfaces import CircuitConfig, FloatArray, SimStatus, Stimulus
+from vtrim.core.interfaces import CircuitConfig, FloatArray, ModelLevel, SimStatus, Stimulus
 
 Runner = Callable[..., NgspiceRun]
 
@@ -28,7 +28,7 @@ class InverterMetrics:
     tp_lh_s: float | None
     status: SimStatus
     is_fixture: bool
-    fidelity: str
+    fidelity: ModelLevel
     logs: dict[str, dict[str, str]] = field(default_factory=dict)
 
 
@@ -76,7 +76,7 @@ def run_inverter(
     timeout_s: float = 60.0,
     runner: Runner = run_deck,
     is_fixture: bool,
-    fidelity: str,
+    fidelity: ModelLevel,
 ) -> InverterMetrics:
     """Run VTC and transient decks; the first non-OK status is reported with None metrics."""
     common = dict(

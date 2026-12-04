@@ -254,8 +254,13 @@ def test_fe_rejects_mismatched_inputs() -> None:
 
 
 @pytest.mark.parametrize("width", [1e-6, 1e-3, 1.0])
-def test_fe_zero_field_pulse_never_switches_imprinted_nls(width: float) -> None:
-    """Imprint shifts thresholds but cannot switch a domain without a driving local field."""
+@pytest.mark.parametrize("e_loc", [0.0, 1e-9, -1e-9])
+def test_fe_imprint_reaching_nls_threshold_is_refused(width: float, e_loc: float) -> None:
+    """Imprint at or above the NLS switching field would switch domains under ~0 applied field.
+
+    That is an implicit retention effect, so programming must refuse it rather than flip the film
+    (review finding: +1e-9 V/m previously flipped every domain).
+    """
     be = backend(
         RelayMode.NLS_DETERMINISTIC,
         E_bias_V_per_m=5e8,
@@ -263,7 +268,7 @@ def test_fe_zero_field_pulse_never_switches_imprinted_nls(width: float) -> None:
         Ec_V_per_m=None,
         Ec_sigma_V_per_m=None,
     )
+    assert np.max(np.abs(be.population.E_bias_V_per_m)) >= np.min(be.thresholds_V_per_m(width, T_K))
     for start in (-1, 1):
-        state = be.initial_state(start)
-        out = be.program(state, pulse(0.0, width), LocalField(EL, 0.0), T_K)
-        assert np.array_equal(out.domain_state, state.domain_state)
+        with pytest.raises(ValueError, match="imprint"):
+            be.program(be.initial_state(start), pulse(0.0, width), LocalField(EL, e_loc), T_K)

@@ -9,7 +9,7 @@ import pytest
 from vtrim.circuit import ngspice
 from vtrim.circuit.inverter import delays, run_inverter, vtc_metrics
 from vtrim.circuit.netlist import MosSpec, build_dc_sweep_deck, build_inverter_deck
-from vtrim.core.interfaces import CircuitConfig, SimStatus, Stimulus
+from vtrim.core.interfaces import CircuitConfig, ModelLevel, SimStatus, Stimulus
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "ngspice" / "tiny_dc.rawtxt"
 
@@ -133,7 +133,7 @@ def test_run_inverter_propagates_status(tmp_path: Path) -> None:
         return ngspice.NgspiceRun(SimStatus.TIMEOUT, logs={"deck": deck})
 
     res = run_inverter(
-        CFG, _n(), _p(), STIM, tmp_path, runner=runner, is_fixture=True, fidelity="F0_surrogate"
+        CFG, _n(), _p(), STIM, tmp_path, runner=runner, is_fixture=True, fidelity=ModelLevel.F0
     )
     assert res.status is SimStatus.TIMEOUT and res.vm_V is None and res.tp_hl_s is None
 
@@ -141,7 +141,7 @@ def test_run_inverter_propagates_status(tmp_path: Path) -> None:
 @pytest.mark.needs_ngspice
 def test_real_inverter_vtc_and_trim_direction(tmp_path: Path) -> None:
     lo = run_inverter(
-        CFG, _n(), _p(), STIM, tmp_path / "a", is_fixture=True, fidelity="F0_surrogate"
+        CFG, _n(), _p(), STIM, tmp_path / "a", is_fixture=True, fidelity=ModelLevel.F0
     )
     hi = run_inverter(
         CFG,
@@ -150,7 +150,7 @@ def test_real_inverter_vtc_and_trim_direction(tmp_path: Path) -> None:
         STIM,
         tmp_path / "b",
         is_fixture=True,
-        fidelity="F0_surrogate",
+        fidelity=ModelLevel.F0,
     )
     assert lo.status is SimStatus.OK and hi.status is SimStatus.OK
     assert lo.monotone and lo.gain_max is not None and lo.gain_max > 1
@@ -201,9 +201,18 @@ ABORTED = (
 )
 
 
+SINGULAR_RECOVERED = b"Warning: singular matrix:  check node x\nNote: op finished successfully\n"
+SINGULAR_FINAL = b"Note: op finished successfully\nError: singular matrix:  check node x\n"
+
+
 @pytest.mark.parametrize(
     ("out", "status"),
-    [(RECOVERED, SimStatus.OK), (ABORTED, SimStatus.NONCONVERGED)],
+    [
+        (RECOVERED, SimStatus.OK),
+        (ABORTED, SimStatus.NONCONVERGED),
+        (SINGULAR_RECOVERED, SimStatus.OK),
+        (SINGULAR_FINAL, SimStatus.NONCONVERGED),
+    ],
 )
 def test_convergence_log_classification(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, out: bytes, status: SimStatus
@@ -229,7 +238,7 @@ def test_run_inverter_missing_delay_is_no_bracket_and_carries_labels(tmp_path: P
         return ngspice.NgspiceRun(SimStatus.OK, vec, "time", {})
 
     res = run_inverter(
-        CFG, _n(), _p(), STIM, tmp_path, runner=runner, is_fixture=True, fidelity="F0_surrogate"
+        CFG, _n(), _p(), STIM, tmp_path, runner=runner, is_fixture=True, fidelity=ModelLevel.F0
     )
     assert res.status is SimStatus.NO_BRACKET and res.tp_hl_s is None and res.tp_lh_s is None
     assert res.is_fixture is True and res.fidelity == "F0_surrogate"
@@ -238,7 +247,7 @@ def test_run_inverter_missing_delay_is_no_bracket_and_carries_labels(tmp_path: P
 def test_run_inverter_without_clock_period_returns_status(tmp_path: Path) -> None:
     res = run_inverter(
         CFG, _n(), _p(), Stimulus(None, None, None), tmp_path,
-        is_fixture=True, fidelity="F0_surrogate",
+        is_fixture=True, fidelity=ModelLevel.F0,
     )  # fmt: skip
     assert res.status is SimStatus.FAILED and res.vm_V is None
 
@@ -253,7 +262,7 @@ def test_pmos_netlist_writes_negative_vto() -> None:
 
 @pytest.mark.needs_ngspice
 def test_real_larger_abs_vth_p_lowers_switching_threshold(tmp_path: Path) -> None:
-    kw = dict(is_fixture=True, fidelity="F0_surrogate")
+    kw = dict(is_fixture=True, fidelity=ModelLevel.F0)
     base = run_inverter(CFG, _n(), _p(), STIM, tmp_path / "a", **kw)  # type: ignore[arg-type]
     more = run_inverter(CFG, _n(), _p(dvth_trim_V=-0.05), STIM, tmp_path / "b", **kw)  # type: ignore[arg-type]
     assert base.status is SimStatus.OK and more.status is SimStatus.OK

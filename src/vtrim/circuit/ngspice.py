@@ -20,11 +20,11 @@ from vtrim.core.interfaces import FloatArray, SimStatus
 # Final-abort messages only. Intermediate "gmin stepping failed" lines that are followed by a
 # successful source-stepping recovery are not failures.
 _ABORTED = re.compile(
-    r"simulation\(s\) aborted|transient analysis failed|timestep too small"
-    r"|singular matrix|iteration limit|convergence failed",
+    r"simulation\(s\) aborted|transient analysis failed|timestep too small|convergence failed",
     re.IGNORECASE,
 )
-_NO_CONVERGENCE = re.compile(r"no convergence", re.IGNORECASE)
+# Recoverable messages: nonconverged only if no success marker follows the last one.
+_NO_CONVERGENCE = re.compile(r"no convergence|singular matrix|iteration limit", re.IGNORECASE)
 _SUCCESS = re.compile(r"finished successfully|op finished|dc analysis finished", re.IGNORECASE)
 
 
