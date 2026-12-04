@@ -1,0 +1,14 @@
+* VTrim level-1 MOS DC sweep. Synthetic fixture: generic level-1 card, no technology claim.
+.temp $temp_C
+$cards
+$instances
+VDS $drain 0 DC $vds_V
+VGS $gate 0 DC 0
+.dc VGS $vg_start_V $vg_stop_V $vg_step_V
+.control
+run
+set filetype=ascii
+write $rawfile $vectors
+quit
+.endc
+.end

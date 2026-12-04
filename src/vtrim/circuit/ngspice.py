@@ -1,5 +1,114 @@
-"""vtrim.circuit.ngspice — not yet implemented (owner: workstream C - Circuit).
+"""vtrim.circuit.ngspice - batch ngspice runner and ASCII rawfile parser.
 
-Implement against the contracts in vtrim.core.interfaces. Do not ship fixture
-output as experiment output; report unavailable status instead.
+Runs ``ngspice -b`` in a run directory with a timeout and captures the deck,
+stdout, stderr, return code and the ASCII rawfile. Nothing is fabricated: a
+missing binary, timeout, nonconvergence or failure yields a status and no data.
 """
+
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from vtrim.core.interfaces import FloatArray, SimStatus
+
+_NONCONVERGED = re.compile(
+    r"no convergence|singular matrix|timestep too small|iteration limit"
+    r"|gmin stepping failed|source stepping failed|convergence failed",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class NgspiceRun:
+    status: SimStatus
+    vectors: dict[str, FloatArray] = field(default_factory=dict)  # lower-case names; axis first
+    axis_name: str | None = None
+    logs: dict[str, str] = field(default_factory=dict)  # deck, stdout, stderr, return_code, ...
+
+    @property
+    def axis(self) -> FloatArray | None:
+        return self.vectors.get(self.axis_name) if self.axis_name else None
+
+
+def parse_ascii_raw(text: str) -> tuple[str, dict[str, FloatArray]]:
+    """Parse the first plot of an ngspice ASCII rawfile -> (axis name, vectors). Real data only."""
+    head, sep, body = text.partition("Values:")
+    if not sep:
+        raise ValueError("rawfile has no 'Values:' section")
+    nvars = npts = None
+    names: list[str] = []
+    in_vars = False
+    for line in head.splitlines():
+        s = line.strip()
+        if s.startswith("Flags:") and "complex" in s.lower():
+            raise ValueError("complex rawfiles are not supported")
+        if s.startswith("No. Variables:"):
+            nvars = int(s.split(":")[1])
+        elif s.startswith("No. Points:"):
+            npts = int(s.split(":")[1])
+        elif s.startswith("Variables:"):
+            in_vars = True
+        elif in_vars and s:
+            names.append(s.split()[1].lower())
+    if not nvars or not npts or len(names) != nvars:
+        raise ValueError("malformed rawfile header")
+    tokens = body.split()
+    if len(tokens) != npts * (nvars + 1):
+        raise ValueError(f"rawfile has {len(tokens)} tokens, expected {npts * (nvars + 1)}")
+    data = np.array([float(t) for t in tokens]).reshape(npts, nvars + 1)[:, 1:]
+    return names[0], {n: data[:, i].copy() for i, n in enumerate(names)}
+
+
+def _txt(x: str | bytes | None) -> str:
+    return x.decode("utf-8", "replace") if isinstance(x, bytes) else (x or "")
+
+
+def run_deck(
+    deck: str,
+    run_dir: Path,
+    *,
+    rawfile: str = "out.raw",
+    timeout_s: float = 60.0,
+    exe: str = "ngspice",
+) -> NgspiceRun:
+    """Run ``deck`` (which must write ``rawfile`` in ASCII from its .control block)."""
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "deck.cir").write_text(deck, encoding="utf-8")
+    logs = {"deck": deck}
+    path = shutil.which(exe)
+    if path is None:
+        return NgspiceRun(SimStatus.UNAVAILABLE, logs=logs | {"error": f"{exe} not on PATH"})
+    cmd = [path, "-b", "-o", "ngspice.log", "deck.cir"]
+    logs["command"] = " ".join(cmd)
+    try:
+        proc = subprocess.run(cmd, cwd=run_dir, capture_output=True, timeout=timeout_s, check=False)
+    except subprocess.TimeoutExpired as exc:
+        logs |= {"stdout": _txt(exc.stdout), "stderr": _txt(exc.stderr), "return_code": "timeout"}
+        return NgspiceRun(SimStatus.TIMEOUT, logs=logs)
+    except OSError as exc:
+        return NgspiceRun(SimStatus.UNAVAILABLE, logs=logs | {"error": str(exc)})
+    log_file = run_dir / "ngspice.log"
+    logs |= {
+        "stdout": _txt(proc.stdout),
+        "stderr": _txt(proc.stderr),
+        "return_code": str(proc.returncode),
+        "log": log_file.read_text(encoding="utf-8", errors="replace") if log_file.exists() else "",
+    }
+    (run_dir / "stdout.txt").write_text(logs["stdout"], encoding="utf-8")
+    (run_dir / "stderr.txt").write_text(logs["stderr"], encoding="utf-8")
+    if _NONCONVERGED.search(logs["stdout"] + logs["stderr"] + logs["log"]):
+        return NgspiceRun(SimStatus.NONCONVERGED, logs=logs)
+    if proc.returncode != 0:
+        return NgspiceRun(SimStatus.FAILED, logs=logs)
+    raw = run_dir / rawfile
+    try:
+        axis, vectors = parse_ascii_raw(raw.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return NgspiceRun(SimStatus.FAILED, logs=logs | {"error": f"rawfile: {exc}"})
+    return NgspiceRun(SimStatus.OK, vectors, axis, logs)
