@@ -334,6 +334,15 @@ def ngspice_version() -> str | None:
     return " | ".join(lines[:2]) if lines else "unknown"
 
 
+def _plain(v: Any) -> Any:
+    """JSON-ready value: ndarray -> list, numpy scalar -> Python scalar."""
+    if isinstance(v, np.ndarray):
+        return v.tolist()
+    if isinstance(v, np.generic):
+        return v.item()
+    return v
+
+
 def ngspice_cases(workdir: Path) -> list[Artifact]:
     """Real ngspice only. Callers must check availability first; nothing here is ever faked."""
     arts: list[Artifact] = []
@@ -357,7 +366,7 @@ def ngspice_cases(workdir: Path) -> list[Artifact]:
             is_fixture=True, fidelity=ModelLevel.F0,
         )  # fmt: skip
         metrics = {
-            k: v
+            k: _plain(v)
             for k, v in dataclasses.asdict(m).items()
             if k not in ("logs", "status", "fidelity")
         }
