@@ -27,6 +27,9 @@ SNAP = REPO / "tests" / "snapshots"
 ENV_KEYS = ("platform", "machine", "python", "numpy", "scipy", "blas_lapack", "threads")
 EPS = float(np.finfo(float).eps)
 REQUIRE_NGSPICE = os.environ.get("VTRIM_REQUIRE_NGSPICE") == "1"
+# Set in CI on the reference platform: environment drift (e.g. a new Python patch release) must
+# fail and prompt a recapture, instead of silently switching to cross-platform tolerances.
+EXPECT_REFERENCE = os.environ.get("VTRIM_REFERENCE_ENV") == "1"
 HASH_KEYS = ("sha256", "model_id")  # compared only on the reference environment
 FLOAT_MARK = "<float>"
 
@@ -46,7 +49,12 @@ def _names(tier: str) -> list[str]:
 def _same_env() -> bool:
     assert REF is not None
     here = sc.environment(REPO)
-    return all(REF["environment"][k] == here[k] for k in ENV_KEYS)
+    drift = {
+        k: (REF["environment"][k], here[k]) for k in ENV_KEYS if REF["environment"][k] != here[k]
+    }
+    if drift and EXPECT_REFERENCE:
+        pytest.fail(f"reference environment drifted, recapture the snapshots: {drift}")
+    return not drift
 
 
 def _split(x: Any, same_env: bool, floats: list[float], key: str = "") -> Any:
@@ -158,7 +166,9 @@ def test_fe_state_artifact(fresh: Path, name: str) -> None:
     _compare_floats(name, (fresh / name).read_bytes(), (SNAP / name).read_bytes(), same, None)
 
 
-def _interp_compare(name: str, cur: dict[str, Any], ref: dict[str, Any]) -> None:
+def _interp_compare(
+    name: str, cur: dict[str, Any], ref: dict[str, Any], same_points: bool = False
+) -> None:
     assert cur["status"] == ref["status"], name
     for key, rv in ref["metrics"].items():
         cv = cur["metrics"][key]
@@ -174,6 +184,12 @@ def _interp_compare(name: str, cur: dict[str, Any], ref: dict[str, Any]) -> None
         assert cr["vectors"].keys() == rr["vectors"].keys()
         axis = rr["axis"]
         x_ref, x_cur = np.array(rr["vectors"][axis]), np.array(cr["vectors"][axis])
+        # np.interp clamps, so a run that stops early would pass unless the endpoints are checked.
+        np.testing.assert_allclose(
+            x_cur[[0, -1]], x_ref[[0, -1]], rtol=1e-9, atol=0, err_msg=f"{name}:{run}:endpoints"
+        )
+        if same_points:
+            assert x_cur.size == x_ref.size, f"{name}:{run}: point count differs on reference env"
         for key, ref_v in rr["vectors"].items():
             # Adaptive steps change point counts: put the current waveform on the reference grid.
             got = np.interp(x_ref, x_cur, np.array(cr["vectors"][key]))
@@ -204,6 +220,7 @@ def test_ngspice_artifacts_within_tolerance() -> None:
             n,
             json.loads(arts[n].content),
             json.loads((SNAP / n).read_text(encoding="utf-8")),
+            same_points=_same_env(),
         )
 
 
@@ -265,3 +282,16 @@ def test_capture_twice_is_byte_identical(tmp_path: Path) -> None:
     assert fa and "manifest.json" in fa
     for n in fa:
         assert (a / n).read_bytes() == (b / n).read_bytes(), n
+
+
+def test_snapshot_coverage_is_complete(fresh: Path) -> None:
+    """Every tier is non-empty, and the captured artifacts match the manifest (and vice versa)."""
+    assert REF is not None
+    for tier in (sc.EXACT, sc.SOLVER_FLOAT, sc.FE_STATE):
+        assert _names(tier), f"tier {tier} is empty in the manifest"
+    produced = {p.relative_to(fresh).as_posix() for p in fresh.rglob("*") if p.is_file()}
+    produced.discard("manifest.json")
+    expected = set(REF["files"])
+    if sc.ngspice_version() is None:
+        expected -= set(_names(sc.NGSPICE))
+    assert produced == expected

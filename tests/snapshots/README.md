@@ -27,6 +27,17 @@ are omitted, with status `unavailable`, when ngspice is not on PATH).
 
 Capture fails if any FE domain is within 1e-9 (relative) of a relay threshold. The reference
 platform runs with `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell`.
-A test caps this directory at 1 MB.
+A test caps this directory at 1 MB, and a coverage test checks that no tier is empty and that
+every captured artifact is listed in the manifest.
+
+CI sets `VTRIM_REFERENCE_ENV=1`: if the environment drifts from the manifest (for example a new
+Python patch release), the tests fail and the snapshots must be recaptured, instead of silently
+falling back to cross-platform tolerances. On the reference environment, `sha256` and `model_id`
+are compared exactly, so a last-bit float change in `fe_state` fails through the hash rather than
+producing the bitwise-mismatch warning.
+
+`kappa_hat` is a 1-norm lower-bound estimate. For the coupling files it is a proxy taken from the
+V1 grid of the same mesh, because `extract_coupling` does not expose its own system. With
+kappa_hat <= 1218 the `1e-10` floor dominates; the proxy would matter only above about 4.5e3.
 
 Tests: `tests/regression/test_snapshots.py` (artifact comparisons skip until `manifest.json` exists).
