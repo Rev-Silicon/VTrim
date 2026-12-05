@@ -94,8 +94,10 @@ Priority: **P1** blocks a gate or a model, **P2** affects a figure or claim, **P
 | H-04 | IP: does the university tech-transfer office need to review before public submission? The guide licenses submissions to SEMI. | team / mentor | before Jan 24 |
 | H-05 | Who owns workstreams A–E, so CODEOWNERS can be filled in? | team | G1 |
 | H-06 | Which numeric success thresholds (offset reduction, overhead limits) get frozen, and when? | mentor | before G4 runs |
-| H-07 | Accept or reject the proposed contract changes: 8 FE mismatches in FERROELECTRIC §13; `Observation.reason`, new `StopReason` values, `Stimulus.noise_seed`, `CircuitConfig.simulator_options` and named `CompactParams.fitted` keys in METHODOLOGY §0; `LocalField` ∂E/∂P. | orchestrator + integration owner | ADR 0002 sign-off |
+| H-07 | **Resolved by [ADR 0003](../docs/decisions/0003-interface-v0.1-signoff.md) (accepted 2026-12-04).** Accept or reject the proposed contract changes: 8 FE mismatches in FERROELECTRIC §13; `Observation.reason`, new `StopReason` values, `Stimulus.noise_seed`, `CircuitConfig.simulator_options` and named `CompactParams.fitted` keys in METHODOLOGY §0; `LocalField` ∂E/∂P. | orchestrator + integration owner | ADR 0002 sign-off |
 | H-08 | Design choices: n/p tier order, trim segmentation, and confirming the StrongARM topology. | team / mentor | G2 |
+| H-09 | Compute platform (ADR 0004 U1): what Cybertron is (OS, admin/package rights, scheduler), and whether a dedicated workstation is planned. Nothing may be installed on external machines without explicit authorization. | team | before E08 at scale (late Dec) |
+| H-10 | Device configs: all 54 values in `configs/devices/*.yaml` are `classification: unresolved`. Which sourced registry rows (`research/parameter_registry.csv`) populate B0/B1/V1/V2, and who approves them? Without this, E08 can only report assumed scenarios. | mentor / researcher | before G3 (Jan 3) |
 
 ## Answers
 
