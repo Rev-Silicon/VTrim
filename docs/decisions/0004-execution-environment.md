@@ -31,9 +31,9 @@ VTrim must produce traceable, reproducible evidence by 24 Jan 2027 without depen
 | Where | Violation | Fixed in |
 |---|---|---|
 | `ferroelectric/preisach.py` `save_fe_state`, `load_fe_state` | File I/O in L1 | FE migration PR: pure document conversion stays in L1, file read/write moves to L3. The A15 file format is unchanged |
-| `circuit/ngspice.py` | Hardcoded executable name and 60 s timeout; `shutil.which` reads `PATH` | Phase 3 execution PR: L3 resolves the absolute path and timeout and injects `SimulatorRuntime` |
-| `core/results.py` | Wall clock and `os.urandom` for run ids | Phase 3 config PR: run ids and file I/O moved to `vtrim.execution.artifacts`. The `created_utc` default factory (`datetime.now`) remains until Phase 3 PR 2 |
-| `core/config.py` (found by the AST check) | Path I/O: reads schemas, YAML configs and file hashes | Phase 3 PR 2: loading moves to L3; core keeps pure validation |
+| `circuit/ngspice.py` | Hardcoded executable name and 60 s timeout; `shutil.which` reads `PATH` | Fixed in Phase 3 PR 2: L3 resolves the absolute path and timeout from config and injects `SimulatorRuntime` |
+| `core/results.py` | Wall clock and `os.urandom` for run ids | Phase 3 config PR: run ids and file I/O moved to `vtrim.execution.artifacts`. The `created_utc` default factory (`datetime.now`) is fixed in Phase 3 PR 2: the field is required and L3 sets it |
+| `core/config.py` (found by the AST check) | Path I/O: reads schemas, YAML configs and file hashes | Fixed in Phase 3 PR 2: loading moved to `vtrim.execution.loading`; core keeps pure validation |
 
 **Enforcement:**
 - Import-rule tests in `tests/unit/test_import_rules.py` cover the import column of the table.
@@ -41,7 +41,7 @@ VTrim must produce traceable, reproducible evidence by 24 Jan 2027 without depen
   - in L1: `open`, `Path.read_*`/`write_*`, `np.save*`/`np.load`, `os.environ`/`os.getenv`, `subprocess`, `shutil.which`, `time.time`/`datetime.now`, `os.urandom`;
   - in L2: environment, `PATH` and host access.
 
-  It carries an explicit allowlist for the known violations until their PR lands. The check is static: it catches direct calls, not every indirect route, so review remains the backstop.
+  Its allowlist of known violations is empty since Phase 3 PR 2. The check is static: it catches direct calls, not every indirect route, so review remains the backstop.
 - Only L3 reads `VTRIM_*` variables.
 
 ### 2. Configuration resolution (no hostnames anywhere)
@@ -74,6 +74,8 @@ The machine file is TOML, read with the standard-library `tomllib`, so no new de
 | `SerialExecutor` | v0.1, the default |
 | `ProcessExecutor` (local multiprocessing, `spawn` start method for Windows) | Interface-ready in v0.1, implemented when E08 needs it |
 | SSH, Slurm | Optional future plugins: same `JobSpec`, identical manifests, never a core dependency |
+
+A job target reports a missing tool by raising `JobUnavailable(reason)`, which becomes a `JobResult` with status UNAVAILABLE and no outputs; any other exception is FAILED. The run status is rolled up and never upgraded: all jobs OK gives `passed`; all UNAVAILABLE gives `unavailable`; at least one OK mixed with failed or unavailable jobs gives `partial`; otherwise `failed`. Targets receive the `SimulatorRuntime` as a `runtime=` keyword, never through the persisted `JobSpec.inputs`.
 
 No distributed-computing infrastructure is introduced now.
 

@@ -410,6 +410,8 @@ def ngspice_cases(
 ) -> list[Artifact]:
     """Real ngspice only. Callers must check availability first; nothing here is ever faked."""
     arts: list[Artifact] = []
+    exe = shutil.which("ngspice")  # tests are not layered; production resolves via the config
+    runtime = ngspice.SimulatorRuntime(Path(exe) if exe else None, 60.0)
     variants = {"base": (_n(), _p()), "n_trim_plus50mV": (_n(dvth_trim_V=0.05), _p())}
     for name, (mn, mp) in variants.items():
         recorded: dict[str, Any] = {}
@@ -426,7 +428,7 @@ def ngspice_cases(
             return res
 
         m = run_inverter(
-            CFG, mn, mp, STIM, workdir / name, runner=runner,
+            CFG, mn, mp, STIM, workdir / name, runtime=runtime, runner=runner,
             is_fixture=True, fidelity=ModelLevel.F0,
         )  # fmt: skip
         metrics = {

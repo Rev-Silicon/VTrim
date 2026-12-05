@@ -23,11 +23,16 @@ def sha256_file(path: Path) -> str:
 
 def _write_text_atomic(path: Path, text: str) -> None:
     """Write text so readers never observe a partial file."""
+    write_bytes_atomic(path, text.encode("utf-8"))
+
+
+def write_bytes_atomic(path: Path, data: bytes) -> None:
+    """Write bytes so readers never observe a partial file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
@@ -48,6 +53,11 @@ def write_manifest(run_dir: Path, manifest: RunManifest) -> Path:
 
 def read_manifest(path: Path) -> RunManifest:
     return RunManifest.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def utc_now_iso() -> str:
+    """Wall-clock timestamp for ``created_utc`` and events; L3 is the only place that reads it."""
+    return datetime.now(UTC).isoformat()
 
 
 def new_run_id(experiment_id: str) -> str:

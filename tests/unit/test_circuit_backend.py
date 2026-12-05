@@ -8,7 +8,7 @@ import pytest
 from vtrim.circuit.backend import NgspiceInverterBackend
 from vtrim.circuit.inverter import run_inverter
 from vtrim.circuit.netlist import MosSpec
-from vtrim.circuit.ngspice import NgspiceRun
+from vtrim.circuit.ngspice import NgspiceRun, SimulatorRuntime
 from vtrim.core.interfaces import (
     CircuitBackend,
     CircuitConfig,
@@ -31,9 +31,14 @@ def _dev(tid: str, pol: TransistorPolarity, vth: float, trim: float = 0.0) -> Co
 DEVS = [_dev("n", TransistorPolarity.N, 0.4), _dev("p", TransistorPolarity.P, -0.4)]
 
 
-def _be(tmp: Path, analysis: str, runner: object = None, **kw: object) -> NgspiceInverterBackend:
+FAKE = SimulatorRuntime(Path("/fake/ngspice"), 5.0)
+
+
+def _be(
+    tmp: Path, analysis: str, runner: object = None, runtime: SimulatorRuntime = FAKE, **kw: object
+) -> NgspiceInverterBackend:
     extra = {"runner": runner} if runner else {}
-    return NgspiceInverterBackend(tmp, GEOM, analysis=analysis, timeout_s=5.0, **extra, **kw)  # type: ignore[arg-type]
+    return NgspiceInverterBackend(tmp, GEOM, analysis=analysis, runtime=runtime, **extra, **kw)  # type: ignore[arg-type]
 
 
 def test_is_circuit_backend(tmp_path: Path) -> None:
@@ -138,14 +143,17 @@ def test_deck_identical_and_options_recorded(tmp_path: Path) -> None:
 
 
 @pytest.mark.needs_ngspice
-def test_real_inverter_matches_run_inverter(tmp_path: Path) -> None:
+def test_real_inverter_matches_run_inverter(
+    tmp_path: Path, ngspice_runtime: SimulatorRuntime
+) -> None:
     devs = [_dev("n", TransistorPolarity.N, 0.4, 0.05), _dev("p", TransistorPolarity.P, -0.4)]
     mn = MosSpec("N1", "n", "d", "g", "s", "b", 1e-6, 1e-7, 0.4, 0.0, 0.05)
     mp = MosSpec("P1", "p", "d", "g", "s", "b", 2e-6, 1e-7, -0.4)
-    ref = run_inverter(CFG, mn, mp, STIM, tmp_path / "ref", is_fixture=True, fidelity=ModelLevel.F0)
+    ref = run_inverter(CFG, mn, mp, STIM, tmp_path / "ref",
+        runtime=ngspice_runtime, is_fixture=True, fidelity=ModelLevel.F0)  # fmt: skip
     assert ref.status is SimStatus.OK
-    vtc = _be(tmp_path / "a", "vtc").simulate(CFG, devs, STIM)
-    tran = _be(tmp_path / "b", "tran").simulate(CFG, devs, STIM)
+    vtc = _be(tmp_path / "a", "vtc", runtime=ngspice_runtime).simulate(CFG, devs, STIM)
+    tran = _be(tmp_path / "b", "tran", runtime=ngspice_runtime).simulate(CFG, devs, STIM)
     assert vtc.status is SimStatus.OK and tran.status is SimStatus.OK
     assert vtc.return_code == 0 and "deck" in vtc.logs
     assert vtc.metrics["vm_V"].value == ref.vm_V
@@ -177,7 +185,7 @@ def test_simulator_options_injection_rejected(tmp_path: Path, key: str, value: s
 def test_transistor_map_needs_exactly_one_n_and_one_p(tmp_path: Path) -> None:
     n2 = _dev("n2", TransistorPolarity.N, 0.4)
     geom = {**GEOM, "n2": (1e-6, 1e-7)}
-    be = NgspiceInverterBackend(tmp_path, geom, analysis="vtc", timeout_s=5.0, runner=_never)
+    be = NgspiceInverterBackend(tmp_path, geom, analysis="vtc", runtime=FAKE, runner=_never)
     for tmap, devs in (
         ({"MN1": "n", "MN2": "n2"}, [*DEVS, n2]),  # two n
         ({"MN1": "n"}, DEVS),  # one device
@@ -211,6 +219,6 @@ def test_tran_without_period_reports_reason_in_stderr(tmp_path: Path) -> None:
     assert res.status is SimStatus.FAILED and "clock_period_s" in res.logs["stderr"]
 
 
-def test_timeout_is_required(tmp_path: Path) -> None:
+def test_runtime_is_required(tmp_path: Path) -> None:
     with pytest.raises(TypeError):
         NgspiceInverterBackend(tmp_path, GEOM, analysis="vtc")  # type: ignore[call-arg]
