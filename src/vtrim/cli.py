@@ -9,17 +9,16 @@ import platform
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
 
 from vtrim import __version__
 from vtrim.circuit.ngspice import SimulatorRuntime
 from vtrim.core.config import REPO_ROOT
 from vtrim.core.interfaces import SimStatus
-from vtrim.core.results import Fidelity, RunManifest, RunStatus
+from vtrim.core.results import RunManifest, RunStatus
 from vtrim.execution.artifacts import new_run_id, read_manifest, utc_now_iso
 from vtrim.execution.config import ENV_VARS, ExecutionConfigError, ResolvedConfig, resolve_config
 from vtrim.execution.environment import capture_environment, python_ok
-from vtrim.execution.executor import JobResult, JobSpec, select_executor
+from vtrim.execution.executor import JobSpec, select_executor
 from vtrim.execution.loading import config_sha256
 from vtrim.execution.rundir import RunDirectory
 from vtrim.execution.runtime import simulator_runtime
@@ -165,6 +164,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         config_sha256=config_sha256(cfg) if cfg.exists() else None,
         seed=args.seed,
         sample_count_requested=n_samples,
+        model_fidelity=exp.model_fidelity,
+        is_fixture=exp.is_fixture,
+        warnings=list(exp.notes),
         environment=capture_environment(rc.ngspice_path, _label(rc)),
         config=rc.as_settings(),
         created_utc=utc_now_iso(),
@@ -226,9 +228,7 @@ def _run_jobs(
     assert isinstance(executor_name, str) and isinstance(workers, int)
     executor = select_executor(executor_name, workers, runtime)
     failed: list[str] = []
-    notes: list[str] = []
     metrics: dict[str, float | None] = {}
-    labels: dict[str, Any] = {}
     unavailable = 0
     for i in range(n_samples):
         spec = JobSpec(experiment_id, i, target, {}, sample_seed(master_seed, i), runtime.timeout_s)
@@ -239,42 +239,12 @@ def _run_jobs(
             unavailable += 1
         if result.status is not SimStatus.OK:
             failed.append(f"{result.job_id}: {result.status.value}: {result.error}")
-        elif result.outputs is not None:
-            extra = _collect_outputs(run, result, n_samples > 1, metrics)
-            if extra:  # the job ran but some cases are not OK: a failed job, metrics kept as None
-                failed.append(f"{result.job_id}: failed cases: {', '.join(extra)}")
-            if "label" in result.outputs:
-                notes.append(f"{result.job_id}: {result.outputs['label']}")
-            labels.update(
-                {
-                    k: result.outputs[k]
-                    for k in ("model_fidelity", "is_fixture")
-                    if k in result.outputs
-                }
-            )
+        if result.target_output is not None:  # partial metrics are kept for FAILED jobs too
+            tag = f"{result.job_id}." if n_samples > 1 else ""
+            metrics.update({f"{tag}{k}": v for k, v in result.target_output.metrics.items()})
     done = n_samples - len(failed)
     status = _roll_up(done, unavailable, n_samples)
-    return run.finish(
-        status,
-        metrics=metrics or None,
-        warnings=[*failed, *notes[:1]],
-        sample_count_completed=done,
-        model_fidelity=Fidelity(labels["model_fidelity"]) if "model_fidelity" in labels else None,
-        is_fixture=labels.get("is_fixture"),
-    )
-
-
-def _collect_outputs(
-    run: RunDirectory, result: JobResult, prefix: bool, metrics: dict[str, float | None]
-) -> list[str]:
-    """Record optional ``_metrics`` / ``_text_artifacts`` from a job; returns ``_failed_cases``."""
-    out = result.outputs or {}
-    tag = f"{result.job_id}." if prefix else ""
-    for k, v in (out.get("_metrics") or {}).items():
-        metrics[f"{tag}{k}"] = v
-    for name, text in (out.get("_text_artifacts") or {}).items():
-        run.write_text_output(f"{result.job_id}_{name}", text)
-    return list(out.get("_failed_cases") or [])
+    return run.finish(status, metrics=metrics or None, warnings=failed, sample_count_completed=done)
 
 
 def cmd_reproduce(args: argparse.Namespace) -> int:

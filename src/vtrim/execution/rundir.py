@@ -22,7 +22,7 @@ from types import TracebackType
 from typing import Any
 
 from vtrim.core.interfaces import SimStatus
-from vtrim.core.results import Fidelity, RunManifest, RunStatus
+from vtrim.core.results import RunManifest, RunStatus
 from vtrim.execution.artifacts import (
     sha256_file,
     utc_now_iso,
@@ -69,6 +69,8 @@ class RunDirectory:
         return self._write("logs", name, content)
 
     def write_text_output(self, name: str, content: str) -> Path:
+        if not name or any(c in name for c in "/\\:") or ".." in name:
+            raise ValueError(f"{name!r} is not a plain file name")
         return self._write("outputs", name, content)
 
     def write_output(self, name: str, data: Any) -> Path:
@@ -102,6 +104,9 @@ class RunDirectory:
 
     def record_job(self, result: JobResult) -> None:
         """Persist one job outcome. Failures keep their error text; nothing is zero-filled."""
+        if result.target_output is not None:
+            for name, text in result.target_output.text_artifacts.items():
+                self.write_text_output(f"{result.job_id}_{name}", text)
         if result.status is SimStatus.OK:
             self.write_output(f"{result.job_id}.json", result.outputs)
             self.log_event("job_finished", job_id=result.job_id, status=result.status.value)
@@ -112,6 +117,7 @@ class RunDirectory:
                 "status": result.status.value,
                 "error": redact_text(result.error) if result.error else None,
                 "traceback": redact_text(result.traceback) if result.traceback else None,
+                "partial": result.target_output.as_json() if result.target_output else None,
             },
         )
         level = "warning" if result.status is SimStatus.UNAVAILABLE else "error"
@@ -127,8 +133,6 @@ class RunDirectory:
         metrics: Mapping[str, float | None] | None = None,
         warnings: Iterable[str] = (),
         sample_count_completed: int | None = None,
-        model_fidelity: Fidelity | None = None,
-        is_fixture: bool | None = None,
     ) -> RunManifest:
         update: dict[str, Any] = {
             "status": status,
@@ -138,10 +142,6 @@ class RunDirectory:
             update["metrics"] = dict(metrics)
         if sample_count_completed is not None:
             update["sample_count_completed"] = sample_count_completed
-        if model_fidelity is not None:
-            update["model_fidelity"] = model_fidelity
-        if is_fixture is not None:
-            update["is_fixture"] = is_fixture
         self.log_event(
             "run_finished", level="error" if status is RunStatus.FAILED else "info",
             status=status.value,
