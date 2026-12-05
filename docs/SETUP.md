@@ -50,6 +50,179 @@ The last command checks that the executable is on `PATH`. A circuit smoke run wi
 that it can run the VTrim netlist once that netlist exists. Install GNU Make if you want
 the short Makefile commands. The Python checks run directly in either shell.
 
+## Platforms
+
+v0.1 runs **from a source checkout only**: `schemas/`, `configs/` and `netlists/` are located
+relative to the repository and the package is not installable on its own (ADR 0004 section 7).
+Always run from a clone, not from a wheel or a copied `src/` tree.
+
+**What is tested.** CI runs only on GitHub-hosted `ubuntu-26.04` (Python 3.12 from
+`.python-version`, apt ngspice, `uv sync --locked`). Everything else below is documented but
+**untested by CI**: native Windows, WSL2, other Linux distributions, remote servers, and the
+container (which is built only by the manual `container` job in the smoke workflow, so treat
+the image as unverified until that job has passed).
+
+### Reference platform and what "comparable" means
+
+The reference platform is **`ubuntu-26.04` with ngspice 45.2** (ADR 0004 section 6), with
+`OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1` and `OPENBLAS_CORETYPE=Haswell`. Reference
+snapshots are captured there. On another machine:
+
+- text, integers and seeds (decks, FE domain states, config hashes) must match exactly;
+- floats from VTrim's own solvers match to a tolerance that is tight on the reference platform
+  (`rtol 1e-13`) and looser elsewhere (`max(1e-10, 100*kappa*eps)`); hashes over floats are
+  compared only on the reference platform;
+- ngspice waveforms and metrics are compared only against the **same ngspice version**.
+  A different version is "not comparable", not a physics failure.
+
+The tolerances are proposed in ADR 0004 and may be tightened. A result from another machine is
+useful evidence but is not a reference result.
+
+### Windows native
+
+uv, Python and the pure-Python checks run natively in PowerShell (see above). ngspice on native
+Windows is **best-effort** (ADR 0004 U3, support level undecided): install a Windows build from
+the ngspice project, put `ngspice.exe` on `PATH` or point `VTRIM_NGSPICE` at it, and run
+`uv run --locked vtrim doctor --require-ngspice`. Windows ngspice builds are not exercised in
+CI and a version other than 45.2 makes circuit results "not comparable" with the reference.
+For circuit work that must match the reference, use WSL2 or Ubuntu.
+
+### WSL2 on Windows
+
+1. In an elevated PowerShell: `wsl --install -d Ubuntu-26.04` (or install Ubuntu 26.04 from the
+   Microsoft Store), reboot if asked, and create the Linux user. If the name is not listed, run
+   `wsl --list --online` and pick the matching Ubuntu release.
+2. Inside the Ubuntu shell:
+
+   ```bash
+   sudo apt update
+   sudo apt install -y git ngspice
+   ngspice --version          # reference is 45.2
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   exec $SHELL -l             # pick up uv on PATH
+   ```
+
+3. Clone **into the Linux filesystem** (for example `~/src/VTrim`), not under `/mnt/c`:
+
+   ```bash
+   git clone <repository-url> ~/src/VTrim && cd ~/src/VTrim
+   bash scripts/bootstrap.sh
+   ```
+
+Performance: file access across `/mnt/c` is much slower than the Linux filesystem, and a `.venv`
+created on Windows cannot be used from Linux. Keep the checkout, `.venv` and results inside
+WSL, and recreate `.venv` there. This path is not tested by CI.
+
+### Native Ubuntu
+
+```bash
+sudo apt update && sudo apt install -y git ngspice
+curl -LsSf https://astral.sh/uv/install.sh | sh
+git clone <repository-url> && cd VTrim
+bash scripts/bootstrap.sh
+```
+
+Ubuntu 26.04 matches the CI reference. Ubuntu 24.04 ships an older ngspice, so circuit results
+there are "not comparable" with the reference.
+
+### Remote Linux, workstation or server
+
+> **Do not install anything on a shared or external machine (for example Cybertron) without
+> explicit authorization from its administrators.** Everything below is for machines you are
+> permitted to use, and it needs no root.
+
+- uv installs to `~/.local/bin` without root (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
+  and manages its own Python 3.12, so no system Python change is needed.
+- If ngspice is absent and you cannot install it, run only the non-circuit work and say so:
+  circuit steps report `unavailable`. With permission, a user-prefix build of ngspice can be
+  pointed to with `VTRIM_NGSPICE=/abs/path/to/ngspice`.
+- Keep large outputs off the repository and off small home quotas:
+  `export VTRIM_RESULTS_DIR=/data/you/vtrim-results`.
+- Long runs survive logout under `tmux` (`tmux new -s vtrim`, detach with `Ctrl-b d`) or
+  `nohup uv run --locked vtrim run E01 > run.log 2>&1 &`.
+- Pin BLAS threads as in the next section so results do not depend on the machine's core count.
+- Do not record hostnames in artifacts; use the optional `VTRIM_MACHINE_LABEL` instead.
+
+### Docker or devcontainer (optional)
+
+Docker is never required. The [`Dockerfile`](../Dockerfile) builds `ubuntu:26.04` (pinned by
+digest) with apt ngspice, uv `0.11.28` and `uv sync --locked`, as a non-root user, with the BLAS
+variables below and `VTRIM_RESULTS_DIR=/results`. It copies the checkout in, so the image is a
+source-checkout layout and not an installed package. CI's `setup-uv@v6` uses the latest uv, so
+the uv patch version can differ from CI.
+
+```bash
+docker build -t vtrim .
+docker run --rm vtrim vtrim doctor --require-ngspice
+docker run --rm -v vtrim-results:/results vtrim vtrim list
+```
+
+The `.devcontainer/devcontainer.json` uses the same Dockerfile and opens your checkout at
+`/workspace/vtrim`; the virtualenv is in `/opt/venv`, outside the checkout. The image is
+verified only by the manual `container` job in `.github/workflows/smoke.yml`; it has not been
+built or run by the authors of this document at the time of writing. Whether CI should run
+inside the container is undecided (ADR 0004 U4).
+
+## Configuration: `VTRIM_*`, `machine.toml` and BLAS
+
+Precedence is **CLI flag, then environment variable, then machine config file, then built-in
+default** (ADR 0004 section 2). No hostnames are used anywhere.
+
+| Setting | Environment variable | Default |
+|---|---|---|
+| Results directory | `VTRIM_RESULTS_DIR` | `<repo>/results` |
+| ngspice executable | `VTRIM_NGSPICE` | `ngspice` on `PATH`, resolved to an absolute path by L3 |
+| ngspice timeout (s) | `VTRIM_NGSPICE_TIMEOUT_S` | 60 |
+| Executor | `VTRIM_EXECUTOR` | `serial` |
+| Worker count (process executor) | `VTRIM_MAX_WORKERS` | 1 |
+| Machine config file | `VTRIM_CONFIG` | `~/.config/vtrim/machine.toml` (POSIX), `%APPDATA%\vtrim\machine.toml` (Windows) |
+| Optional machine label | `VTRIM_MACHINE_LABEL` | unset |
+
+> **Status.** ADR 0004 is the specification. Config resolution lands in Phase 3 PR 1/2; until it
+> does, the code ignores these variables and the results directory, the `ngspice` lookup on
+> `PATH` and the 60 s timeout are fixed. The Dockerfile and devcontainer already set them so
+> they take effect once resolution lands.
+
+The machine file is TOML. The keys below are the setting names without the `VTRIM_` prefix, in
+lower case; check ADR 0004 section 2 if the final key names differ:
+
+```toml
+# ~/.config/vtrim/machine.toml (POSIX) or %APPDATA%\vtrim\machine.toml (Windows)
+results_dir = "/data/you/vtrim-results"
+ngspice = "/usr/bin/ngspice"
+ngspice_timeout_s = 60
+executor = "serial"
+max_workers = 1
+machine_label = "my-workstation"   # user-chosen; never filled in automatically
+```
+
+ADR 0004 names the environment variables and defaults but does not spell out the file's key
+names, so the key names above are an assumption to confirm when the config PR lands.
+
+**BLAS threads.** For reproducible floats, set these before running anything that you intend to
+compare with reference results (CI, the capture workflow and the container already do):
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell
+```
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = "1"; $env:OMP_NUM_THREADS = "1"; $env:OPENBLAS_CORETYPE = "Haswell"
+```
+
+`OPENBLAS_CORETYPE=Haswell` fixes OpenBLAS kernel selection but not numpy's own SIMD dispatch, so
+a hash-only difference in float data is a warning, not a failure.
+
+## `vtrim doctor`
+
+`uv run --locked vtrim doctor` prints the vtrim, Python and OS versions, whether the required
+packages (numpy, scipy, pydantic, yaml, jsonschema, matplotlib) are importable, the optional
+backends (devsim, gmsh, streamlit) and whether `ngspice` is on `PATH`. A missing optional tool
+is `unavailable`. `--require-ngspice` makes a missing ngspice an error and is what CI and the
+container job use. ADR 0004 section 5 adds environment capture, the ngspice minimum and
+reference version check, and checks that `schemas/` and `netlists/` exist; those arrive with
+Phase 3 PR 1 and are not in the current command.
+
 ## Tool map
 
 | Tool | What VTrim uses it for | When to set it up |

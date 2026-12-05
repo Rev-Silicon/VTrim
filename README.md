@@ -130,7 +130,7 @@ VTrim builds on established lines of work: dual-port FeFETs that separate a ferr
 
 ## Getting started
 
-v0.1 runs from a source checkout; it is not yet packaged for installation. The code has no hardcoded hosts or machine paths. CI runs it on Ubuntu, including real ngspice simulations; setup notes for Windows are in [docs/SETUP.md](docs/SETUP.md), and WSL2 notes are planned. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then from the repository root:
+v0.1 runs from a source checkout; it is not yet packaged for installation. The code has no hardcoded hosts or machine paths. CI runs it on Ubuntu (`ubuntu-26.04`), including real ngspice simulations; setup notes for Windows, WSL2, native Ubuntu, remote Linux and an optional container are in [docs/SETUP.md](docs/SETUP.md). Only Ubuntu is tested in CI. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then from the repository root:
 
 ```bash
 uv sync --locked

@@ -56,3 +56,16 @@ jobs:
         with:
           name: reference-snapshots
           path: snapshots-out
+
+  container:
+    # Optional container path (ADR 0004 section 6, U4): manual only, does not gate anything.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t vtrim:ci .
+      - name: Doctor with ngspice required
+        run: docker run --rm vtrim:ci vtrim doctor --require-ngspice
+      - name: Fast tests inside the container
+        run: docker run --rm vtrim:ci pytest -q -m "not slow"

@@ -1,0 +1,16 @@
+{
+  "name": "VTrim (optional, ubuntu:26.04)",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "workspaceFolder": "/workspace/vtrim",
+  "remoteUser": "vtrim",
+  "containerEnv": {
+    "VTRIM_RESULTS_DIR": "/results"
+  },
+  "mounts": [
+    "source=vtrim-results,target=/results,type=volume"
+  ],
+  "postCreateCommand": "vtrim doctor --require-ngspice"
+}
