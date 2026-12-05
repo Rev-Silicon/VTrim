@@ -244,8 +244,9 @@ class PolarizationState:
 class MeshConvergence:
     """Mesh-convergence evidence for a quantity (ADR 0003 A18; cf. ``GridConvergence``).
 
-    ``gci_fine_max`` is the largest absolute fine-grid GCI over the K entries divided by
-    max|K_fine| (matrix-scale relative), so small off-diagonal entries cannot dominate. It is
+    ``gci_fine_max`` is the largest absolute fine-grid GCI over the quantities named in
+    ``quantity`` (joined by '+', e.g. K and alpha_g), each divided by its own largest fine-mesh
+    magnitude, so small off-diagonal entries cannot dominate. It is
     defined only when the sequence is ``asymptotic``. ``limit`` comes from the experiment
     config, never from code. The study runs in L3 (see ``FieldResult``).
     """

@@ -192,5 +192,6 @@ def grid_convergence(coarse: float, medium: float, fine: float, r: float = 2.0) 
     p = float(np.log(e32 / e21) / np.log(r)) if monotone else nan
     if not (monotone and p > 0):
         return GridConvergence((coarse, medium, fine), monotone, False, p, nan, nan)
-    gci = float(1.25 * abs(e21 / fine) / (r**p - 1))
+    # Relative GCI is undefined for a zero fine value: report inf rather than divide by zero.
+    gci = float(1.25 * abs(e21) / abs(fine) / (r**p - 1)) if fine != 0.0 else float("inf")
     return GridConvergence((coarse, medium, fine), True, True, p, fine + e21 / (r**p - 1), gci)

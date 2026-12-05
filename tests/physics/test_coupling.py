@@ -134,3 +134,9 @@ def test_grid_convergence_exactly_converged_sequence() -> None:
     gc = grid_convergence(0.5, 0.5, 0.5)
     assert gc.monotone and gc.asymptotic
     assert gc.observed_order is None and gc.gci_fine == 0.0 and gc.richardson == 0.5
+
+
+def test_grid_convergence_zero_fine_value_gives_inf_not_error() -> None:
+    """A monotone sequence ending at exactly zero has no relative GCI: inf, not an error."""
+    g = grid_convergence(3e-3, 1e-3, 0.0)
+    assert g.asymptotic and g.gci_fine == float("inf")

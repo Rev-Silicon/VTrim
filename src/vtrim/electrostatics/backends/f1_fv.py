@@ -113,7 +113,10 @@ class F1FiniteVolumeBackend:
             or geometry.cells.shape[0] != ny * nx
             or not np.array_equal(geometry.coords_m, np.column_stack((xx.ravel(), yy.ravel())))
         ):
-            return _failed(geometry, SimStatus.FAILED)  # layout mismatch: not row-major (y, x)
+            raise ValueError(
+                "geometry layout mismatch: coords_m is not the row-major (y, x) "
+                "meshgrid of its edges"
+            )  # an input error, not a solver outcome
         missing = {m for m in geometry.materials.values() if m not in self._eps}
         if missing:
             raise ValueError(f"no permittivity for materials {sorted(missing)}")

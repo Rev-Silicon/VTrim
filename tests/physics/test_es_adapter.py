@@ -260,10 +260,10 @@ def test_multi_segment_electrode_raises() -> None:
         _film_to_channel_normal(g, (1, 2))
 
 
-def test_layout_mismatch_returns_failed_none() -> None:
+def test_layout_mismatch_raises() -> None:
     g = _mesh(1).geometry
     flipped = Geometry(
         g.device_id, g.coords_m[::-1].copy(), g.cells, g.region_ids, g.materials, g.terminals
     )
-    res = F1FiniteVolumeBackend(EPS).solve(flipped, Bias(ZERO_V, 300.0), ())
-    assert res.status is SimStatus.FAILED and res.phi_V is None
+    with pytest.raises(ValueError, match="layout mismatch"):
+        F1FiniteVolumeBackend(EPS).solve(flipped, Bias(ZERO_V, 300.0), ())
