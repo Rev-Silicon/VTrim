@@ -244,8 +244,10 @@ class PolarizationState:
 class MeshConvergence:
     """Mesh-convergence evidence for a quantity (ADR 0003 A18; cf. ``GridConvergence``).
 
-    ``gci_fine_max`` is the maximum relative fine-grid GCI over the K entries, defined only
-    when the sequence is ``asymptotic``. ``limit`` is supplied by the experiment config.
+    ``gci_fine_max`` is the largest absolute fine-grid GCI over the K entries divided by
+    max|K_fine| (matrix-scale relative), so small off-diagonal entries cannot dominate. It is
+    defined only when the sequence is ``asymptotic``. ``limit`` comes from the experiment
+    config, never from code. The study runs in L3 (see ``FieldResult``).
     """
 
     quantity: str
@@ -290,7 +292,11 @@ class FieldResult:
     K is present if and only if ``coupling_status`` is OK, and then ``status`` is OK too and
     ``K_convergence`` is present and ``passed`` (ADR 0003 A18). A K that failed or never had
     its mesh convergence checked is ``coupling_status`` NONCONVERGED (or FAILED/UNAVAILABLE)
-    with K None; ``K_convergence`` may then carry the failure evidence.
+    with K None; ``K_convergence`` may then carry the failure evidence, never passing evidence.
+    A backend ``solve`` on one geometry never returns K. L3 runs the mesh study (at least
+    three refinement levels from the device mesh builder, the finest being the production
+    mesh) and assembles the validated result: the fine-level K plus ``MeshConvergence``.
+    An unconverged K may be kept only as an L3 diagnostic artifact (``validated: false``).
     The SVD diagnostics are taken in channel space: ``K_singular_values`` has one entry
     per row, zero-padded and descending, so a single shared control (V2, 2 x 1) has
     sigma_2 = 0, rank 1 and ``K_condition_number`` = ``inf``. ``inf`` holds exactly when
@@ -351,6 +357,8 @@ class FieldResult:
                 raise ValueError("coupling_status OK requires K_V_m2_per_C (K present iff OK)")
             if self.K_convergence is not None and self.coupling_status is None:
                 raise ValueError("K_convergence evidence requires a coupling_status")
+            if self.K_convergence is not None and self.K_convergence.passed:
+                raise ValueError("passing K_convergence requires K and coupling_status OK")
             return
         # K present: every check below is in channel space (rows n, p), as in coupling.py.
         if self.coupling_status is not SimStatus.OK:
@@ -575,7 +583,9 @@ class CircuitResult:
         bad_logs = set(self.logs) - LOG_KEYS
         if bad_logs:
             raise ValueError(f"unknown log keys {sorted(bad_logs)}; allowed {sorted(LOG_KEYS)}")
-        for key in self.metrics:
+        for key, value in self.metrics.items():
+            if not isinstance(value, MetricValue):
+                raise TypeError(f"metric {key!r} must be a MetricValue")
             stem, _, unit = key.rpartition("_")
             if not stem or unit not in METRIC_SUFFIXES:
                 raise ValueError(

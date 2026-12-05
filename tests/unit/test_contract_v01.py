@@ -305,6 +305,9 @@ def test_coupling_ok_requires_passed_mesh_convergence() -> None:
         field_result(K_convergence=bad)  # evidence without any coupling status
     with pytest.raises(ValueError, match="K present iff OK"):
         field_result(coupling_status=SimStatus.OK, K_convergence=conv())
+    # passing evidence without K is contradictory (S5)
+    with pytest.raises(ValueError, match="passing K_convergence"):
+        field_result(coupling_status=SimStatus.NONCONVERGED, K_convergence=conv())
     # V2 rank-deficient K with passed convergence is valid
     v2 = field_result(**k_kw(("trim_shared",)))
     assert v2.K_condition_number == float("inf") and v2.K_convergence is not None
@@ -679,3 +682,8 @@ def test_protocol_conformance_fixture_backends(outcome: SimStatus) -> None:
     assert isinstance(es, ElectrostaticsBackend) and isinstance(ck, CircuitBackend)
     with pytest.raises(ValueError, match="unique"):
         es.solve(geom, Bias({}, 300.0), (pol("a"), pol("a")))
+
+
+def test_metric_values_must_be_metric_value() -> None:
+    with pytest.raises(TypeError, match="MetricValue"):
+        circuit(metrics={"vm_V": 0.5})

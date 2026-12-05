@@ -86,6 +86,13 @@ def test_manifest_infinity_round_trips_and_nan_is_rejected(tmp_path: Path) -> No
     assert back.metrics["neg"] == float("-inf") and back.metrics["missing"] is None
     validate(json.loads(dumped), "run_manifest")
     path = write_manifest(tmp_path, m)  # file on disk is strict JSON and reads back
+    text = path.read_text(encoding="utf-8")
+    assert '"Infinity"' in text and '"-Infinity"' in text
+
+    def _no_constants(token: str) -> object:
+        raise AssertionError(f"non-standard JSON token {token} in manifest")
+
+    json.loads(text, parse_constant=_no_constants)
     assert read_manifest(path).metrics["K_condition_number_1"] == float("inf")
     validate(json.loads(path.read_text(encoding="utf-8")), "run_manifest")
     with pytest.raises(ValidationError, match="NaN"):

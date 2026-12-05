@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import tempfile
 import warnings
@@ -31,7 +32,11 @@ REQUIRE_NGSPICE = os.environ.get("VTRIM_REQUIRE_NGSPICE") == "1"
 # Set in CI on the reference platform: environment drift (e.g. a new Python patch release) must
 # fail and prompt a recapture, instead of silently switching to cross-platform tolerances.
 EXPECT_REFERENCE = os.environ.get("VTRIM_REFERENCE_ENV") == "1"
-HASH_KEYS = ("sha256", "model_id")  # compared only on the reference environment
+# Only the 64-hex hash itself is masked off the reference environment; the rest of a model_id
+# (model name, mode) and any non-hash value under a sha256 key stay exact.
+HASH_KEYS = ("sha256", "model_id")
+HEX64 = re.compile(r"[0-9a-f]{64}")
+HEX64_TAIL = re.compile(r"/[0-9a-f]{64}$")
 FLOAT_MARK = "<float>"
 
 
@@ -76,10 +81,8 @@ def _split(
             paths.append(key)
         return FLOAT_MARK
     leaf = key.rsplit("/", 1)[-1]
-    if isinstance(x, str) and leaf in HASH_KEYS and not same_env:
-        return "<hash>"
-    if isinstance(x, str) and not same_env and x.startswith("preisach_relay/"):
-        return x.rsplit("/", 1)[0]  # model_id embeds the population hash
+    if isinstance(x, str) and not same_env:
+        return _mask_hash(leaf, x)
     return x
 
 
@@ -100,6 +103,15 @@ def _assert_close(
             f"{name}: {int((excess > 0).sum())} floats out of tolerance; worst at {paths[i]}: "
             f"{x[i]!r} vs reference {y[i]!r} (rtol={rtol:g}, atol={float(atol[i]):g})"
         )
+
+
+def _mask_hash(leaf: str, value: str) -> str:
+    """Blank a hash: a whole 64-hex sha256 value, or only the trailing hash of a model_id."""
+    if (leaf == "sha256" or leaf.endswith("_sha256")) and HEX64.fullmatch(value):
+        return "<hash>"
+    if leaf == "model_id" or value.startswith("preisach_relay/"):
+        return HEX64_TAIL.sub("/<hash>", value)  # model name and mode stay compared
+    return value
 
 
 def _per_array_scale(values: NDArray[np.float64], paths: list[str]) -> NDArray[np.float64]:
@@ -343,3 +355,16 @@ def test_snapshot_coverage_is_complete(fresh: Path) -> None:
     if sc.ngspice_version() is None:
         expected -= set(_names(sc.NGSPICE))
     assert produced == expected
+
+
+def test_hash_masking_keeps_model_name_and_mode() -> None:
+    """Off the reference env only the hash is blanked; a changed mode or name must still differ."""
+    h1, h2 = "a" * 64, "b" * 64
+    a = {"model_id": f"preisach_relay/static_relay/{h1}", "sha256": h1}
+    b = {"model_id": f"preisach_relay/static_relay/{h2}", "sha256": h2}
+    c = {"model_id": f"preisach_relay/nls_deterministic/{h2}", "sha256": h2}
+    assert _split(a, False, []) == _split(b, False, [])  # hash-only difference is masked
+    assert _split(a, False, []) != _split(c, False, [])  # mode change is not
+    assert _split(a, True, []) != _split(b, True, [])  # reference env compares hashes
+    not_hex = {"sha256": "not-a-hash"}
+    assert _split(not_hex, False, []) == not_hex  # non-hash value under a hash key stays exact
