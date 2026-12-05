@@ -40,7 +40,11 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
         ),
         ExperimentSpec("E05", "Inverter", "VTC, switching delay, energy, B0/B1 penalty", "C"),
         ExperimentSpec(
-            "E06", "Sense amplifier", "Reference waveforms and offset search validation", "C"
+            "E06",
+            "Sense amplifier",
+            "Reference waveforms and offset search validation",
+            "C",
+            "vtrim.experiments.e06:run",
         ),
         ExperimentSpec(
             "E07", "Calibration", "Pulse history, measured residual, failure reasons", "D"
