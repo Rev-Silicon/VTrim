@@ -54,3 +54,13 @@ def test_calibration_has_no_hidden_mismatch_access() -> None:
         if n.startswith("vtrim.reliability.variability") or n.startswith("vtrim.experiments")
     }
     assert not bad, f"controller must see observations only: {bad}"
+
+
+def test_controllers_never_receive_compact_params() -> None:
+    """ADR 0003 A7: CompactParams carries the latent ``dVth_mismatch_V``."""
+    for f in (SRC / "calibration").rglob("*.py"):
+        tree = ast.parse(f.read_text(encoding="utf-8"))
+        names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+        names |= {a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names}
+        assert "CompactParams" not in names, f"{f.name} references CompactParams"
+        assert "dVth_mismatch_V" not in f.read_text(encoding="utf-8"), f.name

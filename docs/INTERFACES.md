@@ -1,6 +1,6 @@
 # Interfaces and data contracts
 
-**Status: draft v0.1, not frozen.** The integration owner freezes v0.1 at gate G1 (Dec 12), before parallel implementation. After the freeze, any change needs owner approval and a migration note below.
+**Status: v0.1.0 contract implemented** (`CONTRACT_VERSION = "0.1.0"`) per [ADR 0003](decisions/0003-interface-v0.1-signoff.md); it freezes when the Contract PR merges. Afterwards any change needs a version bump, owner approval and a migration note below.
 
 Source of truth: [`src/vtrim/core/interfaces.py`](../src/vtrim/core/interfaces.py) (runtime types) and [`schemas/`](../schemas/) (on-disk formats).
 
@@ -9,14 +9,24 @@ Source of truth: [`src/vtrim/core/interfaces.py`](../src/vtrim/core/interfaces.p
 - **Signed Vth:** Vth_n > 0, Vth_p < 0. Never mix with magnitudes.
 - **Missing = `None`** with a `SimStatus`, never `0`.
 - **Stable identifiers:** terminals `logic_gate`, `trim_n`, `trim_p`, `trim_shared`, … and transistor ids from the netlist map.
-- **Array shapes are explicit:** `coords_m (n_nodes, 2)` in `(x, y)` order; `E_V_per_m (n_cells, 2)`; `K (2, 2)` ordered `[n, p]`.
+- **Array shapes are explicit:** `coords_m (n_nodes, 2)` in `(x, y)` order; `E_V_per_m (n_cells, 2)`; `K (len(K_rows), len(K_columns))`, rows `("n", "p")`, columns electrode ids.
+
+## v0.1.0 contract (ADR 0003)
+- **Polarization:** `polarization: tuple[PolarizationState, ...]` with unique `electrode_id` (`()` for B0/B1, one for V2, two for V1); `require_unique_electrodes` checks it. `PolarizationState` adds `population_sha256` and `model_state` (read-only mapping). `P_C_per_m2 > 0` points along n_tc (film to channel).
+- **Coupling:** `FieldResult.K_V_m2_per_C` shape `(len(K_rows), len(K_columns))`; plus `K_quantity: CouplingQuantity`, `K_metric`, `alpha_g`, `K_singular_values`, `K_rank`, `K_condition_number` (`inf` = rank-deficient), `coupling_status` (`None` = not requested). Delta y = K delta P, y per `K_quantity`.
+- **Geometry:** `electrode_regions` (default empty until the electrostatics PR fills it).
+- **Compact:** `CompactParams.Vth_V` is derived = `Vth_nominal_V + dVth_mismatch_V + dVth_trim_V`; the three terms are `None` together and only when `status != OK`. Trim as a pure Vth shift is an F0/F1 assumption. Controllers never receive `CompactParams` (import-rule test).
+- **Wrappers and enums:** `FerroelectricResult(state, status, model_level, diagnostics)` (state present iff OK), `TransistorPolarity`, `StopReason` (`success, pulse_limit, exposure_limit, saturation, no_improvement, measurement_invalid, verify_failed, sim_failure`), `CouplingQuantity`. `ProgrammingAction` has exactly one of pulse or stop reason.
+- **Circuit:** `CircuitResult(x_values, x_quantity in {time_s, sweep_V}, node_V, supply_A, decision, status, return_code, logs, model_level, metrics)`; log keys `stdout|stderr|deck|log`; `MetricValue(value, status)`, metric keys carry SI suffixes (`vm_V`, `tp_s`, `gain_1`). `CircuitConfig.simulator_options`, `Stimulus.noise_seed`, `Observation.detail` (human-only), `Bias.temperature_K` required.
+- **Hygiene (A16):** array-holding dataclasses use `eq=False`; arrays are copied and made read-only on construction; mappings are `MappingProxyType`.
+- **Schema:** `schemas/fe_state.schema.json` validates the `vtrim.fe_state` v0.1.0 file `save_fe_state` writes today (A15).
 
 ## Backend protocols
 | Protocol | Signature | Owner |
 |---|---|---|
-| `ElectrostaticsBackend` | `solve(geometry, bias, polarization) -> FieldResult` | A |
-| `FerroelectricBackend` | `program(state, pulse, field, temperature_K) -> PolarizationState` | B |
-| `CompactBackend` | `extract(device, field, state) -> CompactParams` | A + C |
+| `ElectrostaticsBackend` | `solve(geometry, bias, polarization: tuple[PolarizationState, ...]) -> FieldResult` | A |
+| `FerroelectricBackend` | `program(state, pulse, field, temperature_K) -> PolarizationState` (becomes `FerroelectricResult` in the FE PR) | B |
+| `CompactBackend` | `extract(device, field, polarization: tuple[PolarizationState, ...]) -> CompactParams` | A + C |
 | `CircuitBackend` | `simulate(circuit, devices, stimulus) -> CircuitResult` | C |
 | `Controller` | `choose(history, budget) -> ProgrammingAction` | D |
 
@@ -24,10 +34,10 @@ Source of truth: [`src/vtrim/core/interfaces.py`](../src/vtrim/core/interfaces.p
 | Contract | Required payload |
 |---|---|
 | `Geometry` | mesh coords (m), cells, region ids, material map, terminal tags, coordinate frame |
-| `FieldResult` | `phi_V`, `E_V_per_m`, terminal charge (C/m), `K_V_m2_per_C`, residuals, model level, status |
-| `PolarizationState` | domain states and weights, `P_C_per_m2`, last update (s), pulse count, model id |
-| `CompactParams` | signed `Vth_V`, model card ref, fitted params, capacitance (F), validity range, model level |
-| `CircuitResult` | `time_s`, node voltages, supply currents, decision (+1/−1/None), status, logs |
+| `FieldResult` | `phi_V`, `E_V_per_m`, terminal charge (C/m), labeled `K_V_m2_per_C` and diagnostics, residuals, model level, status |
+| `PolarizationState` | domain states and weights, `P_C_per_m2`, last update (s), pulse count, model id, population hash, model state |
+| `CompactParams` | signed `Vth_nominal_V`/`dVth_mismatch_V`/`dVth_trim_V` (`Vth_V` derived), status, model card ref, fitted params, capacitance (F), validity range, model level |
+| `CircuitResult` | `x_values` + `x_quantity`, node voltages, supply currents, decision (+1/−1/None), status, return code, logs, metrics, model level |
 | `MeasurementHistory` | observations (offset, uncertainty, status), pulses. **No hidden mismatch.** |
 | `ProgrammingAction` | pulse (electrode, signed V, duration) or `None` with a stop reason |
 
@@ -41,6 +51,7 @@ Source of truth: [`src/vtrim/core/interfaces.py`](../src/vtrim/core/interfaces.p
 | `material.schema.json` | `configs/materials/*.yaml` |
 | `experiment.schema.json` | `configs/experiments/E01–E10.yaml` |
 | `run_manifest.schema.json` | `results/<run>/manifest.json` (mirrors `RunManifest`) |
+| `fe_state.schema.json` | `vtrim.fe_state` v0.1.0 JSON as written today by `save_fe_state` |
 
 Parameter classifications: `literature · measured · derived · fitted · assumed · design_target · unresolved`. `Parameter.si()` refuses `unresolved`. It refuses `assumed` unless `allow_assumed=True`, in which case the run must be labeled an assumed scenario.
 
@@ -50,3 +61,4 @@ Run statuses: `not_run · running · passed · partial · failed · unavailable`
 | Date | Version | Change | Approved by |
 |---|---|---|---|
 | 2026-12-03 | 0.1.0-draft | Initial contracts from spec §12–13 | pending |
+| 2026-12-05 | 0.1.0 | Contract PR (ADR 0003 section 3 step 2): ADR 0002 items 1-7 and A1-A3, A7-A17 in `interfaces.py`; `fe_state.schema.json`; no module behavior change. **Deferred:** A4 (free charge, v0.2), A5 (`E_domain_V_per_m`), A6 (`dE_dP_m_per_F`). **Adopted later:** FE PR (`program` returns `FerroelectricResult`, `model_id` without hash, `fe_state` layout with `population_sha256`/`model_state`, schema bump), electrostatics PR (`ElectrostaticsBackend` adapter, K labels, `electrode_regions`), circuit PR (`CircuitBackend` adapter, A10/A13 results). | project lead (interim integration owner), ADR 0003 |
