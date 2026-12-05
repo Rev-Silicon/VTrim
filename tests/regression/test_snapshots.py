@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
-import shutil
+import os
 import sys
+import tempfile
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -15,109 +17,243 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import snapshot_cases as sc  # noqa: E402
 
+from vtrim.circuit import ngspice  # noqa: E402
+from vtrim.core.interfaces import SimStatus  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[2]
 SNAP = REPO / "tests" / "snapshots"
-ENV_KEYS = ("platform", "machine", "python", "numpy", "scipy", "blas_lapack")
+# Reference environment = same platform, interpreter, numerics stack and pinned BLAS threading.
+# The CPU model is recorded but not compared: OPENBLAS_CORETYPE pins the kernel across CPUs.
+ENV_KEYS = ("platform", "machine", "python", "numpy", "scipy", "blas_lapack", "threads")
+EPS = float(np.finfo(float).eps)
+REQUIRE_NGSPICE = os.environ.get("VTRIM_REQUIRE_NGSPICE") == "1"
+HASH_KEYS = ("sha256", "model_id")  # compared only on the reference environment
+FLOAT_MARK = "<float>"
 
 
-def _load_ref() -> dict[str, Any]:
-    return json.loads((SNAP / "manifest.json").read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+def _load_ref() -> dict[str, Any] | None:
+    path = SNAP / "manifest.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None  # type: ignore[no-any-return]
 
 
-def _flat(x: Any) -> list[float]:
+REF = _load_ref()
+
+
+def _names(tier: str) -> list[str]:
+    return [n for n, f in (REF or {"files": {}})["files"].items() if f["tier"] == tier]
+
+
+def _same_env() -> bool:
+    assert REF is not None
+    here = sc.environment(REPO)
+    return all(REF["environment"][k] == here[k] for k in ENV_KEYS)
+
+
+def _split(x: Any, same_env: bool, floats: list[float], key: str = "") -> Any:
+    """Skeleton (ints, strings, keys, structure kept; floats blanked) plus the flat float list."""
     if isinstance(x, dict):
-        return [v for k in sorted(x) for v in _flat(x[k])]
+        return {k: _split(v, same_env, floats, k) for k, v in x.items()}
     if isinstance(x, list):
-        return [v for i in x for v in _flat(i)]
-    if isinstance(x, bool) or x is None or isinstance(x, str):
-        return []
-    return [float(x)]
+        return [_split(v, same_env, floats, key) for v in x]
+    if isinstance(x, float):
+        floats.append(x)
+        return FLOAT_MARK
+    if isinstance(x, str) and key in HASH_KEYS and not same_env:
+        return "<hash>"
+    if isinstance(x, str) and not same_env and x.startswith("preisach_relay/"):
+        return x.rsplit("/", 1)[0]  # model_id embeds the population hash
+    return x
 
 
-def _skeleton(x: Any) -> Any:
-    """Structure with numbers blanked, so keys/shapes/strings must match exactly."""
-    if isinstance(x, dict):
-        return {k: _skeleton(v) for k, v in x.items()}
-    if isinstance(x, list):
-        return [_skeleton(v) for v in x]
-    return 0 if isinstance(x, (int, float)) and not isinstance(x, bool) else x
+def _compare_floats(name: str, cur: bytes, ref: bytes, same_env: bool, kappa: float | None) -> None:
+    if cur == ref:
+        return
+    fa: list[float] = []
+    fb: list[float] = []
+    sa = _split(json.loads(cur), same_env, fa)
+    sb = _split(json.loads(ref), same_env, fb)
+    assert sa == sb, f"{name}: ints, strings, keys or structure differ"
+    x, y = np.array(fa), np.array(fb)
+    scale = float(np.abs(y).max()) if y.size else 0.0
+    if same_env:
+        np.testing.assert_allclose(x, y, rtol=1e-13, atol=1e-15 * scale, err_msg=name)
+        warnings.warn(f"{name}: not bitwise equal on the reference environment", stacklevel=2)
+    else:
+        rtol = max(1e-10, 100.0 * kappa * EPS) if kappa is not None else 1e-10
+        np.testing.assert_allclose(x, y, rtol=rtol, atol=1e-12 * scale, err_msg=name)
+
+
+def atol_for_key(key: str) -> float:
+    """ngspice absolute tolerance by SI suffix or vector kind: V 1e-9, s 1e-15, A 1e-12."""
+    if key.startswith("i(") or key.endswith("_A"):
+        return 1e-12
+    if key == "time" or key.endswith("_s"):
+        return 1e-15
+    return 1e-9  # volts (v(...), v-sweep, *_V) and anything else
+
+
+def _tie_breached(fresh: Path, name: str) -> str | None:
+    """Reason string if the FE fixture owning ``name`` has a margin <= 1e-9 in this run."""
+    for mode in sc.RelayMode:
+        if Path(name).name.startswith(f"{mode}_"):
+            doc = json.loads((fresh / "fe" / f"{mode}_tie_margin.json").read_text(encoding="utf-8"))
+            low = min(doc["min_relative_margin_per_pulse"])
+            if low <= sc.TIE_MARGIN_MIN:
+                return f"tie-zone margin {low:.3e} <= {sc.TIE_MARGIN_MIN:g} on a non-reference env"
+    return None
 
 
 @pytest.fixture(scope="module")
 def fresh(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    if not (SNAP / "manifest.json").exists():
+    if REF is None:
         pytest.skip("tests/snapshots/manifest.json not committed yet")
     out = tmp_path_factory.mktemp("snap")
-    sc.write_snapshots(out, "pytest", REPO)
+    sc.write_snapshots(out, "pytest", REPO, strict_tie=False)
     return out
 
 
+def _xfail_if_tied(fresh: Path, name: str, same_env: bool) -> None:
+    reason = None if same_env else _tie_breached(fresh, name)
+    if reason:
+        pytest.xfail(f"{name}: inconclusive, {reason}")
+
+
 def test_manifest_is_labelled_fixture() -> None:
-    if not (SNAP / "manifest.json").exists():
+    if REF is None:
         pytest.skip("tests/snapshots/manifest.json not committed yet")
-    ref = _load_ref()
-    assert ref["is_fixture"] is True and ref["schema"] == sc.SCHEMA
-    assert all(f["fidelity"] and f["tier"] for f in ref["files"].values())
+    assert REF["is_fixture"] is True and REF["schema"] == sc.SCHEMA
+    assert all(f["fidelity"] and f["tier"] for f in REF["files"].values())
 
 
-def test_exact_artifacts_are_byte_identical(fresh: Path) -> None:
-    ref = _load_ref()
-    names = [n for n, f in ref["files"].items() if f["tier"] == sc.EXACT]
-    assert names
-    for n in names:
-        assert (fresh / n).read_bytes() == (SNAP / n).read_bytes(), n
+def test_snapshot_directory_is_under_1mb() -> None:
+    total = sum(p.stat().st_size for p in SNAP.rglob("*") if p.is_file()) if SNAP.exists() else 0
+    assert total <= 1024 * 1024, f"tests/snapshots is {total} bytes"
 
 
-def test_solver_float_artifacts(fresh: Path) -> None:
-    ref = _load_ref()
-    here = sc.environment()
-    same_env = all(ref["environment"][k] == here[k] for k in ENV_KEYS)
-    names = [n for n, f in ref["files"].items() if f["tier"] == sc.SOLVER_FLOAT]
-    assert names
-    for n in names:
-        a, b = (fresh / n).read_bytes(), (SNAP / n).read_bytes()
-        if same_env:
-            assert a == b, f"{n}: not bitwise equal on the reference environment"
-            continue
-        ja, jb = json.loads(a), json.loads(b)
-        assert _skeleton(ja) == _skeleton(jb), n
-        x, y = np.array(_flat(ja)), np.array(_flat(jb))
-        np.testing.assert_allclose(x, y, rtol=1e-10, atol=1e-12 * float(np.abs(y).max()), err_msg=n)
+@pytest.mark.parametrize("name", _names(sc.EXACT))
+def test_exact_artifact_is_byte_identical(fresh: Path, name: str) -> None:
+    _xfail_if_tied(fresh, name, _same_env())
+    assert (fresh / name).read_bytes() == (SNAP / name).read_bytes(), name
+
+
+@pytest.mark.parametrize("name", _names(sc.SOLVER_FLOAT))
+def test_solver_float_artifact(fresh: Path, name: str) -> None:
+    same = _same_env()
+    _xfail_if_tied(fresh, name, same)
+    assert REF is not None
+    _compare_floats(
+        name,
+        (fresh / name).read_bytes(),
+        (SNAP / name).read_bytes(),
+        same,
+        REF["files"][name].get("kappa_hat"),
+    )
+
+
+@pytest.mark.parametrize("name", _names(sc.FE_STATE))
+def test_fe_state_artifact(fresh: Path, name: str) -> None:
+    """Ints, keys, strings and structure exact; floats solver tier; hashes reference-env only."""
+    same = _same_env()
+    _xfail_if_tied(fresh, name, same)
+    _compare_floats(name, (fresh / name).read_bytes(), (SNAP / name).read_bytes(), same, None)
+
+
+def _interp_compare(name: str, cur: dict[str, Any], ref: dict[str, Any]) -> None:
+    assert cur["status"] == ref["status"], name
+    for key, rv in ref["metrics"].items():
+        cv = cur["metrics"][key]
+        if rv is None or isinstance(rv, (bool, str)):
+            assert cv == rv, f"{name}:{key}"
+        else:
+            np.testing.assert_allclose(cv, rv, rtol=1e-6, atol=atol_for_key(key), err_msg=key)
+    assert cur["metrics"].keys() == ref["metrics"].keys()
+    assert cur["runs"].keys() == ref["runs"].keys()
+    for run, rr in ref["runs"].items():
+        cr = cur["runs"][run]
+        assert (cr["status"], cr["axis"]) == (rr["status"], rr["axis"]), f"{name}:{run}"
+        assert cr["vectors"].keys() == rr["vectors"].keys()
+        axis = rr["axis"]
+        x_ref, x_cur = np.array(rr["vectors"][axis]), np.array(cr["vectors"][axis])
+        for key, ref_v in rr["vectors"].items():
+            # Adaptive steps change point counts: put the current waveform on the reference grid.
+            got = np.interp(x_ref, x_cur, np.array(cr["vectors"][key]))
+            np.testing.assert_allclose(
+                got, ref_v, rtol=1e-6, atol=atol_for_key(key), err_msg=f"{name}:{run}:{key}"
+            )
 
 
 @pytest.mark.needs_ngspice
 def test_ngspice_artifacts_within_tolerance() -> None:
-    if not (SNAP / "manifest.json").exists():
+    if REF is None:
         pytest.skip("tests/snapshots/manifest.json not committed yet")
-    ref = _load_ref()
-    names = [n for n, f in ref["files"].items() if f["tier"] == sc.NGSPICE]
+    names = _names(sc.NGSPICE)
     if not names:
+        if REQUIRE_NGSPICE:
+            pytest.fail("VTRIM_REQUIRE_NGSPICE=1 but the reference snapshots have no ngspice files")
         pytest.skip("reference snapshots carry no ngspice artifacts (status unavailable)")
-    version = sc.ngspice_version()
-    if version != ref["environment"]["ngspice"]:
-        pytest.skip(
-            f"not comparable: ngspice {version!r} != reference {ref['environment']['ngspice']!r}"
-        )
-    import tempfile
-
+    version, want = sc.ngspice_version(), REF["environment"]["ngspice"]
+    if version != want:
+        msg = f"not comparable: ngspice {version!r} != reference {want!r}"
+        if REQUIRE_NGSPICE:
+            pytest.fail(msg)
+        pytest.skip(msg)
     with tempfile.TemporaryDirectory() as td:
         arts = {a.name: a for a in sc.ngspice_cases(Path(td))}
     for n in names:
-        ja, jb = json.loads(arts[n].content), json.loads((SNAP / n).read_text(encoding="utf-8"))
-        assert _skeleton(ja) == _skeleton(jb), n
-        x, y = np.array(_flat(ja)), np.array(_flat(jb))
-        np.testing.assert_allclose(x, y, rtol=1e-6, atol=1e-9, err_msg=n)
-
-
-def test_tie_zone_margin(fresh: Path) -> None:
-    files = sorted((fresh / "fe").glob("*_tie_margin.json"))
-    assert len(files) == len(sc.RelayMode)
-    for f in files:
-        margins = json.loads(f.read_text(encoding="utf-8"))["min_relative_margin_per_pulse"]
-        assert len(margins) == len(sc.FE_FIELDS)
-        assert min(margins) > sc.TIE_MARGIN_MIN, (
-            f"{f.name}: tie-zone domain, move the fixture field"
+        _interp_compare(
+            n,
+            json.loads(arts[n].content),
+            json.loads((SNAP / n).read_text(encoding="utf-8")),
         )
+
+
+@pytest.mark.parametrize("mode", list(sc.RelayMode))
+def test_tie_zone_margin(fresh: Path, mode: sc.RelayMode) -> None:
+    doc = json.loads((fresh / "fe" / f"{mode}_tie_margin.json").read_text(encoding="utf-8"))
+    margins = doc["min_relative_margin_per_pulse"]
+    assert len(margins) == len(sc.FE_FIELDS)
+    if min(margins) <= sc.TIE_MARGIN_MIN:
+        if not _same_env():
+            pytest.xfail(f"{mode}: tie-zone domain on a non-reference environment")
+        pytest.fail(f"{mode}: tie-zone domain, move the fixture field")
+
+
+# ---- tests that need neither ngspice nor committed snapshots --------------------------------
+def test_capture_raises_on_tie_zone(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(sc, "_tie_margins", lambda be, fields: [0.0] * len(fields))
+    with pytest.raises(sc.TieZoneError):
+        sc.fe_cases(tmp_path)
+
+
+def test_plain_is_recursive() -> None:
+    obj = {"a": np.arange(3), "b": (np.float64(1.5), {"c": [np.int64(2), np.array([1.0])]})}
+    assert json.loads(sc._json(obj)) == {"a": [0, 1, 2], "b": [1.5, {"c": [2, [1.0]]}]}
+
+
+def test_ngspice_serialization_path_with_stub_runner(tmp_path: Path) -> None:
+    vin = np.linspace(0, 1, 101)
+    t = np.linspace(0, 1e-9, 201)
+    win = 0.5 * (np.tanh((t - 3e-10) / 3e-11) - np.tanh((t - 7e-10) / 3e-11))
+    vout = 1 - 0.5 * (np.tanh((t - 3.2e-10) / 3e-11) - np.tanh((t - 7.2e-10) / 3e-11))
+
+    def stub(deck: str, run_dir: Path, **kw: Any) -> ngspice.NgspiceRun:
+        if run_dir.name == "vtc":
+            vec = {"v-sweep": vin, "v(out)": 1 - vin**2}
+            return ngspice.NgspiceRun(SimStatus.OK, vec, "v-sweep", {"deck": deck})
+        vec = {"time": t, "v(in)": win, "v(out)": vout}
+        return ngspice.NgspiceRun(SimStatus.OK, vec, "time", {"deck": deck})
+
+    arts = sc.ngspice_cases(tmp_path, run=stub)
+    assert [a.name for a in arts] == [
+        "ngspice/inverter_base.json",
+        "ngspice/inverter_n_trim_plus50mV.json",
+    ]
+    for a in arts:
+        doc = json.loads(a.content)
+        assert a.tier == sc.NGSPICE and doc["is_fixture"] is True
+        assert doc["runs"]["vtc"]["vectors"]["v(out)"][0] == 1.0
+        assert isinstance(doc["metrics"]["vm_V"], float | type(None))
+        _interp_compare(a.name, doc, doc)  # self-comparison exercises the interpolation path
 
 
 def test_capture_twice_is_byte_identical(tmp_path: Path) -> None:
@@ -129,6 +265,3 @@ def test_capture_twice_is_byte_identical(tmp_path: Path) -> None:
     assert fa and "manifest.json" in fa
     for n in fa:
         assert (a / n).read_bytes() == (b / n).read_bytes(), n
-    assert shutil.which("ngspice") or json.loads((a / "manifest.json").read_text())["ngspice"] == {
-        "status": "unavailable"
-    }

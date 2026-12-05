@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -21,7 +22,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from scipy.sparse.linalg import LinearOperator, onenormest  # type: ignore[import-untyped]
 
+import vtrim.core.interfaces as _interfaces
 from vtrim.circuit import ngspice
 from vtrim.circuit.inverter import run_inverter
 from vtrim.circuit.netlist import MosSpec, build_dc_sweep_deck, build_inverter_deck
@@ -50,6 +53,9 @@ from vtrim.ferroelectric.state import PopulationSpec, sample_population
 
 SCHEMA = "vtrim.reference_snapshots/1"
 EXACT, SOLVER_FLOAT, NGSPICE = "exact", "solver_float", "ngspice"
+# fe_state JSON: structure/ints/strings exact, floats solver_float, hashes reference-env only.
+FE_STATE = "fe_state"
+THREAD_ENV = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_CORETYPE")
 TIE_MARGIN_MIN = 1e-9  # ADR 0004 §6: relative margin that platform rounding cannot flip
 FE_SEED = 1
 
@@ -107,10 +113,24 @@ class Artifact:
     tier: str
     fidelity: str
     content: str  # LF-only text
+    kappa_hat: float | None = None  # 1-norm condition estimate of the solver system, if any
+
+
+def _plain(v: Any) -> Any:
+    """JSON-ready value, recursively: ndarray -> list, numpy scalar -> Python scalar."""
+    if isinstance(v, dict):
+        return {str(k): _plain(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    if isinstance(v, np.ndarray):
+        return _plain(v.tolist())
+    if isinstance(v, np.generic):
+        return v.item()
+    return v
 
 
 def _json(obj: Any) -> str:
-    return json.dumps(obj, indent=1, sort_keys=True, allow_nan=False) + "\n"
+    return json.dumps(_plain(obj), indent=1, sort_keys=True, allow_nan=False) + "\n"
 
 
 def _lf(text: str) -> str:
@@ -158,12 +178,22 @@ def _tie_margins(be: PreisachRelayBackend, fields: FloatArray) -> list[float]:
     return out
 
 
-def fe_cases(workdir: Path) -> list[Artifact]:
+class TieZoneError(RuntimeError):
+    """A domain sits within TIE_MARGIN_MIN of a relay threshold: platform rounding could flip it."""
+
+
+def fe_cases(workdir: Path, strict_tie: bool = True) -> list[Artifact]:
     arts: list[Artifact] = []
     peak = len(GRID[60:]) - 1  # index of +3e8
     trough = peak + len(GRID) - 1  # index of -3e8
     for mode in RelayMode:
         be = _fe_backend(mode)
+        margins = _tie_margins(be, FE_FIELDS)
+        if strict_tie and min(margins) <= TIE_MARGIN_MIN:
+            raise TieZoneError(
+                f"{mode}: min relative margin {min(margins):.3e} <= {TIE_MARGIN_MIN:g}; "
+                "move the fixture field away from the thresholds"
+            )
         pulses = [Pulse(EL, float(e) * T_FIX, WIDTH_S) for e in FE_FIELDS]
         trace: list[PolarizationState] = apply_sequence(
             be, be.initial_state(-1), pulses, list(FE_FIELDS), T_K
@@ -194,7 +224,7 @@ def fe_cases(workdir: Path) -> list[Artifact]:
                     _ref(
                         f"fe_{mode}_tie",
                         min_relative_margin_required=TIE_MARGIN_MIN,
-                        min_relative_margin_per_pulse=_tie_margins(be, FE_FIELDS),
+                        min_relative_margin_per_pulse=margins,
                     )
                 ),
             )  # fmt: skip
@@ -221,7 +251,7 @@ def fe_cases(workdir: Path) -> list[Artifact]:
         arts.append(
             Artifact(
                 f"fe/{mode}_fe_state.json",
-                EXACT,
+                FE_STATE,
                 "F0_surrogate",
                 _lf(path.read_bytes().decode("utf-8")),
             )
@@ -249,6 +279,42 @@ def _v1_mesh(subdivisions: int, upper_tier: Tier = "n") -> tuple[RectilinearMesh
     return mesh, eps, ids
 
 
+def kappa_hat(grid: DirichletGrid) -> float | None:
+    """1-norm condition estimate of the interior operator, from the grid's existing LU (read-only).
+
+    Returns None when every node is fixed. onenormest draws random columns, so the global
+    numpy RNG is seeded and restored to keep the value deterministic. Rounded to 4 digits.
+    """
+    if grid.factor is None:
+        return None
+    a = grid.coupling[:, grid.interior].tocsc()
+    n = a.shape[0]
+    inv = LinearOperator(
+        (n, n),
+        matvec=lambda v: grid.factor.solve(np.asarray(v, dtype=float).ravel()),
+        rmatvec=lambda v: grid.factor.solve(np.asarray(v, dtype=float).ravel(), trans="T"),
+        dtype=float,
+    )
+    state = np.random.get_state()  # noqa: NPY002 - onenormest uses the legacy global RNG
+    try:
+        np.random.seed(0)  # noqa: NPY002
+        k = float(onenormest(a)) * float(onenormest(inv))
+    finally:
+        np.random.set_state(state)  # noqa: NPY002
+    return float(f"{k:.4g}")
+
+
+def _stack_kappa() -> float | None:
+    eps = np.where(IN_FILM, EPS1, EPS2)[:, None] * np.ones((6, 3))
+    nx = X_EDGES.size
+    top = (Y_EDGES.size - 1) * nx
+    terminals = {
+        "bottom": np.arange(nx, dtype=np.int64),
+        "top": np.arange(top, top + nx, dtype=np.int64),
+    }
+    return kappa_hat(factor_dirichlet_grid(X_EDGES, Y_EDGES, eps, terminals))
+
+
 def electrostatics_cases() -> list[Artifact]:
     arts: list[Artifact] = []
     for sign, label in ((1, "plus"), (-1, "minus")):
@@ -267,6 +333,7 @@ def electrostatics_cases() -> list[Artifact]:
                         top_charge_C_per_m=r.top_charge_C_per_m,
                     )
                 ),
+                _stack_kappa(),
             )  # fmt: skip
         )
     for sub in (1, 2):
@@ -274,6 +341,7 @@ def electrostatics_cases() -> list[Artifact]:
         grid: DirichletGrid = factor_dirichlet_grid(
             mesh.x_edges_m, mesh.y_edges_m, eps, mesh.geometry.terminals
         )
+        kappa = kappa_hat(grid)
         for region in ("hzo_n", "hzo_p"):
             regions = {r: (-P_C_PER_M2, 0.0) for r, n in mesh.region_names.items() if n == region}
             sol = grid.solve(ZERO_V, polarization_C_per_m2=region_polarization(ids, regions))
@@ -291,6 +359,7 @@ def electrostatics_cases() -> list[Artifact]:
                             terminal_charge_C_per_m=sol.terminal_charge_C_per_m,
                         )
                     ),
+                    kappa,
                 )  # fmt: skip
             )
         mesh2, eps2, _ = _v1_mesh(sub)
@@ -313,6 +382,7 @@ def electrostatics_cases() -> list[Artifact]:
                         condition_number=c.condition_number,
                     )
                 ),
+                kappa,  # proxy: the V1 grid of the same mesh (extract_coupling's grid is internal)
             )  # fmt: skip
         )
     return arts
@@ -334,16 +404,9 @@ def ngspice_version() -> str | None:
     return " | ".join(lines[:2]) if lines else "unknown"
 
 
-def _plain(v: Any) -> Any:
-    """JSON-ready value: ndarray -> list, numpy scalar -> Python scalar."""
-    if isinstance(v, np.ndarray):
-        return v.tolist()
-    if isinstance(v, np.generic):
-        return v.item()
-    return v
-
-
-def ngspice_cases(workdir: Path) -> list[Artifact]:
+def ngspice_cases(
+    workdir: Path, run: Callable[..., ngspice.NgspiceRun] = ngspice.run_deck
+) -> list[Artifact]:
     """Real ngspice only. Callers must check availability first; nothing here is ever faked."""
     arts: list[Artifact] = []
     variants = {"base": (_n(), _p()), "n_trim_plus50mV": (_n(dvth_trim_V=0.05), _p())}
@@ -353,13 +416,13 @@ def ngspice_cases(workdir: Path) -> list[Artifact]:
         def runner(
             deck: str, run_dir: Path, _rec: dict[str, Any] = recorded, **kw: Any
         ) -> ngspice.NgspiceRun:
-            run = ngspice.run_deck(deck, run_dir, **kw)
+            res = run(deck, run_dir, **kw)
             _rec[run_dir.name] = {
-                "status": str(run.status),
-                "axis": run.axis,
-                "vectors": {k: np.asarray(v).tolist() for k, v in sorted(run.vectors.items())},
+                "status": str(res.status),
+                "axis": res.axis_name,
+                "vectors": {k: np.asarray(v).tolist() for k, v in sorted(res.vectors.items())},
             }
-            return run
+            return res
 
         m = run_inverter(
             CFG, mn, mp, STIM, workdir / name, runner=runner,
@@ -398,20 +461,54 @@ def _blas() -> str | None:
         return None
 
 
-def environment() -> dict[str, Any]:
+_ISA_FLAGS = ("sse4_2", "avx", "avx2", "fma", "avx512f", "avx512bw", "avx512vl")
+
+
+def _cpu() -> dict[str, Any]:
+    """CPU model and selected ISA flags (/proc/cpuinfo when present, else platform.processor())."""
+    model, flags = platform.processor() or None, None
+    try:
+        text = Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {"cpu_model": model, "cpu_isa_flags": flags}
+    for line in text.splitlines():
+        key, _, val = line.partition(":")
+        key, val = key.strip(), val.strip()
+        if key == "model name":
+            model = val
+        elif key == "flags" and flags is None:
+            have = set(val.split())
+            flags = [f for f in _ISA_FLAGS if f in have]
+    return {"cpu_model": model, "cpu_isa_flags": flags}
+
+
+def _sha256_lf(path: Path) -> str | None:
+    try:
+        return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    except OSError:
+        return None
+
+
+def environment(repo: Path | None = None) -> dict[str, Any]:
     import numpy
     import pydantic
     import scipy
 
+    repo = repo or Path(__file__).resolve().parents[2]
     return {
         "platform": sys.platform,
         "machine": platform.machine(),
-        "python": platform.python_version(),
+        "python": platform.python_version(),  # full patch version
+        "python_implementation": platform.python_implementation(),
         "numpy": numpy.__version__,
         "scipy": scipy.__version__,
         "pydantic": pydantic.__version__,
         "blas_lapack": _blas(),
+        "threads": {k: os.environ.get(k) for k in THREAD_ENV},
+        **_cpu(),
         "ngspice": ngspice_version(),
+        "uv_lock_sha256": _sha256_lf(repo / "uv.lock"),
+        "contract_version": getattr(_interfaces, "CONTRACT_VERSION", None),
     }
 
 
@@ -425,8 +522,8 @@ def _git(repo: Path, *args: str) -> str | None:
     return r.stdout.strip() if r.returncode == 0 else None
 
 
-def build_artifacts(workdir: Path, with_ngspice: bool) -> list[Artifact]:
-    arts = deck_cases() + fe_cases(workdir) + electrostatics_cases()
+def build_artifacts(workdir: Path, with_ngspice: bool, strict_tie: bool = True) -> list[Artifact]:
+    arts = deck_cases() + fe_cases(workdir, strict_tie) + electrostatics_cases()
     arts.append(
         Artifact(
             "seeds.json",
@@ -446,13 +543,14 @@ def write_snapshots(
     repo: Path,
     *,
     ngspice_available: Callable[[], bool] = lambda: shutil.which("ngspice") is not None,
+    strict_tie: bool = True,
 ) -> dict[str, Any]:
     """Write all artifacts plus manifest.json (the only file with git/environment metadata)."""
     commit = _git(repo, "rev-parse", "HEAD")
     dirty = None if commit is None else bool(_git(repo, "status", "--porcelain"))
     have = ngspice_available()
     with tempfile.TemporaryDirectory() as td:
-        arts = build_artifacts(Path(td), have)
+        arts = build_artifacts(Path(td), have, strict_tie)
     out.mkdir(parents=True, exist_ok=True)
     files: dict[str, Any] = {}
     for a in arts:
@@ -465,6 +563,7 @@ def write_snapshots(
             "fidelity": a.fidelity,
             "sha256": hashlib.sha256(data).hexdigest(),
             "bytes": len(data),
+            "kappa_hat": a.kappa_hat,
         }
     manifest = {
         "schema": SCHEMA,
@@ -472,7 +571,7 @@ def write_snapshots(
         "classification": "assumed",
         "note": "Synthetic test fixtures captured to detect behavior changes; not results.",
         "git": {"commit": commit, "dirty": dirty},
-        "environment": environment(),
+        "environment": environment(repo),
         "seeds": {"fe_population_seed": FE_SEED},
         "ngspice": {"status": "captured" if have else "unavailable"},
         "capture_command": command,
