@@ -9,7 +9,7 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 |---|---|---|---|
 | G0 | Dec 8 | ☐ needs people | Stage-1 abstract (H-01), submission channel and AI policy (H-02), deadline discrepancy (H-03) |
 | G1 | Dec 12 | ◐ | ✅ contract frozen (v0.1.0, patched to v0.1.1 with project-lead approval) · ☐ workstream owners (H-05) |
-| G2 | Dec 20 | ◐ 3 of 4 | ✅ solver benchmarks incl. polarization · ✅ FE unit tests · ✅ reference inverter: real ngspice 45.2, synthetic level-1 cards, F0 · ☐ StrongARM sense amp (E06) |
+| G2 | Dec 20 | ◐ 4 of 4 built; topology unconfirmed | ✅ solver benchmarks incl. polarization · ✅ FE unit tests · ✅ reference inverter: real ngspice 45.2, synthetic level-1 cards, F0 · ◐ StrongARM sense amp (E06): reference waveforms and offset-search validation via `vtrim run E06`, F0 fixture; topology `assumed` until H-08 is confirmed |
 
 ### Phases
 | Phase | Target | State | Depends on |
@@ -17,7 +17,7 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | 1 Architecture (ADR 0003 rev. 4, ADR 0004) | Dec 4–5 | ✅ done (#7, #8) | — |
 | 2 Reference snapshots, contract, FE/ES/circuit migrations | Dec 5–9 | ✅ done Dec 5 (#9–#13) | — |
 | 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | ✅ done Dec 5 (#15–#17); `ProcessExecutor` deferred (serial only) | Phase 2 |
-| 4 E06 StrongARM sense amplifier | Dec 10–19 | **active**: branch `feat/E06-strongarm` | frozen contract ✅, executor ✅ |
+| 4 E06 StrongARM sense amplifier | Dec 10–19 | ◐ built Dec 5 (#19, #20); awaiting H-08 topology confirmation | frozen contract ✅, executor ✅ |
 | 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | upcoming | E06, the K→ΔVth compact mapping, sourced parameters (H-10) |
 | 6 Research dashboard | Jan 4–15 | upcoming | executor and manifests ✅, real artifacts |
 | 7 Freeze and submit | Jan 18–24 | upcoming | all |
@@ -34,6 +34,9 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | #15 | Execution layer 1: config precedence, environment block, `vtrim doctor`, layer rules (RunManifest 0.2.0, project-lead approval) | merged |
 | #16 | Optional container (pinned ubuntu 26.04, ngspice, uv), devcontainer, SETUP.md for Windows, WSL2, Linux and remote hosts | merged |
 | #17 | Execution layer 2: injected `SimulatorRuntime`, executor, per-sample seeds, run directory and `vtrim run` lifecycle; layer-rule allowlist empty (`created_utc` required, project-lead approval) | merged |
+| #18 | Status board: Phase 3 complete | merged |
+| #19 | E06 StrongARM netlist, rail-to-rail decision readout, bisection offset search (F0, topology assumed, A-059) | merged |
+| #20 | E06 wired into `vtrim run`: reference waveforms, offset metrics, registry-declared fidelity/fixture labels, typed target output | merged |
 | `docs/q-cir-01` | Q-CIR-01 answer (researcher role) | local branch, not pushed |
 
 ### Experiments
@@ -46,11 +49,11 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 | E03 coupling | validated-K assembly with mesh-convergence evidence. Observed on the V1 fixture: not converged at subdivisions (1,2,4) or (2,4,8); converged at (4,8,16) with matrix-scale GCI ≈ 3e-3 (fixture only). K→ΔVth mapping not started | F1 |
 | E04 transistor | level-1 DC sweep only | F0 |
 | E05 inverter | `CircuitBackend` adapter with per-metric status; real ngspice in CI; synthetic cards | F0 |
-| E06 sense amp | branch `feat/E06-strongarm` created; no work yet | — |
+| E06 sense amp | `vtrim run E06` produces a run directory with reference waveforms and an offset-search validation (injected input-pair ΔVth recovered with correct sign, monotone in ΔVth, within a pre-registered 30% magnitude tolerance; validates the search plumbing, not precision; CI run 47580318267). Synthetic level-1 cards, assumed topology and sizing (A-059); a fixture, not device evidence | F0 |
 | E07–E10 | not started | — |
 
 ### Blockers and risks
-- **G2 (Dec 20):** Phases 2 and 3 finished early (Dec 5), so E06 starts with about two weeks of buffer. Every `vtrim run` still ends `unavailable` until a pipeline target lands; E06 should be the first.
+- **G2 (Dec 20):** the E06 software is built (Dec 5). G2 now waits on **H-08**: the team or mentor must confirm the StrongARM topology (and n/p order, trim segmentation). If they choose a different topology, the netlist and its tests change; the offset search and runner stay.
 - **Jan 24:** the **K_psi → ΔVth compact mapping** is unscheduled but E07 needs it. Schedule it right after G2.
 - **Jan 24:** all 54 device-config values are `unresolved` (H-10). Until a mentor approves sourced values, E08 can only report assumed scenarios.
 - **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform), H-10 (sourced device configs).
@@ -77,7 +80,7 @@ gantt
 |---|---|---|---|
 | G0 | Dec 8 | Participation confirmed; exact abstract recovered; team, mentor, AI/IP policy clarified | ☐ |
 | G1 | Dec 12 | Repo scaffold, interfaces, schemas, test fixtures, parameter registry, tool check | ◐ scaffold done; contract frozen (v0.1.1); registry seeded; owners pending (H-05) |
-| G2 | Dec 20 | Baseline solver benchmark; FE unit tests; reference inverter / sense-amp runs | ◐ 3 of 4 (see status board) |
+| G2 | Dec 20 | Baseline solver benchmark; FE unit tests; reference inverter / sense-amp runs | ◐ 4 of 4 built; H-08 pending (see status board) |
 | G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ☐ |
 | G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, B0/B1/B2 comparison | ☐ |
 | G5 | Jan 18 | Demo consumes verified artifacts; claims and figures mapped to evidence; mentor review | ☐ |
