@@ -148,3 +148,66 @@ def build_inverter_deck(
         rawfile=rawfile,
         **_cards_and_instances([n, p]),
     )
+
+
+# StrongARM roles -> (polarity, drain, gate, source, bulk). Topology: assumed (H-08).
+STRONGARM_TOPOLOGY: dict[str, tuple[str, str, str, str, str]] = {
+    "MN0": ("n", "tail", "clk", "0", "0"),  # clocked tail
+    "MN1": ("n", "n1", "inp", "tail", "0"),  # input pair, +input
+    "MN2": ("n", "n2", "inn", "tail", "0"),  # input pair, -input
+    "MN3": ("n", "outn", "outp", "n1", "0"),  # NMOS latch
+    "MN4": ("n", "outp", "outn", "n2", "0"),
+    "MP5": ("p", "outn", "outp", "vdd", "vdd"),  # PMOS latch
+    "MP6": ("p", "outp", "outn", "vdd", "vdd"),
+    "MP7": ("p", "outn", "clk", "vdd", "vdd"),  # precharge
+    "MP8": ("p", "outp", "clk", "vdd", "vdd"),
+    "MP9": ("p", "n1", "clk", "vdd", "vdd"),
+    "MP10": ("p", "n2", "clk", "vdd", "vdd"),
+}
+
+
+CLOCK_EDGE_FRAC = 0.01  # clock rise/fall time as a fraction of the period
+
+
+def build_strongarm_deck(
+    devices: dict[str, MosSpec],
+    *,
+    vdd_V: float,
+    vcm_V: float,
+    dvin_V: float,
+    load_F: float,
+    clock_period_s: float,
+    n_cycles: int = 1,
+    temperature_K: float = 300.15,
+    rawfile: str = "out.raw",
+) -> str:
+    """StrongARM transient deck. ``devices`` maps each role in STRONGARM_TOPOLOGY to a MosSpec.
+
+    Input: inp = vcm + dvin/2, inn = vcm - dvin/2 (dvin = V(inp) - V(inn)). The clock is low
+    (precharge) for the first half of each period and high (evaluate) for the second half.
+    """
+    if set(devices) != set(STRONGARM_TOPOLOGY):
+        raise ValueError(f"devices must have exactly the roles {sorted(STRONGARM_TOPOLOGY)}")
+    if clock_period_s <= 0 or n_cycles < 1:
+        raise ValueError("need clock_period_s > 0 and n_cycles >= 1")
+    placed = []
+    for role, (pol, d, g, s, b) in STRONGARM_TOPOLOGY.items():
+        if devices[role].polarity != pol:
+            raise ValueError(f"{role} must be polarity {pol!r}")
+        placed.append(replace(devices[role], name=role[1:], drain=d, gate=g, source=s, bulk=b))
+    T = clock_period_s
+    edge = T * CLOCK_EDGE_FRAC
+    clk = f"PULSE(0 {_g(vdd_V)} {_g(T / 2)} {_g(edge)} {_g(edge)} {_g(T / 2 - 2 * edge)} {_g(T)})"
+    return render(
+        "sense_amp/strongarm.cir.tmpl",
+        temp_C=_g(temperature_K - 273.15),
+        vdd_V=_g(vdd_V),
+        vinp_V=_g(vcm_V + dvin_V / 2),
+        vinn_V=_g(vcm_V - dvin_V / 2),
+        load_F=_g(load_F),
+        cint_F=_g(load_F / 4),
+        clk_spec=clk,
+        analysis=f".tran {_g(T / 2000)} {_g(T * n_cycles)} 0 {_g(T / 1000)}",
+        rawfile=rawfile,
+        **_cards_and_instances(placed),
+    )
