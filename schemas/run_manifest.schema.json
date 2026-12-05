@@ -5,7 +5,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "experiment_id", "run_id", "status", "model_fidelity", "is_fixture",
-               "git_commit", "config_sha256", "seed", "sample_count_requested",
+               "git_commit", "git_dirty", "config_sha256", "seed", "sample_count_requested",
                "sample_count_completed", "parameter_sources", "metrics", "warnings", "artifacts",
                "created_utc", "environment", "config"],
   "properties": {
@@ -16,6 +16,7 @@
     "model_fidelity": {"enum": ["F0_surrogate", "F1_electrostatic", "F2_transport", "F3_calibrated", "F4_experimental"]},
     "is_fixture": {"type": "boolean"},
     "git_commit": {"type": ["string", "null"]},
+    "git_dirty": {"type": ["boolean", "null"]},
     "config_sha256": {"type": ["string", "null"]},
     "seed": {"type": ["integer", "null"]},
     "sample_count_requested": {"type": ["integer", "null"]},
@@ -26,7 +27,7 @@
     "artifacts": {"type": "object", "additionalProperties": {"type": "string"}},
     "created_utc": {"type": "string"},
     "environment": {"anyOf": [{"$ref": "#/$defs/environment"}, {"type": "null"}]},
-    "config": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": {"$ref": "#/$defs/config_setting"}}]}
+    "config": {"anyOf": [{"type": "null"}, {"type": "object", "propertyNames": {"enum": ["results_dir", "ngspice", "ngspice_timeout_s", "executor", "max_workers", "config_path", "machine_label"]}, "additionalProperties": {"$ref": "#/$defs/config_setting"}}]}
   },
   "$defs": {
     "config_setting": {

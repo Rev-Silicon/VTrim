@@ -8,6 +8,7 @@ recorded (``machine_label`` is user-chosen).
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import tomllib
 from collections.abc import Mapping
@@ -79,22 +80,39 @@ class ResolvedConfig:
         return out
 
 
-def redact_path(path: Path, repo_root: Path = REPO_ROOT, home: Path | None = None) -> str:
-    """Repo-relative, else ``~``-prefixed, else absolute with any username component masked."""
+def redact_path(
+    path: Path,
+    repo_root: Path = REPO_ROOT,
+    home: Path | None = None,
+    *,
+    case_insensitive: bool | None = None,
+) -> str:
+    """Repo-relative, else ``~``-prefixed, else absolute with username and UNC host masked.
+
+    Matching is case-insensitive on Windows.
+    """
     home = home if home is not None else Path.home()
-    p = Path(os.path.normpath(path))
+    ci = (os.name == "nt") if case_insensitive is None else case_insensitive
+
+    def norm(x: Path | str) -> list[str]:
+        parts = list(PurePath(os.path.normpath(x)).parts)
+        return [q.lower() for q in parts] if ci else parts
+
+    p_parts = list(PurePath(os.path.normpath(path)).parts)
     for base, prefix in ((repo_root, ""), (home, "~")):
-        try:
-            rel = p.relative_to(os.path.normpath(base))
-        except ValueError:
-            continue
-        rel_s = rel.as_posix()
-        if prefix:
-            return prefix if rel_s == "." else f"~/{rel_s}"
-        return rel_s
-    user = home.name
-    parts = [("<user>" if user and part == user else part) for part in PurePath(p).parts]
-    return PurePath(*parts).as_posix() if parts else str(p)
+        b = norm(base)
+        if norm(path)[: len(b)] == b:
+            rest = "/".join(p_parts[len(b) :])
+            if prefix:
+                return f"{prefix}/{rest}" if rest else prefix
+            return rest or "."
+    flat = str(path).replace("\\", "/")
+    unc = re.match(r"^//([^/]+)(/[^/]+)?(/.*)?$", flat)
+    if unc and not flat.startswith("///"):  # //host/share/... -> //<host>/share/...
+        return f"//<host>{unc.group(2) or ''}{unc.group(3) or ''}"
+    user = home.name.lower() if ci else home.name
+    masked = [("<user>" if user and (q.lower() if ci else q) == user else q) for q in p_parts]
+    return PurePath(*masked).as_posix() if masked else flat
 
 
 def default_config_path(env: Mapping[str, str], home: Path, *, windows: bool | None = None) -> Path:
@@ -141,6 +159,8 @@ def load_machine_file(path: Path) -> dict[str, Any]:
     try:
         with path.open("rb") as f:
             data = tomllib.load(f)
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ExecutionConfigError(f"machine file {path.name}: unreadable: {exc}") from exc
     except tomllib.TOMLDecodeError as exc:
         raise ExecutionConfigError(f"machine file {path.name}: invalid TOML: {exc}") from exc
     unknown = sorted(set(data) - FILE_KEYS)
@@ -151,13 +171,16 @@ def load_machine_file(path: Path) -> dict[str, Any]:
     return data
 
 
-def _resolve_ngspice(value: str | Path | None) -> Path | None:
+def _resolve_ngspice(value: str | Path | None, source: Source) -> Path | None:
+    """Absolute path of ngspice. Only the default may resolve to None; explicit settings raise."""
     if value is None:
         found = shutil.which("ngspice")
     elif isinstance(value, Path):
         found = str(value) if value.exists() else None
     else:
         found = shutil.which(value)
+    if found is None and source != "default":
+        raise ExecutionConfigError(f"ngspice ({source}): {str(value)!r} not found")
     return Path(found).resolve() if found else None
 
 
@@ -216,7 +239,7 @@ def resolve_config(
     ng = resolved["ngspice"]
     ng_val = ng.value
     assert ng_val is None or isinstance(ng_val, (str, Path))
-    resolved["ngspice"] = Resolved(_resolve_ngspice(ng_val), ng.source)
+    resolved["ngspice"] = Resolved(_resolve_ngspice(ng_val, ng.source), ng.source)
     return ResolvedConfig(
         results_dir=resolved["results_dir"],
         ngspice=resolved["ngspice"],

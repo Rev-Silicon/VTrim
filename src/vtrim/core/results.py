@@ -83,6 +83,7 @@ class RunManifest(BaseModel):
     model_fidelity: Fidelity = Fidelity.F0_SURROGATE
     is_fixture: bool = False
     git_commit: str | None = None
+    git_dirty: bool | None = None  # None = unknown (no git); never defaulted to False
     config_sha256: str | None = None
     seed: int | None = None
     sample_count_requested: int | None = None

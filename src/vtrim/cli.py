@@ -40,6 +40,32 @@ def _git_commit() -> str | None:
         return None
 
 
+def _git_dirty() -> bool | None:
+    try:
+        out = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return bool(out.stdout.strip())
+
+
+def _unused_setting_warnings(rc: ResolvedConfig) -> list[str]:
+    """Settings recorded but not yet consumed by the runner (until Phase 3 PR 2)."""
+    out = []
+    for name in ("ngspice", "ngspice_timeout_s"):
+        if getattr(rc, name).source != "default":
+            out.append(
+                f"{name} is recorded but not yet used by the runner (Phase 3 PR 2); "
+                "it has no effect on this run"
+            )
+    return out
+
+
 def _resolve(args: argparse.Namespace) -> ResolvedConfig:
     return resolve_config({name: getattr(args, name, None) for name in ENV_VARS})
 
@@ -51,7 +77,7 @@ def _reference_ngspice(path: Path = SNAPSHOT_MANIFEST) -> str | None:
         v = doc["environment"]["ngspice"]
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    return v if isinstance(v, str) else None
+    return v if isinstance(v, str) and v != "unknown" else None
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
@@ -109,7 +135,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
 def _label(cfg: ResolvedConfig) -> str | None:
     v = cfg.machine_label.value
-    return v if isinstance(v, str) else None
+    return v if isinstance(v, str) and v != "unknown" else None
 
 
 def cmd_list(_: argparse.Namespace) -> int:
@@ -139,10 +165,14 @@ def cmd_run(args: argparse.Namespace) -> int:
         run_id=run_id,
         status=RunStatus.UNAVAILABLE,
         git_commit=_git_commit(),
+        git_dirty=_git_dirty(),
         config_sha256=config_sha256(cfg) if cfg.exists() else None,
         seed=args.seed,
         sample_count_requested=args.samples,
-        warnings=[f"{exp.experiment_id} pipeline not implemented yet; no results produced"],
+        warnings=[
+            f"{exp.experiment_id} pipeline not implemented yet; no results produced",
+            *_unused_setting_warnings(rc),
+        ],
         environment=capture_environment(rc.ngspice_path, _label(rc)),
         config=rc.as_settings(),
     )

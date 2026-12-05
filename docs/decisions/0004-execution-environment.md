@@ -113,7 +113,7 @@ Alongside it, the manifest records:
 `vtrim doctor` reports the same environment plus compatibility checks:
 - the Python version;
 - the required packages;
-- the ngspice minimum version;
+- the ngspice version versus the reference (a warning on mismatch, §6; no minimum is defined);
 - whether `schemas/` and `netlists/` are present.
 
 ### 6. Reference platform and comparison policy

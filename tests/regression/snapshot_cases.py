@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 import platform
-import re
 import shutil
 import subprocess
 import sys
@@ -47,6 +46,7 @@ from vtrim.electrostatics.poisson import (
     region_polarization,
     solve_parallel_plates,
 )
+from vtrim.execution.environment import parse_ngspice_version
 from vtrim.experiments.fe_state_io import save_fe_state
 from vtrim.ferroelectric.base import NLSKinetics
 from vtrim.ferroelectric.preisach import PreisachRelayBackend, RelayMode
@@ -402,8 +402,7 @@ def ngspice_version() -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     text = _lf((out.stdout + out.stderr).decode("utf-8", "replace"))
-    found = re.search(r"ngspice-(\S+)", text)
-    return found.group(1) if found else "unknown"
+    return parse_ngspice_version(text) or "unknown"
 
 
 def ngspice_cases(

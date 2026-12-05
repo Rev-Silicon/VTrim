@@ -191,3 +191,45 @@ def test_reference_ngspice_read_from_snapshot_manifest() -> None:
 
     assert _reference_ngspice() == "45.2"
     assert _reference_ngspice(Path("nonexistent.json")) is None
+
+
+def test_run_records_git_dirty_and_unused_setting_warnings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("vtrim.cli._git_dirty", lambda: True)
+    exe = tmp_path / "ngspice"
+    exe.write_text("", encoding="utf-8")
+    monkeypatch.setattr("vtrim.cli.capture_environment", _fake_env_factory(None))
+    rc = main(
+        ["--results-dir", str(tmp_path / "out"), "--ngspice", str(exe),
+         "--ngspice-timeout-s", "5", "run", "E08"]
+    )  # fmt: skip
+    assert rc == 3
+    (path,) = (tmp_path / "out").glob("*/manifest.json")
+    m = read_manifest(path)
+    assert m.git_dirty is True and m.schema_version == "0.2.0"
+    assert any("ngspice is recorded but not yet used" in w for w in m.warnings)
+    assert any("ngspice_timeout_s is recorded but not yet used" in w for w in m.warnings)
+    validate(json.loads(path.read_text(encoding="utf-8")), "run_manifest")
+    assert main(["--results-dir", str(tmp_path / "out2"), "run", "E08"]) == 3
+    (p2,) = (tmp_path / "out2").glob("*/manifest.json")
+    assert not any("not yet used" in w for w in read_manifest(p2).warnings)
+
+
+def test_doctor_unknown_reference_gives_no_warning(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    from vtrim.cli import _reference_ngspice
+
+    f = tmp_path / "m.json"
+    f.write_text('{"environment": {"ngspice": "unknown"}}', encoding="utf-8")
+    assert _reference_ngspice(f) is None
+    f.write_text('{"environment": {"ngspice": null}}', encoding="utf-8")
+    assert _reference_ngspice(f) is None
+
+
+def test_schema_rejects_unknown_config_key() -> None:
+    m = json.loads(RunManifest(experiment_id="E", run_id="r").model_dump_json())
+    m["config"] = {"hostname": {"value": "h", "source": "cli"}}
+    with pytest.raises(Exception, match="hostname"):
+        validate(m, "run_manifest")

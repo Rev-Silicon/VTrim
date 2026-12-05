@@ -8,6 +8,7 @@ with the PR that removes it; a stale entry (no longer violated) also fails.
 from __future__ import annotations
 
 import ast
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -18,18 +19,31 @@ L1_PKGS = ("device", "electrostatics", "ferroelectric", "compact", "calibration"
            "analysis", "core")  # fmt: skip
 L1_RULES = {
     "open", "path_io", "np.save/load", "os.environ", "os.getenv", "subprocess", "shutil.which",
-    "time.time", "datetime.now", "os.urandom",
+    "time.time", "datetime.now", "os.urandom", "host",
 }  # fmt: skip
-L2_RULES = {"os.environ", "os.getenv", "shutil.which"}
+L2_RULES = {"os.environ", "os.getenv", "shutil.which", "host"}
 
-# (path relative to src/vtrim, rule) -> fixing PR. Remaining known violations only.
-ALLOWLIST: dict[tuple[str, str], str] = {
-    ("circuit/ngspice.py", "shutil.which"): "Phase 3 PR 2 (SimulatorRuntime injection)",
-    ("core/config.py", "path_io"): "Phase 3 PR 2 (schema/YAML/hash loading moves to L3)",
-    ("core/results.py", "datetime.now"): "Phase 3 PR 2 (created_utc injected by the runner)",
+# (path relative to src/vtrim, rule) -> (max allowed occurrences, fixing PR).
+# Remaining known violations only; a new occurrence in a listed file fails too.
+ALLOWLIST: dict[tuple[str, str], tuple[int, str]] = {
+    ("circuit/ngspice.py", "shutil.which"): (1, "Phase 3 PR 2 (SimulatorRuntime injection)"),
+    ("core/config.py", "path_io"): (4, "Phase 3 PR 2 (schema/YAML/hash loading moves to L3)"),
+    ("core/results.py", "datetime.now"): (1, "Phase 3 PR 2 (created_utc injected by the runner)"),
 }
 
 _PATH_IO = {"read_text", "write_text", "read_bytes", "write_bytes", "open"}
+_DEFAULT_ALIASES = {"np": "numpy"}
+_EXACT = {
+    "os.environ": "os.environ", "os.environb": "os.environ", "os.putenv": "os.environ",
+    "os.getenv": "os.getenv", "os.urandom": "os.urandom", "shutil.which": "shutil.which",
+    "time.time": "time.time", "time.time_ns": "time.time",
+    "datetime.datetime.now": "datetime.now", "datetime.datetime.utcnow": "datetime.now",
+    "datetime.datetime.today": "datetime.now", "datetime.date.today": "datetime.now",
+    "socket.gethostname": "host", "socket.getfqdn": "host", "platform.node": "host",
+    "os.uname": "host", "numpy.load": "np.save/load", "numpy.loadtxt": "np.save/load",
+    "numpy.genfromtxt": "np.save/load", "numpy.fromfile": "np.save/load",
+    "numpy.memmap": "np.save/load",
+}  # fmt: skip
 
 
 def _layer_files() -> dict[str, list[Path]]:
@@ -45,74 +59,86 @@ def _layer_files() -> dict[str, list[Path]]:
     return {"L1": l1, "L2": l2}
 
 
-def violations(tree: ast.AST) -> set[str]:
-    """Names of forbidden rules directly used in ``tree``."""
-    found: set[str] = set()
+def _rule(canonical: str | None) -> str | None:
+    if canonical is None:
+        return None
+    if canonical == "subprocess" or canonical.startswith("subprocess."):
+        return "subprocess"
+    if canonical.startswith("numpy.save"):
+        return "np.save/load"
+    return _EXACT.get(canonical)
+
+
+def _aliases(tree: ast.AST) -> dict[str, str]:
+    """Local name -> canonical dotted name, from every import in the module."""
+    out = dict(_DEFAULT_ALIASES)
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            if any(a.name.split(".")[0] == "subprocess" for a in node.names):
-                found.add("subprocess")
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            mod = node.module.split(".")[0]
-            names = {a.name for a in node.names}
-            if mod == "subprocess":
-                found.add("subprocess")
-            if mod == "os":
-                found |= {"os.environ" for n in names if n in {"environ", "environb"}}
-                found |= {"os.getenv" for n in names if n == "getenv"}
-                found |= {"os.urandom" for n in names if n == "urandom"}
-            if mod == "shutil" and "which" in names:
-                found.add("shutil.which")
-            if mod == "time" and names & {"time", "time_ns"}:
-                found.add("time.time")
+            for a in node.names:
+                out[a.asname or a.name.split(".")[0]] = a.name if a.asname else a.name.split(".")[0]
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            for a in node.names:
+                out[a.asname or a.name] = f"{node.module}.{a.name}"
+    return out
+
+
+def _dotted(node: ast.AST, aliases: dict[str, str]) -> str | None:
+    if isinstance(node, ast.Name):
+        return aliases.get(node.id, node.id)
+    if isinstance(node, ast.Attribute):
+        base = _dotted(node.value, aliases)
+        return f"{base}.{node.attr}" if base else None
+    return None
+
+
+def violations(tree: ast.AST) -> Counter[str]:
+    """Occurrences of each forbidden rule used directly in ``tree`` (aliases resolved)."""
+    aliases = _aliases(tree)
+    found: Counter[str] = Counter()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.update("subprocess" for a in node.names if a.name.split(".")[0] == "subprocess")
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            for a in node.names:  # `from x import forbidden` counts at the import
+                r = _rule(f"{node.module}.{a.name}") or _rule(node.module)
+                if r:
+                    found[r] += 1
         elif isinstance(node, ast.Name) and node.id == "open" and isinstance(node.ctx, ast.Load):
-            found.add("open")
+            if "open" not in aliases:
+                found["open"] += 1
         elif isinstance(node, ast.Attribute):
-            base = node.value.id if isinstance(node.value, ast.Name) else None
-            tail = node.value.attr if isinstance(node.value, ast.Attribute) else None
             if node.attr in _PATH_IO:
-                found.add("path_io")
-            if base in {"np", "numpy"} and (node.attr.startswith("save") or node.attr in {
-                "load", "loadtxt", "genfromtxt", "fromfile", "memmap"}):  # fmt: skip
-                found.add("np.save/load")
-            if base == "os" and node.attr in {"environ", "environb", "putenv"}:
-                found.add("os.environ")
-            if base == "os" and node.attr == "getenv":
-                found.add("os.getenv")
-            if base == "os" and node.attr == "urandom":
-                found.add("os.urandom")
-            if base == "subprocess":
-                found.add("subprocess")
-            if base == "shutil" and node.attr == "which":
-                found.add("shutil.which")
-            if base == "time" and node.attr in {"time", "time_ns"}:
-                found.add("time.time")
-            if node.attr in {"now", "utcnow"} and (base == "datetime" or tail == "datetime"):
-                found.add("datetime.now")
+                found["path_io"] += 1
+            r = _rule(_dotted(node, aliases))
+            if r:
+                found[r] += 1
     return found
 
 
-def _check(layer: str, rules: set[str]) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
-    hits: set[tuple[str, str]] = set()
+def _check(layer: str, rules: set[str]) -> dict[tuple[str, str], int]:
+    hits: dict[tuple[str, str], int] = {}
     for f in _layer_files()[layer]:
         rel = f.relative_to(SRC).as_posix()
-        for rule in violations(ast.parse(f.read_text(encoding="utf-8"))) & rules:
-            hits.add((rel, rule))
-    return hits, set()
+        for rule, n in violations(ast.parse(f.read_text(encoding="utf-8"))).items():
+            if rule in rules:
+                hits[(rel, rule)] = n
+    return hits
 
 
 @pytest.mark.parametrize(("layer", "rules"), [("L1", L1_RULES), ("L2", L2_RULES)])
 def test_no_unlisted_forbidden_calls(layer: str, rules: set[str]) -> None:
-    hits, _ = _check(layer, rules)
-    unlisted = sorted(h for h in hits if h not in ALLOWLIST)
-    assert not unlisted, f"{layer} forbidden calls (fix or tag in ALLOWLIST with a PR): {unlisted}"
+    hits = _check(layer, rules)
+    over = sorted((k, n) for k, n in hits.items() if n > ALLOWLIST.get(k, (0, ""))[0])
+    assert not over, f"{layer} forbidden calls (fix or tag in ALLOWLIST with a PR): {over}"
 
 
 def test_allowlist_has_no_stale_entries() -> None:
-    hits = _check("L1", L1_RULES)[0] | _check("L2", L2_RULES)[0]
+    hits = _check("L1", L1_RULES) | _check("L2", L2_RULES)
     stale = sorted(k for k in ALLOWLIST if k not in hits)
     assert not stale, f"allowlist entries no longer violated, remove them: {stale}"
-    assert all(v.startswith("Phase 3 PR") for v in ALLOWLIST.values())
+    loose = sorted(k for k, (n, _) in ALLOWLIST.items() if n > hits.get(k, 0))
+    assert not loose, f"allowlist counts above actual occurrences, tighten them: {loose}"
+    assert all(pr.startswith("Phase 3 PR") for _, pr in ALLOWLIST.values())
 
 
 def test_core_clean_except_tagged_entries() -> None:
@@ -129,21 +155,44 @@ def test_core_clean_except_tagged_entries() -> None:
         ("p.write_bytes(b'')", "path_io"),
         ("np.save('a', x)", "np.save/load"),
         ("numpy.load('a')", "np.save/load"),
+        ("import numpy as xp\nxp.save('a', 1)", "np.save/load"),
+        ("import numpy as xp\nxp.savez_compressed('a')", "np.save/load"),
+        ("from numpy import save", "np.save/load"),
+        ("from numpy import load as ld", "np.save/load"),
         ("import os\nos.environ['A']", "os.environ"),
+        ("import os as _os\n_os.environ['A']", "os.environ"),
         ("import os\nos.getenv('A')", "os.getenv"),
+        ("import os as o\no.getenv('A')", "os.getenv"),
         ("from os import environ", "os.environ"),
+        ("from os import getenv as g", "os.getenv"),
         ("import subprocess", "subprocess"),
+        ("import subprocess as sp", "subprocess"),
+        ("from subprocess import run", "subprocess"),
         ("import shutil\nshutil.which('x')", "shutil.which"),
+        ("import shutil as sh\nsh.which('x')", "shutil.which"),
         ("from shutil import which", "shutil.which"),
         ("import time\ntime.time()", "time.time"),
+        ("import time as t\nt.time()", "time.time"),
+        ("from time import time as now", "time.time"),
         ("import datetime\ndatetime.datetime.now()", "datetime.now"),
+        ("import datetime as d\nd.datetime.now()", "datetime.now"),
         ("from datetime import datetime\ndatetime.now()", "datetime.now"),
+        ("from datetime import datetime as dt\ndt.now()", "datetime.now"),
+        ("from datetime import date\ndate.today()", "datetime.now"),
         ("import os\nos.urandom(3)", "os.urandom"),
+        ("import os as o\no.urandom(3)", "os.urandom"),
+        ("import socket\nsocket.gethostname()", "host"),
+        ("import socket as s\ns.gethostname()", "host"),
+        ("import platform\nplatform.node()", "host"),
+        ("import platform as pf\npf.node()", "host"),
+        ("import os\nos.uname()", "host"),
+        ("from os import uname", "host"),
     ],
 )
 def test_detector_catches_each_forbidden_call(src: str, rule: str) -> None:
-    assert rule in violations(ast.parse(src))
+    assert violations(ast.parse(src))[rule] >= 1
 
 
 def test_detector_ignores_clean_code() -> None:
-    assert not violations(ast.parse("import numpy as np\nx = np.exp(1.0)\n"))
+    clean = "import numpy as np\nimport os\nx = np.exp(1.0)\ny = os.path.join('a', 'b')\n"
+    assert not violations(ast.parse(clean))

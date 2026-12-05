@@ -129,8 +129,15 @@ def test_ngspice_resolved_to_absolute_path(tmp_path: Path, monkeypatch: pytest.M
     assert d.ngspice.value == exe.resolve() and d.ngspice.source == "default"
     c2 = resolve_config({"ngspice": str(exe)}, {}, home=tmp_path)
     assert c2.ngspice.source == "cli"
-    missing = resolve_config({"ngspice": str(tmp_path / "gone")}, {}, home=tmp_path)
-    assert missing.ngspice.value is None and missing.ngspice.source == "cli"
+    for cli, env in (
+        ({"ngspice": str(tmp_path / "gone")}, {}),
+        ({}, {"VTRIM_NGSPICE": str(tmp_path / "gone")}),
+    ):
+        with pytest.raises(ExecutionConfigError, match="ngspice .* not found"):
+            resolve_config(cli, env, home=tmp_path)
+    f = _toml(tmp_path, 'ngspice = "' + (tmp_path / "gone").as_posix() + '"\n')
+    with pytest.raises(ExecutionConfigError, match=r"ngspice \(file\)"):
+        resolve_config({}, {"VTRIM_CONFIG": str(f)}, home=tmp_path)
 
 
 def test_path_redaction(tmp_path: Path) -> None:
@@ -153,3 +160,27 @@ def test_no_hostname_setting() -> None:
     from vtrim.execution.config import ENV_VARS
 
     assert not any("HOST" in v for v in ENV_VARS.values())
+
+
+def test_machine_file_unreadable_or_not_utf8(tmp_path: Path) -> None:
+    f = tmp_path / "bad.toml"
+    f.write_bytes(bytes([0xFF, 0xFE, 0x00]) + b"bad")
+    with pytest.raises(ExecutionConfigError, match="bad.toml"):
+        resolve_config({}, {"VTRIM_CONFIG": str(f)}, home=tmp_path)
+    from vtrim.execution.config import load_machine_file
+
+    with pytest.raises(ExecutionConfigError, match="unreadable"):
+        load_machine_file(tmp_path)  # a directory: OSError
+
+
+def test_redaction_case_insensitive_and_unc(tmp_path: Path) -> None:
+    repo, home = Path("C:/Work/Repo"), Path("C:/Users/Alice")
+    assert redact_path(Path("c:/work/repo/results"), repo, home, case_insensitive=True) == (
+        "results"
+    )
+    assert redact_path(Path("c:/users/ALICE/x"), repo, home, case_insensitive=True) == "~/x"
+    assert redact_path(Path("D:/data/alice/x"), repo, home, case_insensitive=True) == (
+        "D:/data/<user>/x"
+    )
+    out = redact_path(Path("//labhost/share/alice/x"), repo, home, case_insensitive=True)
+    assert out == "//<host>/share/alice/x" and "labhost" not in out
