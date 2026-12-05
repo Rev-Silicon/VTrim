@@ -218,8 +218,6 @@ def test_solver_float_artifact(fresh: Path, name: str) -> None:
     )
 
 
-# Remove after the snapshots are recaptured on the reference platform (FE migration PR).
-@pytest.mark.xfail(strict=True, reason="intentional layout change, recapture on reference platform")
 @pytest.mark.parametrize("name", _names(sc.FE_STATE))
 def test_fe_state_artifact(fresh: Path, name: str) -> None:
     """Ints, keys, strings and structure exact; floats solver tier; hashes reference-env only."""

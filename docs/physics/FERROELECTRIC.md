@@ -189,6 +189,8 @@ The spec requires the trim-terminal read boundary to be defined (grounded, float
 
 ## 9. Serialization format
 
+> **Authoritative layout:** [`schemas/fe_state.schema.json`](../../schemas/fe_state.schema.json), `schema_version` 1.0.0 (ADR 0003 A15, FE migration PR). It adds top-level `population_sha256` and `model_state`, and `model_id` no longer carries a hash. The block below is the original illustrative draft.
+
 One JSON document per electrode segment (arrays as JSON lists: Python's `repr`-based float output round-trips float64 exactly; switch to a sidecar `.npz` only if N > 10⁴):
 
 ```json
