@@ -17,6 +17,7 @@ from vtrim.core.interfaces import (
     Bias,
     ElectrostaticsBackend,
     FieldResult,
+    Geometry,
     ModelLevel,
     PolarizationState,
     SimStatus,
@@ -24,11 +25,12 @@ from vtrim.core.interfaces import (
 from vtrim.device.geometry import CrossSectionDimensions, TrimWall
 from vtrim.device.mesh import RectilinearMesh, build_cfet_mesh
 from vtrim.electrostatics.backends import f1_fv
-from vtrim.electrostatics.backends.f1_fv import F1FiniteVolumeBackend
+from vtrim.electrostatics.backends.f1_fv import F1FiniteVolumeBackend, _film_to_channel_normal
 from vtrim.electrostatics.coupling import (
     SHARED_CONTROL,
     CouplingResult,
     extract_coupling,
+    trim_to_channel_normal,
 )
 from vtrim.electrostatics.coupling_study import K_METRIC, assemble_validated_coupling
 from vtrim.electrostatics.poisson import factor_dirichlet_grid, region_polarization
@@ -127,7 +129,7 @@ def test_solver_failure_gives_status_not_zeros(monkeypatch: pytest.MonkeyPatch) 
     mesh = _mesh(1)
     res = F1FiniteVolumeBackend(EPS).solve(mesh.geometry, Bias(ZERO_V, 300.0), ())
     assert res.status is SimStatus.FAILED and res.coupling_status is None
-    assert np.all(np.isnan(res.phi_V)) and np.all(np.isnan(res.E_V_per_m))
+    assert res.phi_V is None and res.E_V_per_m is None
     assert not res.terminal_charge_C_per_m and res.K_V_m2_per_C is None
 
 
@@ -136,7 +138,7 @@ def test_assemble_v1_levels_4_8_16_passes_test_limit() -> None:
     out = assemble_validated_coupling(_fine_field(16), levels, 2.0, TEST_LIMIT)
     conv = out.K_convergence
     print(f"[fixture] V1 K GCI (4,8,16): {conv}")
-    assert conv is not None and conv.levels == 3 and conv.quantity == "K_psi_V_m2_per_C"
+    assert conv is not None and conv.levels == 3 and conv.quantity == "K_psi_V_m2_per_C+alpha_g"
     assert conv.monotone and conv.asymptotic and conv.passed
     assert conv.gci_fine_max is not None and conv.gci_fine_max < TEST_LIMIT
     assert out.coupling_status is SimStatus.OK and out.status is SimStatus.OK
@@ -173,7 +175,9 @@ def test_assemble_non_monotone_is_nonconverged() -> None:
 
 def test_assemble_exactly_converged_synthetic_passes() -> None:
     f = _level(4)
-    out = assemble_validated_coupling(_fine_field(4), [f, f, f], 2.0, 1e-6)
+    out = assemble_validated_coupling(
+        _fine_field(4), [replace(f, subdivisions=s) for s in (1, 2, 4)], 2.0, 1e-6
+    )
     assert out.coupling_status is SimStatus.OK
     assert out.K_convergence is not None and out.K_convergence.gci_fine_max == 0.0
 
@@ -198,6 +202,68 @@ def test_assemble_needs_three_levels_and_failed_field() -> None:
     f = _level(2)
     with pytest.raises(ValueError, match="three"):
         assemble_validated_coupling(_fine_field(2), [f, f], 2.0, 0.1)
-    bad = replace(_fine_field(4), status=SimStatus.FAILED)
+    bad = replace(
+        _fine_field(4),
+        status=SimStatus.FAILED,
+        phi_V=None,
+        E_V_per_m=None,
+        terminal_charge_C_per_m={},
+    )
     out = assemble_validated_coupling(bad, [_level(1), _level(2), _level(4)], 2.0, 1.0)
     assert out.coupling_status is SimStatus.FAILED and out.K_V_m2_per_C is None
+
+
+def test_assemble_rejects_bad_subdivision_sequences() -> None:
+    f1, f2, f4 = _level(1), _level(2), _level(4)
+    with pytest.raises(ValueError, match="strictly increase"):
+        assemble_validated_coupling(_fine_field(4), [f2, f1, f4], 2.0, 0.1)
+    with pytest.raises(ValueError, match="strictly increase"):
+        assemble_validated_coupling(_fine_field(4), [f2, f2, f4], 2.0, 0.1)
+    with pytest.raises(ValueError, match="ratios"):
+        assemble_validated_coupling(_fine_field(4), [f1, f2, f4], 3.0, 0.1)
+    with pytest.raises(ValueError, match="ratios"):
+        assemble_validated_coupling(_fine_field(8), [f1, f4, _level(8)], 2.0, 0.1)
+
+
+def test_alpha_g_convergence_gates_the_decision() -> None:
+    a, b, c = (_level(s) for s in (4, 8, 16))
+    ok = assemble_validated_coupling(_fine_field(16), [a, b, c], 2.0, TEST_LIMIT)
+    assert ok.coupling_status is SimStatus.OK
+    # Non-monotone alpha_g with K untouched must block OK.
+    bad = replace(b, alpha_g=c.alpha_g + (c.alpha_g - a.alpha_g) + 1e-3)
+    out = assemble_validated_coupling(_fine_field(16), [a, bad, c], 2.0, 1e9)
+    assert out.coupling_status is SimStatus.NONCONVERGED and out.K_V_m2_per_C is None
+
+
+def test_zero_K_entry_gives_evidence_not_error() -> None:
+    a, b, c = (_level(s) for s in (4, 8, 16))
+    z = [replace(lv, K_psi_V_m2_per_C=np.zeros_like(lv.K_psi_V_m2_per_C)) for lv in (a, b, c)]
+    out = assemble_validated_coupling(_fine_field(16), z, 2.0, TEST_LIMIT)
+    assert out.K_convergence is not None and out.K_convergence.gci_fine_max is None
+    assert out.coupling_status is SimStatus.NONCONVERGED
+
+
+@pytest.mark.parametrize("sub", range(1, 9))
+def test_adapter_normal_equals_trim_to_channel_normal(sub: int) -> None:
+    mesh = _mesh(sub)
+    ids = mesh.geometry.region_ids.reshape(mesh.y_edges_m.size - 1, mesh.x_edges_m.size - 1)
+    for tier in ("n", "p"):
+        got = _film_to_channel_normal(
+            mesh.geometry, mesh.geometry.electrode_regions[f"trim_{tier}"]
+        )
+        assert np.array_equal(got, trim_to_channel_normal(mesh, ids, tier))
+
+
+def test_multi_segment_electrode_raises() -> None:
+    g = _mesh(1).geometry
+    with pytest.raises(ValueError, match="per-segment"):
+        _film_to_channel_normal(g, (1, 2))
+
+
+def test_layout_mismatch_returns_failed_none() -> None:
+    g = _mesh(1).geometry
+    flipped = Geometry(
+        g.device_id, g.coords_m[::-1].copy(), g.cells, g.region_ids, g.materials, g.terminals
+    )
+    res = F1FiniteVolumeBackend(EPS).solve(flipped, Bias(ZERO_V, 300.0), ())
+    assert res.status is SimStatus.FAILED and res.phi_V is None

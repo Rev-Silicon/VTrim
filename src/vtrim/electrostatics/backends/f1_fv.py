@@ -43,6 +43,13 @@ def _cell_boxes(geometry: Geometry) -> tuple[FloatArray, FloatArray, FloatArray,
 
 
 def _film_to_channel_normal(geometry: Geometry, regions: tuple[int, ...]) -> FloatArray:
+    """n_tc for one film segment, from geometry alone.
+
+    TODO: unify with ``coupling.trim_to_channel_normal`` (name-based, needs the mesh); the two
+    are pinned equal on V1 by tests/physics/test_es_adapter.py. One segment per electrode only.
+    """
+    if len(regions) != 1:
+        raise ValueError(f"per-segment normals are not supported: electrode has {len(regions)}")
     x0, x1, y0, y1 = _cell_boxes(geometry)
     area = (x1 - x0) * (y1 - y0)
     film = np.isin(geometry.region_ids, regions)
@@ -72,10 +79,10 @@ def _film_to_channel_normal(geometry: Geometry, regions: tuple[int, ...]) -> Flo
 
 
 def _failed(geometry: Geometry, status: SimStatus) -> FieldResult:
-    """Missing result: NaN-filled arrays of the contract shape, no charges, never zeros."""
+    """Missing result (v0.1.1): None fields and no charges, never zeros."""
     return FieldResult(
-        phi_V=np.full(geometry.coords_m.shape[0], np.nan),
-        E_V_per_m=np.full((geometry.cells.shape[0], 2), np.nan),
+        phi_V=None,
+        E_V_per_m=None,
         terminal_charge_C_per_m={},
         K_V_m2_per_C=None,
         residuals={},
@@ -100,8 +107,13 @@ class F1FiniteVolumeBackend:
         x_edges = np.unique(geometry.coords_m[:, 0])
         y_edges = np.unique(geometry.coords_m[:, 1])
         ny, nx = y_edges.size - 1, x_edges.size - 1
-        if geometry.coords_m.shape[0] != (ny + 1) * (nx + 1) or geometry.cells.shape[0] != ny * nx:
-            raise ValueError("geometry is not a structured grid in row-major (y, x) order")
+        xx, yy = np.meshgrid(x_edges, y_edges)
+        if (
+            geometry.coords_m.shape[0] != (ny + 1) * (nx + 1)
+            or geometry.cells.shape[0] != ny * nx
+            or not np.array_equal(geometry.coords_m, np.column_stack((xx.ravel(), yy.ravel())))
+        ):
+            return _failed(geometry, SimStatus.FAILED)  # layout mismatch: not row-major (y, x)
         missing = {m for m in geometry.materials.values() if m not in self._eps}
         if missing:
             raise ValueError(f"no permittivity for materials {sorted(missing)}")

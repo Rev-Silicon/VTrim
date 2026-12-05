@@ -1,4 +1,4 @@
-"""Typed data contracts and backend protocols (spec section 12, contract v0.1.0).
+"""Typed data contracts and backend protocols (spec section 12, contract v0.1.1).
 
 Frozen by ADR 0003 (accepted 2026-12-04). Changing a contract requires owner
 approval, a ``CONTRACT_VERSION`` bump and a migration note in docs/INTERFACES.md.
@@ -27,7 +27,7 @@ from typing import Any, Protocol, runtime_checkable
 import numpy as np
 import numpy.typing as npt
 
-CONTRACT_VERSION = "0.1.0"
+CONTRACT_VERSION = "0.1.1"
 
 FloatArray = npt.NDArray[np.float64]
 IntArray = npt.NDArray[np.int64]
@@ -293,6 +293,8 @@ class FieldResult:
     ``K_convergence`` is present and ``passed`` (ADR 0003 A18). A K that failed or never had
     its mesh convergence checked is ``coupling_status`` NONCONVERGED (or FAILED/UNAVAILABLE)
     with K None; ``K_convergence`` may then carry the failure evidence, never passing evidence.
+    ``phi_V`` and ``E_V_per_m`` are None exactly when ``status`` is not OK (v0.1.1; a failed
+    result is null with a status, never zeros), and terminal charges are then empty.
     A backend ``solve`` on one geometry never returns K. L3 runs the mesh study (at least
     three refinement levels from the device mesh builder, the finest being the production
     mesh) and assembles the validated result: the fine-level K plus ``MeshConvergence``.
@@ -307,8 +309,8 @@ class FieldResult:
     (ADR 0004 section 1), so they cannot consume it.
     """
 
-    phi_V: FloatArray  # (n_nodes,)
-    E_V_per_m: FloatArray  # (n_cells, 2)
+    phi_V: FloatArray | None  # (n_nodes,); None iff status is not OK (v0.1.1)
+    E_V_per_m: FloatArray | None  # (n_cells, 2); None iff status is not OK (v0.1.1)
     terminal_charge_C_per_m: Mapping[str, float]
     K_V_m2_per_C: FloatArray | None
     residuals: Mapping[str, float]
@@ -332,8 +334,22 @@ class FieldResult:
             _set(self, "coupling_status", SimStatus(self.coupling_status))
         if self.K_quantity is not None:
             _set(self, "K_quantity", CouplingQuantity(self.K_quantity))
-        _set(self, "phi_V", _readonly(self.phi_V, np.float64))
-        _set(self, "E_V_per_m", _readonly(self.E_V_per_m, np.float64))
+        if self.status is SimStatus.OK:
+            if self.phi_V is None or self.E_V_per_m is None:
+                raise ValueError("status OK requires phi_V and E_V_per_m")
+            phi = _readonly(self.phi_V, np.float64)
+            field_E = _readonly(self.E_V_per_m, np.float64)
+            if phi.ndim != 1 or field_E.ndim != 2 or field_E.shape[1] != 2:
+                raise ValueError("phi_V must be (n_nodes,) and E_V_per_m (n_cells, 2)")
+            if not (np.all(np.isfinite(phi)) and np.all(np.isfinite(field_E))):
+                raise ValueError("phi_V and E_V_per_m must be finite when status is OK")
+            _set(self, "phi_V", phi)
+            _set(self, "E_V_per_m", field_E)
+        else:
+            if self.phi_V is not None or self.E_V_per_m is not None:
+                raise ValueError("phi_V and E_V_per_m must be None when status is not OK")
+            if self.terminal_charge_C_per_m:
+                raise ValueError("terminal charges must be empty when status is not OK")
         _set(self, "terminal_charge_C_per_m", _proxy(self.terminal_charge_C_per_m))
         _set(self, "residuals", _proxy(self.residuals))
         _set(self, "K_rows", tuple(self.K_rows))
