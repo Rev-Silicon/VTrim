@@ -21,7 +21,7 @@
     "sample_count_requested": {"type": ["integer", "null"]},
     "sample_count_completed": {"type": "integer"},
     "parameter_sources": {"type": "array", "items": {"type": "string"}},
-    "metrics": {"type": "object", "additionalProperties": {"type": ["number", "null"]}},
+    "metrics": {"type": "object", "additionalProperties": {"anyOf": [{"type": ["number", "null"]}, {"enum": ["Infinity", "-Infinity"]}]}},
     "warnings": {"type": "array", "items": {"type": "string"}},
     "artifacts": {"type": "object", "additionalProperties": {"type": "string"}},
     "created_utc": {"type": "string"}

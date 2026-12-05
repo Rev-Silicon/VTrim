@@ -43,11 +43,12 @@ Their gaps, plus an independent review of the rev. 1 draft, are dispositioned be
 | A10 | `CircuitResult.metrics: Mapping[str, MetricValue]`, `MetricValue(value: float \| None, status: SimStatus)`. Keys carry SI unit suffixes (`vm_V`, `tp_s`, `gain_1`) | **Accept** | A per-metric status means a missing delay can never sit beside a run-level OK. |
 | A11 | `Observation.detail: str \| None` | **Accept** | Human-only diagnostic, never parsed. Controllers branch only on `Observation.status`. |
 | A12 | `StopReason {success, pulse_limit, exposure_limit, saturation, no_improvement, measurement_invalid, verify_failed, sim_failure}` | **Accept** | |
-| A13 | `CircuitResult`: replace `time_s` with `x_values: NDArray` and `x_quantity: {time_s, sweep_V}`. Exactly one analysis per result; log keys are flat names (`stdout`, `stderr`, `deck`, `log`) | **Accept** | DC sweeps don't fit a time axis. A composite such as the inverter metrics combines several `CircuitResult`s outside the contract. |
+| A13 | `CircuitResult`: replace `time_s` with `x_values: NDArray` and `x_quantity: {time_s, sweep_V}`. Exactly one analysis per result; log keys are flat names (`stdout`, `stderr`, `deck`, `log`, `command`) | **Accept** | DC sweeps don't fit a time axis. A composite such as the inverter metrics combines several `CircuitResult`s outside the contract. |
 | A14 | `FieldResult.K_metric: str` (e.g. `"M1_area_mean_phi"`) and `alpha_g: NDArray \| None` (per-row ∂ψ/∂V_g) | **Accept** | K_psi cannot be interpreted without its channel metric and gate leverage. |
 | A15 | FE state file `vtrim.fe_state` v1 (JSON): `schema_version`, `population_sha256`, `model_id`, `model_state`, plus `schemas/fe_state.schema.json` | **Accept** | PR #4 already writes this file. Freeze it now, before `model_id` changes format. |
 | A16 | Contract hygiene: `CONTRACT_VERSION = "0.1.0"`. Dataclasses that hold arrays use `eq=False`, their arrays are made read-only on construction, and mappings such as `model_state` are wrapped in `MappingProxyType` | **Accept** | Frozen dataclasses with ndarrays currently raise on `==` and stay mutable (verified in review). |
 | A17 | `model_level: ModelLevel` on `CircuitResult` and `FerroelectricResult` | **Accept** | Every result carries its fidelity, not only `FieldResult` and `CompactParams`. |
+| A18 | `MeshConvergence(quantity, levels >= 3, refinement_ratio, monotone, asymptotic, gci_fine_max, limit)` with `passed`; `FieldResult.K_convergence`. `coupling_status` OK iff K present and `K_convergence.passed`; otherwise `NONCONVERGED`/`FAILED`/`UNAVAILABLE` with K `None` | accepted by project lead 2026-12-04 | The limit comes from the experiment config. An unconverged K is never placed in a `FieldResult`; L3 may keep it as a diagnostic artifact (`validated: false`) that compact, circuit and calibration cannot read. |
 
 ## 3. Migration plan (replaces ADR 0002's "no implementation in the freeze PR")
 
@@ -71,7 +72,7 @@ The merged modules need real adapter code, not just constructor edits. The work 
    Snapshot tests mark which tier each artifact uses. **Enforcement:** the CI `ngspice` job runs the ngspice-tier comparison on every PR with `VTRIM_REQUIRE_NGSPICE=1`, so a missing simulator fails instead of skipping.
 2. **Contract PR.** Types, validation, `CONTRACT_VERSION`, schema for A15, unit tests for every row above, and `docs/INTERFACES.md`. No module changes.
 3. **FE PR.** `program` returns `FerroelectricResult`; call sites updated. The pulse-trace and domain-state goldens stay identical. The `fe_state` golden is regenerated, because item 3 and A15 change `model_id` and the file layout; a migration note records that.
-4. **Electrostatics PR.** An `ElectrostaticsBackend` adapter that wraps `poisson`/`coupling`, with the R6 reshape and K labels; goldens identical.
+4. **Electrostatics PR.** An `ElectrostaticsBackend` adapter that wraps `poisson`/`coupling`, with the R6 reshape and K labels; goldens identical. Per A18, `solve` on one geometry never returns K: the validated K (fine level plus `MeshConvergence`) is assembled in L3 from a mesh study.
 5. **Circuit PR.** A `CircuitBackend` adapter (A13), metrics with per-metric status (A10); deck and metric goldens identical.
 
 Each PR leaves existing tests unchanged, except for new files and call-site updates that its own description lists. In addition, every migration PR:

@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vtrim/fe_state.schema.json",
+  "title": "vtrim.fe_state v0.1.0 document (as written by ferroelectric.preisach.save_fe_state)",
+  "description": "Frozen by ADR 0003 A15 to the layout written today. The FE PR (ADR 0003 section 3 step 3) migrates it (model_id without hash, population_sha256, model_state) and bumps this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "model_id",
+    "model_version",
+    "mode",
+    "population",
+    "state",
+    "units"
+  ],
+  "properties": {
+    "schema": {
+      "const": "vtrim.fe_state"
+    },
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "model_id": {
+      "type": "string"
+    },
+    "model_version": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "static_relay",
+        "nls_deterministic"
+      ]
+    },
+    "population": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "electrode_id",
+        "seed",
+        "spec",
+        "weight",
+        "Ps_C_per_m2",
+        "eta",
+        "E_bias_V_per_m",
+        "Ec_V_per_m",
+        "sha256"
+      ],
+      "properties": {
+        "electrode_id": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "spec": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "n_domains",
+            "Ps_C_per_m2",
+            "Ps_sigma_C_per_m2",
+            "eta_lognormal_sigma",
+            "E_bias_V_per_m",
+            "E_bias_sigma_V_per_m",
+            "Ec_V_per_m",
+            "Ec_sigma_V_per_m",
+            "kinetics",
+            "classification",
+            "is_fixture"
+          ],
+          "properties": {
+            "n_domains": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "Ps_C_per_m2": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "Ps_sigma_C_per_m2": {
+              "type": "number"
+            },
+            "eta_lognormal_sigma": {
+              "type": "number"
+            },
+            "E_bias_V_per_m": {
+              "type": "number"
+            },
+            "E_bias_sigma_V_per_m": {
+              "type": "number"
+            },
+            "Ec_V_per_m": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "Ec_sigma_V_per_m": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "kinetics": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "required": [
+                "tau_inf_s",
+                "Ea_V_per_m",
+                "m",
+                "n",
+                "T_ref_K"
+              ],
+              "properties": {
+                "tau_inf_s": {
+                  "type": "number"
+                },
+                "Ea_V_per_m": {
+                  "type": "number"
+                },
+                "m": {
+                  "type": "number"
+                },
+                "n": {
+                  "type": "number"
+                },
+                "T_ref_K": {
+                  "type": "number"
+                }
+              }
+            },
+            "classification": {
+              "enum": [
+                "literature",
+                "measured",
+                "derived",
+                "fitted",
+                "assumed",
+                "design_target",
+                "unresolved"
+              ]
+            },
+            "is_fixture": {
+              "type": "boolean"
+            }
+          }
+        },
+        "weight": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "Ps_C_per_m2": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "eta": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "E_bias_V_per_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "Ec_V_per_m": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "electrode_id",
+        "model_id",
+        "domain_state",
+        "P_C_per_m2",
+        "last_update_s",
+        "pulse_count"
+      ],
+      "properties": {
+        "electrode_id": {
+          "type": "string"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "domain_state": {
+          "type": "array",
+          "items": {
+            "enum": [
+              -1,
+              1
+            ]
+          }
+        },
+        "P_C_per_m2": {
+          "type": "number"
+        },
+        "last_update_s": {
+          "type": "number"
+        },
+        "pulse_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "units": {
+      "const": "SI"
+    }
+  }
+}

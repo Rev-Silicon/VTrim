@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import tempfile
 from datetime import UTC, datetime
@@ -15,7 +16,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 SCHEMA_VERSION = "0.1.0"
 
@@ -38,7 +39,8 @@ class Fidelity(StrEnum):
 
 
 class RunManifest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # +-inf serialize as "Infinity"/"-Infinity" (never silently null); NaN is rejected.
+    model_config = ConfigDict(extra="forbid", ser_json_inf_nan="strings")
 
     schema_version: str = SCHEMA_VERSION
     experiment_id: str
@@ -57,6 +59,14 @@ class RunManifest(BaseModel):
     artifacts: dict[str, str] = Field(default_factory=dict)  # relative path -> sha256
     created_utc: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
+    @field_validator("metrics")
+    @classmethod
+    def _no_nan_metrics(cls, v: dict[str, float | None]) -> dict[str, float | None]:
+        bad = [k for k, x in v.items() if x is not None and math.isnan(x)]
+        if bad:
+            raise ValueError(f"NaN metrics {bad}: a missing value is None with a status")
+        return v
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -66,23 +76,28 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def write_json_atomic(path: Path, data: Any) -> None:
-    """Write JSON so readers never observe a partial file."""
+def _write_text_atomic(path: Path, text: str) -> None:
+    """Write text so readers never observe a partial file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, sort_keys=False)
-            f.write("\n")
+            f.write(text)
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
 
 
+def write_json_atomic(path: Path, data: Any) -> None:
+    """Write strict JSON atomically; NaN/Infinity tokens are refused (allow_nan=False)."""
+    _write_text_atomic(path, json.dumps(data, indent=2, allow_nan=False) + "\n")
+
+
 def write_manifest(run_dir: Path, manifest: RunManifest) -> Path:
+    """Strict JSON on disk: +-inf metrics become the strings "Infinity" and "-Infinity"."""
     path = run_dir / "manifest.json"
-    write_json_atomic(path, manifest.model_dump(mode="json"))
+    _write_text_atomic(path, manifest.model_dump_json(indent=2) + "\n")
     return path
 
 

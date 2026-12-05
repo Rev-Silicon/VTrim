@@ -8,6 +8,7 @@ from vtrim.core.interfaces import (
     MeasurementHistory,
     ProgrammingAction,
     PulseBudget,
+    StopReason,
 )
 from vtrim.experiments.registry import EXPERIMENTS
 
@@ -16,7 +17,7 @@ class _StopController:
     """FIXTURE: trivial controller used only to exercise the Protocol."""
 
     def choose(self, history: MeasurementHistory, budget: PulseBudget) -> ProgrammingAction:
-        return ProgrammingAction(pulse=None, stop_reason="pulse_limit")
+        return ProgrammingAction(pulse=None, stop_reason=StopReason.PULSE_LIMIT)
 
 
 def test_controller_protocol_conformance() -> None:

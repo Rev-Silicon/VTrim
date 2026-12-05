@@ -64,6 +64,7 @@ All statements are conditional on the fidelity level, the assumptions and the sw
 | Retention lifetime, endurance limit, reliability qualification | Retention and imprint are scenarios, not fitted models (A-018); no lifetime claim | spec §05, §17 |
 | Real CFET mismatch magnitudes or distributions | Variation inputs are unresolved, assumed or swept (A-035, A-036) | spec §09, §13 |
 | Transistor I–V, subthreshold swing, DIBL, drain current from F1 | A fixed-charge 2D model cannot establish them | spec §04 |
+| That trim acts only as a threshold-voltage shift, or any trim effect on mobility, subthreshold slope or DIBL | **Modeling limitation (F0/F1 simplification), not an established physical property:** `CompactParams.dVth_trim_V` treats trim as a pure Vth shift, and the other effects are not modelled ([A-058](ASSUMPTIONS.md)) | ADR 0003 A7 |
 | Silicon area or routing cost | Geometry/routing proxy only (A-029) | spec §07 |
 | Foundry calibration of compact models | Public model cards do not imply foundry calibration | spec §06 |
 | Novelty, priority ("first") or patentability | Prior-art comparison only; IP review is separate | spec §01, §17 |

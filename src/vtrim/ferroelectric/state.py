@@ -21,6 +21,7 @@ import hashlib
 import json
 import math
 from dataclasses import asdict, dataclass, field
+from types import MappingProxyType
 from typing import Any
 
 import numpy as np
@@ -161,11 +162,13 @@ def make_state(
     return PolarizationState(
         electrode_id=population.electrode_id,
         model_id=model_id,
+        population_sha256=population.sha256,
         domain_state=s,
         domain_weight=population.weight,
         P_C_per_m2=polarization(population, s),
         last_update_s=last_update_s,
         pulse_count=pulse_count,
+        model_state=MappingProxyType({}),
     )
 
 
