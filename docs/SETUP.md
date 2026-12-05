@@ -178,13 +178,19 @@ default** (ADR 0004 section 2). No hostnames are used anywhere.
 | Machine config file | `VTRIM_CONFIG` | `~/.config/vtrim/machine.toml` (POSIX), `%APPDATA%\vtrim\machine.toml` (Windows) |
 | Optional machine label | `VTRIM_MACHINE_LABEL` | unset |
 
-> **Status.** ADR 0004 is the specification. Config resolution lands in Phase 3 PR 1/2; until it
-> does, the code ignores these variables and the results directory, the `ngspice` lookup on
-> `PATH` and the 60 s timeout are fixed. The Dockerfile and devcontainer already set them so
-> they take effect once resolution lands.
+Precedence: **command-line flag › environment variable › machine file › default**. The flags
+are global and go before the subcommand: `vtrim --results-dir ~/vtrim-results doctor`
+(flags: `--results-dir`, `--ngspice`, `--ngspice-timeout-s`, `--executor`, `--max-workers`,
+`--machine-config`, `--machine-label`). Every run manifest and `vtrim doctor` record each
+resolved value with its source. Paths are recorded relative to the repository or with `~`, so
+usernames do not appear.
 
-The machine file is TOML. The keys below are the setting names without the `VTRIM_` prefix, in
-lower case; check ADR 0004 section 2 if the final key names differ:
+> **Status.** `vtrim run` writes to the resolved results directory. The ngspice runner itself
+> switches to the resolved executable and timeout in Phase 3 PR 2; until then it finds `ngspice`
+> on `PATH` with a 60 s timeout.
+
+The machine file is TOML. Its keys are the setting names in lower case; unknown keys are an
+error:
 
 ```toml
 # ~/.config/vtrim/machine.toml (POSIX) or %APPDATA%\vtrim\machine.toml (Windows)
@@ -195,9 +201,6 @@ executor = "serial"
 max_workers = 1
 machine_label = "my-workstation"   # user-chosen; never filled in automatically
 ```
-
-ADR 0004 names the environment variables and defaults but does not spell out the file's key
-names, so the key names above are an assumption to confirm when the config PR lands.
 
 **BLAS threads.** For reproducible floats, set these before running anything that you intend to
 compare with reference results (CI, the capture workflow and the container already do):
@@ -215,13 +218,18 @@ a hash-only difference in float data is a warning, not a failure.
 
 ## `vtrim doctor`
 
-`uv run --locked vtrim doctor` prints the vtrim, Python and OS versions, whether the required
-packages (numpy, scipy, pydantic, yaml, jsonschema, matplotlib) are importable, the optional
-backends (devsim, gmsh, streamlit) and whether `ngspice` is on `PATH`. A missing optional tool
-is `unavailable`. `--require-ngspice` makes a missing ngspice an error and is what CI and the
-container job use. ADR 0004 section 5 adds environment capture, the ngspice minimum and
-reference version check, and checks that `schemas/` and `netlists/` exist; those arrive with
-Phase 3 PR 1 and are not in the current command.
+`uv run --locked vtrim doctor` prints the environment block (OS and architecture, CPU and ISA
+flags, Python, package versions, contract version, `uv.lock` hash, BLAS threads, numpy SIMD
+features, ngspice version) and the resolved configuration with sources. It then checks:
+- Python ≥ 3.12;
+- the required packages import;
+- `schemas/` and `netlists/` are present (v0.1 runs from a source checkout only);
+- ngspice is found through the resolved path.
+
+An ngspice version that differs from the reference recorded in `tests/snapshots/manifest.json`
+is a warning: ngspice results are then "not comparable" with the reference snapshots. It is not
+a failure. `--require-ngspice` turns a missing ngspice into an error; CI and the container job
+use it. Any failed check gives a non-zero exit code.
 
 ## Tool map
 
