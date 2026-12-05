@@ -20,13 +20,20 @@ Fidelity: F0 surrogate; F1 only when the local field comes from the validated so
 
 from __future__ import annotations
 
-import json
 from enum import StrEnum
-from pathlib import Path
+from typing import Any
 
 import numpy as np
 
-from vtrim.core.interfaces import FloatArray, LocalField, PolarizationState, Pulse
+from vtrim.core.interfaces import (
+    FerroelectricResult,
+    FloatArray,
+    LocalField,
+    ModelLevel,
+    PolarizationState,
+    Pulse,
+    SimStatus,
+)
 from vtrim.ferroelectric.base import median_switching_field
 from vtrim.ferroelectric.state import (
     SCHEMA,
@@ -60,8 +67,9 @@ class PreisachRelayBackend:
             raise ValueError("static_relay needs a population sampled with Ec_V_per_m")
         if self.mode is RelayMode.NLS_DETERMINISTIC and population.spec.kinetics is None:
             raise ValueError("nls_deterministic needs a population sampled with kinetics")
-        # v0.1 PolarizationState carries no population hash, so model_id carries it (§13.3 #1).
-        self.model_id = f"{MODEL_NAME}/{self.mode}/{population.sha256}"
+        # model_id names the model and mode only; the population identity is
+        # PolarizationState.population_sha256 (ADR 0003 item 3, A15).
+        self.model_id = f"{MODEL_NAME}/{self.mode}"
 
     def initial_state(self, s0: int) -> PolarizationState:
         return initial_state(self.population, self.model_id, s0)
@@ -82,7 +90,8 @@ class PreisachRelayBackend:
         pulse: Pulse,
         field: LocalField,
         temperature_K: float,
-    ) -> PolarizationState:
+    ) -> FerroelectricResult:
+        """Apply one pulse. Invalid inputs raise ``ValueError``; they are never statuses."""
         self._check(state, pulse, field, temperature_K)
         pop = self.population
         e_eff = pop.eta * field.E_V_per_m + pop.E_bias_V_per_m
@@ -99,12 +108,18 @@ class PreisachRelayBackend:
         up, down = (e_eff >= h), (e_eff <= -h)
         s[(s < 0) & up] = 1
         s[(s > 0) & down] = -1
-        return make_state(
+        new_state = make_state(
             pop,
             self.model_id,
             s,
             last_update_s=state.last_update_s + pulse.duration_s,
             pulse_count=state.pulse_count + 1,
+        )
+        return FerroelectricResult(
+            state=new_state,
+            status=SimStatus.OK,
+            model_level=ModelLevel.F0,
+            diagnostics={"mode": str(self.mode)},
         )
 
     def _check(
@@ -115,7 +130,9 @@ class PreisachRelayBackend:
         if len(ids) != 1:
             raise ValueError(f"electrode_id mismatch among state/pulse/field/population: {ids}")
         if state.model_id != self.model_id:
-            raise ValueError("state was produced by a different model, mode or population")
+            raise ValueError("state was produced by a different model or mode")
+        if state.population_sha256 != pop.sha256:
+            raise ValueError("state was produced from a different population")
         s = state.domain_state
         if s.shape != (pop.n_domains,) or not np.all(np.abs(s) == 1):
             raise ValueError("domain_state must match the population size and lie in {-1, +1}")
@@ -131,36 +148,60 @@ class PreisachRelayBackend:
             raise ValueError("temperature_K must be finite and > 0")
 
 
-def save_fe_state(path: Path, backend: PreisachRelayBackend, state: PolarizationState) -> None:
-    """Write one ``vtrim.fe_state`` JSON document (§9). Floats round-trip exactly via repr."""
-    doc = {
+def fe_state_to_doc(backend: PreisachRelayBackend, state: PolarizationState) -> dict[str, Any]:
+    """Pure conversion to one ``vtrim.fe_state`` layout-v1 document (§9). No file I/O (ADR 0004).
+
+    Floats round-trip exactly (Python ``repr``). The caller writes the document as strict JSON.
+    """
+    if state.model_id != backend.model_id or state.population_sha256 != backend.population.sha256:
+        raise ValueError("state does not belong to this backend's model and population")
+    return {
         "schema": SCHEMA,
         "schema_version": SCHEMA_VERSION,
         "model_id": backend.model_id,
         "model_version": MODEL_VERSION,
         "mode": str(backend.mode),
+        "population_sha256": backend.population.sha256,
         "population": population_to_dict(backend.population),
         "state": state_to_dict(state),
+        "model_state": {k: np.asarray(v).tolist() for k, v in state.model_state.items()},
         "units": "SI",
     }
-    path.write_text(json.dumps(doc, indent=1, allow_nan=False), encoding="utf-8")
 
 
-def load_fe_state(path: Path) -> tuple[PreisachRelayBackend, PolarizationState]:
-    """Read a ``vtrim.fe_state`` document; unknown keys, units or a bad hash are errors."""
-    doc = json.loads(path.read_text(encoding="utf-8"))
+def fe_state_from_doc(doc: dict[str, Any]) -> tuple[PreisachRelayBackend, PolarizationState]:
+    """Rebuild backend and state from a layout-v1 document.
+
+    Unknown keys, units, versions, a ``model_id`` that disagrees with the mode, or a
+    ``population_sha256`` that does not match the population are errors.
+    """
     expected = {"schema", "schema_version", "model_id", "model_version", "mode"}
-    expected |= {"population", "state", "units"}
+    expected |= {"population_sha256", "population", "state", "model_state", "units"}
     if set(doc) != expected:
         raise ValueError(f"fe_state keys {sorted(doc)} != {sorted(expected)}")
     if (doc["schema"], doc["schema_version"], doc["units"]) != (SCHEMA, SCHEMA_VERSION, "SI"):
         raise ValueError("unsupported fe_state schema, version or units")
     if doc["model_version"] != MODEL_VERSION:
         raise ValueError(f"fe_state model_version {doc['model_version']} != {MODEL_VERSION}")
-    backend = PreisachRelayBackend(population_from_dict(doc["population"]), RelayMode(doc["mode"]))
+    if doc["model_state"] != {}:
+        raise ValueError("preisach_relay carries no model_state; the file has some")
+    population = population_from_dict(doc["population"])  # verifies the population sha256
+    if doc["population_sha256"] != population.sha256:
+        raise ValueError("fe_state population_sha256 does not match its population")
+    backend = PreisachRelayBackend(population, RelayMode(doc["mode"]))
     if doc["model_id"] != backend.model_id:
-        raise ValueError("fe_state model_id does not match its population and mode")
+        raise ValueError("fe_state model_id does not match its mode")
     state = state_from_dict(doc["state"], backend.population)
     if state.model_id != backend.model_id:
         raise ValueError("stored state belongs to a different model")
     return backend, state
+
+
+__all__ = [
+    "MODEL_NAME",
+    "MODEL_VERSION",
+    "PreisachRelayBackend",
+    "RelayMode",
+    "fe_state_from_doc",
+    "fe_state_to_doc",
+]

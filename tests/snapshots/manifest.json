@@ -3,20 +3,41 @@
  "classification": "assumed",
  "environment": {
   "blas_lapack": "blas=scipy-openblas 0.3.34.237.2;lapack=scipy-openblas 0.3.34.237.2",
-  "contract_version": null,
+  "contract_version": "0.1.0",
   "cpu_isa_flags": [
    "sse4_2",
    "avx",
    "avx2",
-   "fma",
-   "avx512f",
-   "avx512bw",
-   "avx512vl"
+   "fma"
   ],
-  "cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "cpu_model": "AMD EPYC 7763 64-Core Processor",
   "machine": "x86_64",
   "ngspice": "45.2",
   "numpy": "2.5.5",
+  "numpy_simd": [
+   "AVX",
+   "AVX2",
+   "BMI",
+   "BMI2",
+   "CX16",
+   "F16C",
+   "FMA3",
+   "LAHF",
+   "LZCNT",
+   "MMX",
+   "MOVBE",
+   "POPCNT",
+   "SSE",
+   "SSE2",
+   "SSE3",
+   "SSE41",
+   "SSE42",
+   "SSSE3",
+   "VAES",
+   "VPCLMULQDQ",
+   "X86_V2",
+   "X86_V3"
+  ],
   "platform": "linux",
   "pydantic": "2.14.4",
   "python": "3.12.16",
@@ -129,10 +150,10 @@
    "tier": "exact"
   },
   "fe/nls_deterministic_fe_state.json": {
-   "bytes": 19985,
+   "bytes": 23677,
    "fidelity": "F0_surrogate",
    "kappa_hat": null,
-   "sha256": "7b3a29d9f3268c11edecadde1189ebb162a20d90c594a20056d1af58393bce74",
+   "sha256": "f1abaa05c48bb115516f9660640c77f055a0b3fcb76933d3316818f65744b921",
    "tier": "fe_state"
   },
   "fe/nls_deterministic_p_trace.json": {
@@ -157,10 +178,10 @@
    "tier": "exact"
   },
   "fe/static_relay_fe_state.json": {
-   "bytes": 19970,
+   "bytes": 23662,
    "fidelity": "F0_surrogate",
    "kappa_hat": null,
-   "sha256": "c09d1d6da85d55a8ea84cf09ae7f6799bb1d457c0890d28795017df565020428",
+   "sha256": "2a023424e7b4767386c7f19dd0ddd8ded54544f8433183847dd162f46aa77960",
    "tier": "fe_state"
   },
   "fe/static_relay_p_trace.json": {
@@ -200,7 +221,7 @@
   }
  },
  "git": {
-  "commit": "652d01682b3ba295e8d8978aa9cf5ee552dadc43",
+  "commit": "b0943aba3eb0c91a1cc85c05a66e81f8d0f56018",
   "dirty": false
  },
  "is_fixture": true,

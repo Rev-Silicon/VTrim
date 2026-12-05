@@ -16,18 +16,22 @@ import pytest
 
 from vtrim.core.interfaces import (
     FerroelectricBackend,
+    FerroelectricResult,
     FloatArray,
     LocalField,
+    ModelLevel,
     PolarizationState,
     Pulse,
+    SimStatus,
 )
 from vtrim.core.provenance import Classification
+from vtrim.experiments.fe_state_io import load_fe_state, save_fe_state
 from vtrim.ferroelectric.base import NLSKinetics, median_switching_field, switching_time_s
 from vtrim.ferroelectric.preisach import (
     PreisachRelayBackend,
     RelayMode,
-    load_fe_state,
-    save_fe_state,
+    fe_state_from_doc,
+    fe_state_to_doc,
 )
 from vtrim.ferroelectric.pulses import apply_sequence
 from vtrim.ferroelectric.state import PopulationSpec, sample_population
@@ -63,6 +67,21 @@ def pulse(E: float, width: float, volts: float | None = None) -> Pulse:
     return Pulse(EL, E * T_FIX if volts is None else volts, width)
 
 
+def step(
+    be: PreisachRelayBackend,
+    state: PolarizationState,
+    pulse: Pulse,
+    field: LocalField,
+    temperature_K: float,
+) -> PolarizationState:
+    """One programming step; asserts the F0/OK result and returns its state."""
+    result = be.program(state, pulse, field, temperature_K)
+    assert isinstance(result, FerroelectricResult)
+    assert result.status is SimStatus.OK and result.model_level is ModelLevel.F0
+    assert result.state is not None
+    return result.state
+
+
 def drive(
     be: PreisachRelayBackend, state: PolarizationState, fields: FloatArray, width: float = 1e-5
 ) -> list[PolarizationState]:
@@ -95,7 +114,7 @@ def test_fe_zero_and_read_field_leave_state_unchanged(mode: RelayMode, imprint: 
         assert margin > 0.0  # largest |E_read| that cannot reach any threshold
         e_read = 0.5 * margin if math.isfinite(margin) else 1e12
         for e in (0.0, e_read, -e_read):
-            out = be.program(start, pulse(e, width), LocalField(EL, e), T_K)
+            out = step(be, start, pulse(e, width), LocalField(EL, e), T_K)
             assert np.array_equal(out.domain_state, start.domain_state)
             assert out.P_C_per_m2 == start.P_C_per_m2
 
@@ -108,7 +127,7 @@ def test_fe_pulse_sweep_bounded_monotone_and_saturating() -> None:
     widths = (1e-6, 1e-5, 1e-4, 1e-3)
     table = np.array(
         [
-            [be.program(neg, pulse(a, w), LocalField(EL, a), T_K).P_C_per_m2 for a in amps]
+            [step(be, neg, pulse(a, w), LocalField(EL, a), T_K).P_C_per_m2 for a in amps]
             for w in widths
         ]
     )
@@ -119,8 +138,8 @@ def test_fe_pulse_sweep_bounded_monotone_and_saturating() -> None:
     assert table[:, -1].tolist() == [ps_bar] * len(widths)  # exact saturation
     assert len(np.unique(table[1])) > 20  # genuine partial states between the extremes
     static = backend(RelayMode.STATIC_RELAY)
-    up = static.program(static.initial_state(-1), pulse(1e9, 1e-6), LocalField(EL, 1e9), T_K)
-    down = static.program(up, pulse(-1e9, 1e-6), LocalField(EL, -1e9), T_K)
+    up = step(static, static.initial_state(-1), pulse(1e9, 1e-6), LocalField(EL, 1e9), T_K)
+    down = step(static, up, pulse(-1e9, 1e-6), LocalField(EL, -1e9), T_K)
     assert (up.P_C_per_m2, down.P_C_per_m2) == (ps_bar, -ps_bar)
 
 
@@ -172,9 +191,7 @@ def test_fe_longer_pulses_switch_at_lower_amplitude() -> None:
     amps = np.linspace(0.0, 4e8, 401)
     e_half = []  # smallest amplitude that switches at least half of P_s, per width
     for w in (1e-6, 1e-5, 1e-4, 1e-3):
-        p = np.array(
-            [be.program(neg, pulse(a, w), LocalField(EL, a), T_K).P_C_per_m2 for a in amps]
-        )
+        p = np.array([step(be, neg, pulse(a, w), LocalField(EL, a), T_K).P_C_per_m2 for a in amps])
         switched = p >= 0.0
         assert switched.any(), f"no amplitude switches at width {w}"
         e_half.append(amps[int(np.argmax(switched))])
@@ -183,10 +200,10 @@ def test_fe_longer_pulses_switch_at_lower_amplitude() -> None:
         e_th = median_switching_field(KIN, w, T_K)
         assert switching_time_s(KIN, e_th, T_K) * KIN.median_age == pytest.approx(w, rel=1e-9)
     short = 0.99 * KIN.min_switching_width_s  # finite switching time (V-E02-8)
-    out = be.program(neg, pulse(1e12, short), LocalField(EL, 1e12), T_K)
+    out = step(be, neg, pulse(1e12, short), LocalField(EL, 1e12), T_K)
     assert np.array_equal(out.domain_state, neg.domain_state)
-    hot = be.program(neg, pulse(1.5e8, 1e-5), LocalField(EL, 1.5e8), 400.0)
-    cold = be.program(neg, pulse(1.5e8, 1e-5), LocalField(EL, 1.5e8), 250.0)
+    hot = step(be, neg, pulse(1.5e8, 1e-5), LocalField(EL, 1.5e8), 400.0)
+    cold = step(be, neg, pulse(1.5e8, 1e-5), LocalField(EL, 1.5e8), 250.0)
     assert hot.P_C_per_m2 > cold.P_C_per_m2  # T/T_ref lowers E_th (assumed T law, §5.1)
 
 
@@ -198,9 +215,10 @@ def test_fe_serialization_identical_next_pulse(mode: RelayMode, tmp_path: Path) 
     save_fe_state(path, be, state)
     be2, state2 = load_fe_state(path)
     assert same(state, state2) and be2.model_id == be.model_id
+    assert state2.population_sha256 == be.population.sha256
     nxt = pulse(-1.4e8, 3e-6)
-    a = be.program(state, nxt, LocalField(EL, -1.4e8), T_K)
-    b = be2.program(state2, nxt, LocalField(EL, -1.4e8), T_K)
+    a = step(be, state, nxt, LocalField(EL, -1.4e8), T_K)
+    b = step(be2, state2, nxt, LocalField(EL, -1.4e8), T_K)
     assert same(a, b)
     doc = json.loads(path.read_text(encoding="utf-8"))
     doc["population"]["eta"][0] = math.nextafter(doc["population"]["eta"][0], 2.0)
@@ -213,6 +231,27 @@ def test_fe_serialization_identical_next_pulse(mode: RelayMode, tmp_path: Path) 
     path.write_text(json.dumps(doc), encoding="utf-8")
     with pytest.raises(ValueError, match="keys"):
         load_fe_state(path)
+    save_fe_state(path, be, state)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["population_sha256"] = "0" * 64  # population itself is intact; the top-level hash lies
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(ValueError, match="population_sha256"):
+        load_fe_state(path)
+
+
+@pytest.mark.parametrize("mode", list(RelayMode))
+def test_fe_model_id_has_no_hash_and_doc_is_pure(mode: RelayMode) -> None:
+    be = backend(mode)
+    assert be.model_id == f"preisach_relay/{mode}"
+    state = be.initial_state(-1)
+    assert state.model_id == be.model_id and state.population_sha256 == be.population.sha256
+    doc = fe_state_to_doc(be, state)
+    assert doc["population_sha256"] == be.population.sha256 and doc["model_state"] == {}
+    be2, state2 = fe_state_from_doc(json.loads(json.dumps(doc)))
+    assert same(state, state2) and be2.population.sha256 == be.population.sha256
+    other = backend(mode, seed=2)  # same model, different population: a state must not cross
+    with pytest.raises(ValueError, match="population"):
+        step(other, state, pulse(0.0, 1e-6), LocalField(EL, 0.0), T_K)
 
 
 def test_fe_population_seeding_and_state_law() -> None:
@@ -233,9 +272,9 @@ def test_fe_population_seeding_and_state_law() -> None:
 def test_fe_local_field_drives_switching_not_voltage() -> None:
     be = backend(RelayMode.NLS_DETERMINISTIC)
     neg = be.initial_state(-1)
-    one = be.program(neg, pulse(0.0, 1e-5, volts=2.0), LocalField(EL, 1.6e8), T_K)
-    two = be.program(neg, pulse(0.0, 1e-5, volts=-2.0), LocalField(EL, 1.6e8), T_K)
-    three = be.program(neg, pulse(0.0, 1e-5, volts=2.0), LocalField(EL, 1.2e8), T_K)
+    one = step(be, neg, pulse(0.0, 1e-5, volts=2.0), LocalField(EL, 1.6e8), T_K)
+    two = step(be, neg, pulse(0.0, 1e-5, volts=-2.0), LocalField(EL, 1.6e8), T_K)
+    three = step(be, neg, pulse(0.0, 1e-5, volts=2.0), LocalField(EL, 1.2e8), T_K)
     assert same(one, two) and one.P_C_per_m2 != three.P_C_per_m2
 
 
@@ -244,11 +283,14 @@ def test_fe_rejects_mismatched_inputs() -> None:
     other = backend(RelayMode.STATIC_RELAY, seed=2)
     s = be.initial_state(-1)
     with pytest.raises(ValueError, match="electrode_id"):
-        be.program(s, pulse(0.0, 1e-6), LocalField("trim_p", 0.0), T_K)
-    with pytest.raises(ValueError, match="different model"):
-        other.program(s, pulse(0.0, 1e-6), LocalField(EL, 0.0), T_K)
+        step(be, s, pulse(0.0, 1e-6), LocalField("trim_p", 0.0), T_K)
+    with pytest.raises(ValueError, match="different population"):
+        step(other, s, pulse(0.0, 1e-6), LocalField(EL, 0.0), T_K)
+    other_mode = PreisachRelayBackend(be.population, RelayMode.NLS_DETERMINISTIC)
+    with pytest.raises(ValueError, match="different model or mode"):
+        step(other_mode, s, pulse(0.0, 1e-6), LocalField(EL, 0.0), T_K)
     with pytest.raises(ValueError, match="duration"):
-        be.program(s, pulse(0.0, 0.0), LocalField(EL, 0.0), T_K)
+        step(be, s, pulse(0.0, 0.0), LocalField(EL, 0.0), T_K)
     with pytest.raises(ValueError, match="unresolved"):
         dataclasses.replace(SPEC, classification=Classification.UNRESOLVED)
 
@@ -271,4 +313,4 @@ def test_fe_imprint_reaching_nls_threshold_is_refused(width: float, e_loc: float
     assert np.max(np.abs(be.population.E_bias_V_per_m)) >= np.min(be.thresholds_V_per_m(width, T_K))
     for start in (-1, 1):
         with pytest.raises(ValueError, match="imprint"):
-            be.program(be.initial_state(start), pulse(0.0, width), LocalField(EL, e_loc), T_K)
+            step(be, be.initial_state(start), pulse(0.0, width), LocalField(EL, e_loc), T_K)

@@ -35,8 +35,11 @@ def apply_sequence(
         raise ValueError("pulses and fields_V_per_m must have equal length")
     trace: list[PolarizationState] = []
     for pulse, e in zip(pulses, fields_V_per_m, strict=True):
-        state = backend.program(
+        result = backend.program(
             state, pulse, LocalField(pulse.electrode_id, float(e)), temperature_K
         )
+        if result.state is None:  # a non-OK status ends the sequence; never continue silently
+            raise RuntimeError(f"programming step failed with status {result.status}")
+        state = result.state
         trace.append(state)
     return trace

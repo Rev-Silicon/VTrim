@@ -40,8 +40,9 @@ from vtrim.core.interfaces import (
     TransistorPolarity,
 )
 from vtrim.core.provenance import Classification
+from vtrim.experiments.fe_state_io import save_fe_state
 from vtrim.ferroelectric.base import NLSKinetics
-from vtrim.ferroelectric.preisach import PreisachRelayBackend, RelayMode, save_fe_state
+from vtrim.ferroelectric.preisach import PreisachRelayBackend, RelayMode
 from vtrim.ferroelectric.state import PopulationSpec, sample_population
 
 SHA = "0" * 64

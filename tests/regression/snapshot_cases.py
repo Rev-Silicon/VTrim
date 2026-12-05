@@ -47,8 +47,9 @@ from vtrim.electrostatics.poisson import (
     region_polarization,
     solve_parallel_plates,
 )
+from vtrim.experiments.fe_state_io import save_fe_state
 from vtrim.ferroelectric.base import NLSKinetics
-from vtrim.ferroelectric.preisach import PreisachRelayBackend, RelayMode, save_fe_state
+from vtrim.ferroelectric.preisach import PreisachRelayBackend, RelayMode
 from vtrim.ferroelectric.pulses import apply_sequence
 from vtrim.ferroelectric.state import PopulationSpec, sample_population
 
