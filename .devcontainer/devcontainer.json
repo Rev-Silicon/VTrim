@@ -4,6 +4,7 @@
     "dockerfile": "../Dockerfile",
     "context": ".."
   },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace/vtrim,type=bind",
   "workspaceFolder": "/workspace/vtrim",
   "remoteUser": "vtrim",
   "containerEnv": {

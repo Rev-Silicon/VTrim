@@ -1,6 +1,16 @@
 # Optional container for VTrim (ADR 0004 section 6). Docker is never required:
 # native Ubuntu, WSL2 and Windows remain supported. See docs/SETUP.md.
-# Verified only by the `container` job in .github/workflows/smoke.yml (workflow_dispatch).
+# Verified by the `container` job in .github/workflows/smoke.yml (workflow_dispatch, ubuntu-26.04
+# x86-64 only); unverified on other hosts such as arm64 / Apple Silicon.
+#
+# Git commit in manifests: .git is excluded from the image (.dockerignore), so the baked image
+# alone records git_commit / git_dirty as null. Bind-mount a checkout to record them:
+#   docker run --rm -v "$PWD":/workspace/vtrim vtrim vtrim doctor
+# Mount at exactly /workspace/vtrim: the venv's editable install points at /workspace/vtrim/src.
+# git is installed, and safe.directory is set below for /workspace/vtrim so git accepts a mounted
+# checkout owned by another uid. The devcontainer mounts the checkout at the same path.
+#
+# OPENBLAS_CORETYPE=Haswell is x86-only and has no effect on arm64.
 #
 # Build (from the repository root):   docker build -t vtrim .
 # Run:  docker run --rm -v vtrim-results:/results vtrim vtrim doctor --require-ngspice
@@ -19,7 +29,9 @@ RUN apt-get update \
 
 # uv pinned to 0.11.28, the version used to develop this lockfile. CI uses
 # astral-sh/setup-uv@v6 with its default (latest) uv, so exact patch versions may differ.
-COPY --from=ghcr.io/astral-sh/uv:0.11.28 /uv /uvx /usr/local/bin/
+# Pinned by digest of the OCI image index, read from ghcr.io on 2026-12-05 (anonymous token from
+# ghcr.io/token, HEAD on /v2/astral-sh/uv/manifests/0.11.28).
+COPY --from=ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa /uv /uvx /usr/local/bin/
 
 # Non-root user. Results go to a mountable volume path.
 RUN useradd --create-home --uid 10001 vtrim \
@@ -34,6 +46,8 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     OMP_NUM_THREADS=1 \
     OPENBLAS_CORETYPE=Haswell \
     VTRIM_RESULTS_DIR=/results
+
+RUN git config --system --add safe.directory /workspace/vtrim
 
 USER vtrim
 WORKDIR /workspace/vtrim

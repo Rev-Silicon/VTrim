@@ -59,8 +59,9 @@ Always run from a clone, not from a wheel or a copied `src/` tree.
 **What is tested.** CI runs only on GitHub-hosted `ubuntu-26.04` (Python 3.12 from
 `.python-version`, apt ngspice, `uv sync --locked`). Everything else below is documented but
 **untested by CI**: native Windows, WSL2, other Linux distributions, remote servers, and the
-container (which is built only by the manual `container` job in the smoke workflow, so treat
-the image as unverified until that job has passed).
+container (verified by the manual `container` job in the smoke workflow, run 47489721788 on
+2026-12-05: `doctor --require-ngspice` OK, 387 passed; unverified on other hosts, for example
+arm64 / Apple Silicon).
 
 ### Reference platform and what "comparable" means
 
@@ -122,7 +123,7 @@ git clone <repository-url> && cd VTrim
 bash scripts/bootstrap.sh
 ```
 
-Ubuntu 26.04 matches the CI reference. Ubuntu 24.04 ships an older ngspice, so circuit results
+Ubuntu 26.04 matches the CI reference. Ubuntu 24.04 may ship an older ngspice, so circuit results
 there are "not comparable" with the reference.
 
 ### Remote Linux, workstation or server
@@ -139,7 +140,8 @@ there are "not comparable" with the reference.
 - Keep large outputs off the repository and off small home quotas:
   `export VTRIM_RESULTS_DIR=/data/you/vtrim-results`.
 - Long runs survive logout under `tmux` (`tmux new -s vtrim`, detach with `Ctrl-b d`) or
-  `nohup uv run --locked vtrim run E01 > run.log 2>&1 &`.
+  `nohup uv run --locked vtrim run <experiment-id> > run.log 2>&1 &`. Experiment runners
+  land with Phase 3 PR 2 and later; until then `vtrim run` is a stub that reports `unavailable`.
 - Pin BLAS threads as in the next section so results do not depend on the machine's core count.
 - Do not record hostnames in artifacts; use the optional `VTRIM_MACHINE_LABEL` instead.
 
@@ -159,14 +161,21 @@ docker run --rm -v vtrim-results:/results vtrim vtrim list
 
 The `.devcontainer/devcontainer.json` uses the same Dockerfile and opens your checkout at
 `/workspace/vtrim`; the virtualenv is in `/opt/venv`, outside the checkout. The image is
-verified only by the manual `container` job in `.github/workflows/smoke.yml`; it has not been
-built or run by the authors of this document at the time of writing. Whether CI should run
+verified by the manual `container` job in `.github/workflows/smoke.yml` (run 47489721788,
+2026-12-05: `doctor --require-ngspice` OK, 387 passed); it is unverified on other hosts such as
+arm64 / Apple Silicon. `OPENBLAS_CORETYPE=Haswell` is x86-only and has no effect on arm64.
+
+**Git commit in manifests.** `.git` is excluded from the image, so the baked image alone records
+`git_commit` and `git_dirty` as null. The devcontainer, and a checkout bind-mounted at
+`/workspace/vtrim` (`docker run --rm -v "$PWD":/workspace/vtrim vtrim vtrim doctor`), record
+them. Mount at exactly that path: the venv's editable install points at `/workspace/vtrim/src`.
+git is installed in the image and `safe.directory` is set for `/workspace/vtrim`, so git accepts
+a checkout owned by a different uid. Whether CI should run
 inside the container is undecided (ADR 0004 U4).
 
 ## Configuration: `VTRIM_*`, `machine.toml` and BLAS
 
-Precedence is **CLI flag, then environment variable, then machine config file, then built-in
-default** (ADR 0004 section 2). No hostnames are used anywhere.
+No hostnames are used anywhere (ADR 0004 section 2).
 
 | Setting | Environment variable | Default |
 |---|---|---|
@@ -178,7 +187,7 @@ default** (ADR 0004 section 2). No hostnames are used anywhere.
 | Machine config file | `VTRIM_CONFIG` | `~/.config/vtrim/machine.toml` (POSIX), `%APPDATA%\vtrim\machine.toml` (Windows) |
 | Optional machine label | `VTRIM_MACHINE_LABEL` | unset |
 
-Precedence: **command-line flag › environment variable › machine file › default**. The flags
+Precedence is **command-line flag › environment variable › machine file › built-in default**. The flags
 are global and go before the subcommand: `vtrim --results-dir ~/vtrim-results doctor`
 (flags: `--results-dir`, `--ngspice`, `--ngspice-timeout-s`, `--executor`, `--max-workers`,
 `--machine-config`, `--machine-label`). Every run manifest and `vtrim doctor` record each
@@ -188,6 +197,9 @@ usernames do not appear.
 > **Status.** `vtrim run` writes to the resolved results directory. The ngspice runner itself
 > switches to the resolved executable and timeout in Phase 3 PR 2; until then it finds `ngspice`
 > on `PATH` with a 60 s timeout.
+
+Relative paths inside `machine.toml` resolve against the file's directory; paths from
+environment variables and CLI flags resolve against the current working directory.
 
 The machine file is TOML. Its keys are the setting names in lower case; unknown keys are an
 error:
