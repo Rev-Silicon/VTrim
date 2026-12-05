@@ -2,23 +2,23 @@
 
 Workstreams run in parallel. **Physics validation is the critical path.** The last six days are reserved for freeze, review and delivery. For a plain-language version, see [briefs/00](../briefs/00_project_overview.md).
 
-## Status board (updated 2026-12-04)
+## Status board (updated 2026-12-05)
 
 ### Milestone readiness
 | Gate | Due | Readiness | Remaining |
 |---|---|---|---|
 | G0 | Dec 8 | ☐ needs people | Stage-1 abstract (H-01), submission channel and AI policy (H-02), deadline discrepancy (H-03) |
-| G1 | Dec 12 | ◐ | Contract freeze (Phase 2 contract PR), workstream owners (H-05) |
-| G2 | Dec 20 | ◐ 3 of 4 | ✅ solver benchmarks incl. polarization · ✅ FE unit tests · ✅ reference inverter: real ngspice 45.2, synthetic level-1 cards, F0 (main smoke run 47449495928 at 6ad0312: 79 passed) · ☐ StrongARM sense amp (E06) |
+| G1 | Dec 12 | ◐ | ✅ contract frozen (v0.1.0, patched to v0.1.1 with project-lead approval) · ☐ workstream owners (H-05) |
+| G2 | Dec 20 | ◐ 3 of 4 | ✅ solver benchmarks incl. polarization · ✅ FE unit tests · ✅ reference inverter: real ngspice 45.2, synthetic level-1 cards, F0 · ☐ StrongARM sense amp (E06) |
 
 ### Phases
 | Phase | Target | State | Depends on |
 |---|---|---|---|
-| 1 Architecture and portability (ADR 0003 rev. 4, ADR 0004) | Dec 4–5 | **active**: PR #7 reviewed, fixes applied | — |
-| 2 Reference snapshots, contract PR, 3 migration PRs | Dec 5–9 | **active**: snapshot capture branch built, CI capture pending | Phase 1 merged |
-| 3 Execution layer (config, environment manifest, executor, container, setup docs) | Dec 8–10 | upcoming | Phase 2 circuit PR (both touch the ngspice runner, so they are sequenced) |
-| 4 E06 StrongARM sense amplifier | Dec 10–19 | upcoming; netlist work can start Dec 8 | frozen contract (Phase 2), executor (Phase 3) |
-| 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | upcoming | E06, the K→ΔVth compact mapping, sourced parameters |
+| 1 Architecture (ADR 0003 rev. 4, ADR 0004) | Dec 4–5 | ✅ done (#7, #8) | — |
+| 2 Reference snapshots, contract, FE/ES/circuit migrations | Dec 5–9 | ✅ done Dec 5 (#9–#13) | — |
+| 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | **active** | Phase 2 |
+| 4 E06 StrongARM sense amplifier | Dec 10–19 | upcoming; can start now in parallel | frozen contract ✅, executor (Phase 3) |
+| 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | upcoming | E06, the K→ΔVth compact mapping, sourced parameters (H-10) |
 | 6 Research dashboard | Jan 4–15 | upcoming | executor and manifests (Phase 3), real artifacts |
 | 7 Freeze and submit | Jan 18–24 | upcoming | all |
 
@@ -26,9 +26,10 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | PR | Scope | State |
 |---|---|---|
 | #1–#6 | G1 foundation, polarization, K_psi, Preisach, ngspice runner, review fixes | merged |
-| #7 | ADR 0003 rev. 4, ADR 0004, status board, H-09, H-10 | open; independent review: approve after fixes (applied) |
-| `test/reference-snapshots` | Snapshot capture, comparison tests, `ubuntu-26.04` pin, `ngspice` CI job | branch pushed; PR after the CI capture succeeds |
-| `docs/readme-polish` | README for competition reviewers | reviewed; fixes applied; PR next |
+| #7, #8 | ADR 0003 rev. 4 + ADR 0004 + status board; README | merged |
+| #9 | Reference snapshots (ubuntu-26.04), per-PR `ngspice` CI job | merged |
+| #10 | Contract v0.1.0 (four review rounds; project-lead approval) | merged |
+| #11–#13 | FE, electrostatics (+ contract v0.1.1), circuit migrations | merged |
 | `docs/q-cir-01` | Q-CIR-01 answer (researcher role) | local branch, not pushed |
 
 ### Experiments
@@ -36,19 +37,19 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 
 | Exp | State | Fidelity |
 |---|---|---|
-| E01 electrostatics | fixtures pass (incl. polarization); sourced geometry and mesh study pending | F1 |
-| E02 FE model | MVP relay model; NLS accumulation, stochastic mode and depolarization deferred | F0 |
-| E03 coupling | K_psi extracted on fixture geometry; K→ΔVth mapping not started | F1 |
-| E04 transistor | level-1 DC sweep only; transport extraction not planned before G3 | F0 |
-| E05 inverter | VTC/gain/delay with real ngspice, synthetic cards | F0 |
+| E01 electrostatics | F1 solver and adapter; fixtures pass; sourced geometry and mesh study pending | F1 |
+| E02 FE model | relay model behind the `FerroelectricBackend` contract; NLS accumulation, stochastic mode and depolarization deferred | F0 |
+| E03 coupling | validated-K assembly with mesh-convergence evidence. Observed on the V1 fixture: not converged at subdivisions (1,2,4) or (2,4,8); converged at (4,8,16) with matrix-scale GCI ≈ 3e-3 (fixture only). K→ΔVth mapping not started | F1 |
+| E04 transistor | level-1 DC sweep only | F0 |
+| E05 inverter | `CircuitBackend` adapter with per-metric status; real ngspice in CI; synthetic cards | F0 |
 | E06–E10 | not started | — |
 
 ### Blockers and risks
-- **G2 (Dec 20):** Phases 2–3 use Dec 5–10, which leaves E06 about 9 days. *Mitigation:* start E06 netlist and offset-search work on Dec 8 against the frozen contract; Phase 3 container/docs work can trail into E06 without blocking it.
-- **Jan 24:** the **K_psi → ΔVth compact mapping** is not yet scheduled but E07 needs it. Schedule it right after G2.
-- **Jan 24:** all 54 device-config values (`configs/devices/*.yaml`) are `unresolved`. The registry's 28 literature rows are not yet adopted into the configs (H-10). Until a mentor approves them, E08 can only report assumed scenarios.
-- **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform; needed before E08 at scale), H-10 (sourced device configs).
-- **Local tooling:** ngspice is not installed on the lead's laptop; real circuit runs happen only in CI. Installing via WSL2 (Phase 3 docs) removes this dependency.
+- **G2 (Dec 20):** Phase 2 finished four days early, so E06 has buffer. Start the netlist and offset-search work now, in parallel with Phase 3.
+- **Jan 24:** the **K_psi → ΔVth compact mapping** is unscheduled but E07 needs it. Schedule it right after G2.
+- **Jan 24:** all 54 device-config values are `unresolved` (H-10). Until a mentor approves sourced values, E08 can only report assumed scenarios.
+- **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform), H-10 (sourced device configs).
+- **Local tooling:** ngspice is not installed locally; real circuit runs happen in CI only until the Phase 3 WSL2 setup notes land.
 
 ```mermaid
 gantt
