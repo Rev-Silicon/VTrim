@@ -1,0 +1,216 @@
+{
+ "capture_command": "uv run --locked python scripts/capture_snapshots.py --out <DIR>",
+ "classification": "assumed",
+ "environment": {
+  "blas_lapack": "blas=scipy-openblas 0.3.34.237.2;lapack=scipy-openblas 0.3.34.237.2",
+  "contract_version": null,
+  "cpu_isa_flags": [
+   "sse4_2",
+   "avx",
+   "avx2",
+   "fma",
+   "avx512f",
+   "avx512bw",
+   "avx512vl"
+  ],
+  "cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "machine": "x86_64",
+  "ngspice": "45.2",
+  "numpy": "2.5.5",
+  "platform": "linux",
+  "pydantic": "2.14.4",
+  "python": "3.12.16",
+  "python_implementation": "CPython",
+  "scipy": "1.18.1",
+  "threads": {
+   "OMP_NUM_THREADS": "1",
+   "OPENBLAS_CORETYPE": "Haswell",
+   "OPENBLAS_NUM_THREADS": "1"
+  },
+  "uv_lock_sha256": "bb7a55ae53d8074d82d4ce71709851e6a7b92d56ece00a7ffa781cd88c2af416"
+ },
+ "files": {
+  "decks/dc_sweep_nmos.cir": {
+   "bytes": 361,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "d5eb408186052f53c46937d5d6171cfa73ef15b0bb14cb810d1b312d12d038d3",
+   "tier": "exact"
+  },
+  "decks/dc_sweep_nmos_shifted.cir": {
+   "bytes": 367,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "8e39eb08cc41cef2accbe5fdd86c9c8af2eccd2e743279a3470d90befab21747",
+   "tier": "exact"
+  },
+  "decks/inverter_tran.cir": {
+   "bytes": 582,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "dfdf4862c58aef749f2420a818ae0bd2d73ad22c118ff24e9428ab5a987e1b0a",
+   "tier": "exact"
+  },
+  "decks/inverter_vtc.cir": {
+   "bytes": 545,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "b9cea28eff14d718971221df2d416c1a25e228568f8d895cecb79a85de48dda6",
+   "tier": "exact"
+  },
+  "decks/inverter_vtc_trimmed.cir": {
+   "bytes": 554,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "b42b8cd8cbe59f02b857a19bbca9d94e8c2c3780f63cbe2d026e6047f8046135",
+   "tier": "exact"
+  },
+  "electrostatics/coupling_sub1.json": {
+   "bytes": 501,
+   "fidelity": "F1_electrostatic",
+   "kappa_hat": 170.1,
+   "sha256": "bca0b1c0026472113e1f902ef87a3ea68b24db0e5987fcabf5f31bd7d3434bce",
+   "tier": "solver_float"
+  },
+  "electrostatics/coupling_sub2.json": {
+   "bytes": 500,
+   "fidelity": "F1_electrostatic",
+   "kappa_hat": 1218.0,
+   "sha256": "9a53749d773a69cb3f0b0b943506ab9e165f95f3e5ca6f834f7a5be8eefa60a0",
+   "tier": "solver_float"
+  },
+  "electrostatics/mfim_stack_P_minus.json": {
+   "bytes": 703,
+   "fidelity": "F1_electrostatic",
+   "kappa_hat": 105.6,
+   "sha256": "6550eaba260b227f7569196738e82f7c2aff5f9ded2edfd5f073e47685713adb",
+   "tier": "solver_float"
+  },
+  "electrostatics/mfim_stack_P_plus.json": {
+   "bytes": 681,
+   "fidelity": "F1_electrostatic",
+   "kappa_hat": 105.6,
+   "sha256": "17012d329e31e7a1abe58122d2ea4e1ef7d28c6e07ebadcdefcb8c220beeefe0",
+   "tier": "solver_float"
+  },
+  "electrostatics/v1_sub1_hzo_n.json": {
+   "bytes": 2736,
+   "fidelity": "F1_electrostatic",
+   "kappa_hat": 170.1,
+   "sha256": "3ba05cdc7f49ff63e6851f4be50101387ff3831233110a6eff598e63d71749d9",
+   "tier": "solver_float"
+  },
+  "electrostatics/v1_sub1_hzo_p.json": {
+   "bytes": 2741,
+   "fidelity": "F1_electrostatic",
+   "kappa_hat": 170.1,
+   "sha256": "685e5ebeb5e88ad35c2075a78f584ff4e52980354237703f9df8adb91260a2cb",
+   "tier": "solver_float"
+  },
+  "electrostatics/v1_sub2_hzo_n.json": {
+   "bytes": 9690,
+   "fidelity": "F1_electrostatic",
+   "kappa_hat": 1218.0,
+   "sha256": "7f137d7ba9480b058ae297e0e035bfcab0415ef4a2a159bb47fd54abef73946f",
+   "tier": "solver_float"
+  },
+  "electrostatics/v1_sub2_hzo_p.json": {
+   "bytes": 9684,
+   "fidelity": "F1_electrostatic",
+   "kappa_hat": 1218.0,
+   "sha256": "3a4c0dc073050c63a7a435afa7d7cbe124f1953b232e2df22fcd53aa324171c0",
+   "tier": "solver_float"
+  },
+  "fe/nls_deterministic_domain_state.json": {
+   "bytes": 4218,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "3ad6a24ceea5d734f019c11c98c30f9dcdb877e42bf996f9c57aa48818db7c9b",
+   "tier": "exact"
+  },
+  "fe/nls_deterministic_fe_state.json": {
+   "bytes": 19985,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "7b3a29d9f3268c11edecadde1189ebb162a20d90c594a20056d1af58393bce74",
+   "tier": "fe_state"
+  },
+  "fe/nls_deterministic_p_trace.json": {
+   "bytes": 9473,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "7b0889289d3dd97fe39f31025448cfd822098a829d8d575deec1dd677ec6b8e4",
+   "tier": "solver_float"
+  },
+  "fe/nls_deterministic_tie_margin.json": {
+   "bytes": 5695,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "6d76373816d96477018c67efdd6422ed743b70e832ec412fa8b41b04f4438b86",
+   "tier": "solver_float"
+  },
+  "fe/static_relay_domain_state.json": {
+   "bytes": 4213,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "caa0cd2e30ba200be99e06d4264d068fdd7495cc118dbaedd28e703aadcc8850",
+   "tier": "exact"
+  },
+  "fe/static_relay_fe_state.json": {
+   "bytes": 19970,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "c09d1d6da85d55a8ea84cf09ae7f6799bb1d457c0890d28795017df565020428",
+   "tier": "fe_state"
+  },
+  "fe/static_relay_p_trace.json": {
+   "bytes": 9468,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "177fed3939b595df79869afa6604ba5bb4a41ebf42d2b396739a43a84fd45a45",
+   "tier": "solver_float"
+  },
+  "fe/static_relay_tie_margin.json": {
+   "bytes": 5674,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "4132a6d42e3ed8edfa1bf91f6a25e1e98dc5db3acd07adc6accd3023d9fb9716",
+   "tier": "solver_float"
+  },
+  "ngspice/inverter_base.json": {
+   "bytes": 208249,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "6cadb26c086f86cac84ff2cff4c6095f1543cd7bbd2740bef8c65a4d5a9b673a",
+   "tier": "ngspice"
+  },
+  "ngspice/inverter_n_trim_plus50mV.json": {
+   "bytes": 207349,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "6e7e0b6b5e7bd1f0cab95680f5397ab8085de6ce82e1a87247bb4d69fa917b20",
+   "tier": "ngspice"
+  },
+  "seeds.json": {
+   "bytes": 140,
+   "fidelity": "F0_surrogate",
+   "kappa_hat": null,
+   "sha256": "aaa8690d053fc46771c4b0e79f787feed2852e253432a062cca188f225a3b2a3",
+   "tier": "exact"
+  }
+ },
+ "git": {
+  "commit": "652d01682b3ba295e8d8978aa9cf5ee552dadc43",
+  "dirty": false
+ },
+ "is_fixture": true,
+ "ngspice": {
+  "status": "captured"
+ },
+ "note": "Synthetic test fixtures captured to detect behavior changes; not results.",
+ "schema": "vtrim.reference_snapshots/1",
+ "seeds": {
+  "fe_population_seed": 1
+ },
+ "tie_margin_min": 1e-09
+}

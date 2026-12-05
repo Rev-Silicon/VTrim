@@ -1,0 +1,19 @@
+* VTrim level-1 CMOS inverter (tran). Synthetic fixture: generic level-1 cards, no technology claim.
+.temp 27
+* N1: vto = nom 0.4 + mismatch 0 + trim 0
+.model nch_n1 nmos level=1 vto=0.4 kp=2e-4 lambda=0.05 phi=0.7
+* P1: vto = nom -0.4 + mismatch 0 + trim 0
+.model pch_p1 pmos level=1 vto=-0.4 kp=8e-5 lambda=0.05 phi=0.7
+MN1 out in 0 0 nch_n1 W=1e-06 L=1e-07
+MP1 out in vdd vdd pch_p1 W=2e-06 L=1e-07
+CL out 0 1e-15
+VDD vdd 0 DC 1
+VIN in 0 PULSE(0 1 1e-10 1e-11 1e-11 4e-10 1e-08)
+.tran 5e-13 1e-09
+.control
+run
+set filetype=ascii
+write out.raw v(in) v(out) i(vdd)
+quit
+.endc
+.end

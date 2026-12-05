@@ -1,0 +1,15 @@
+* VTrim level-1 MOS DC sweep. Synthetic fixture: generic level-1 card, no technology claim.
+.temp 27
+* N1: vto = nom 0.4 + mismatch 0.01 + trim -0.03
+.model nch_n1 nmos level=1 vto=0.38 kp=2e-4 lambda=0.05 phi=0.7
+MN1 d g 0 0 nch_n1 W=1e-06 L=1e-07
+VDS d 0 DC 0.5
+VGS g 0 DC 0
+.dc VGS 0 1 0.5
+.control
+run
+set filetype=ascii
+write out.raw v(g) i(vds)
+quit
+.endc
+.end

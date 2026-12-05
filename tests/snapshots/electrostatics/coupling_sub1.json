@@ -1,0 +1,34 @@
+{
+ "K_psi_V_m2_per_C": [
+  [
+   0.9572957112791233,
+   0.001748628869906835
+  ],
+  [
+   0.001748628869906834,
+   0.9572957112791227
+  ]
+ ],
+ "alpha_g": [
+  0.9767546619514006,
+  0.9767546619514001
+ ],
+ "case": "coupling_sub1",
+ "classification": "assumed",
+ "columns": [
+  "trim_n",
+  "trim_p"
+ ],
+ "condition_number": 1.0036599533442099,
+ "is_fixture": true,
+ "rank": 2,
+ "rows": [
+  "n",
+  "p"
+ ],
+ "singular_values_V_m2_per_C": [
+  0.9590443401490298,
+  0.9555470824092162
+ ],
+ "subdivisions": 1
+}
