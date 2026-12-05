@@ -191,12 +191,3 @@ def test_real_injected_offset_sign_magnitude_monotone(
         assert abs(neg[0] + dv) <= 0.3 * dv + neg[1], lines
     assert seen[1][0] > seen[0][0] and seen[1][1] < seen[0][1], lines
     print("SA_RECOVERY " + " | ".join(lines))
-
-
-@pytest.mark.needs_ngspice
-def test_zz_temporary_report(tmp_path: Path, ngspice_runtime: ngspice.SimulatorRuntime) -> None:
-    rows = [("sym", _offset(tmp_path, ngspice_runtime, "s"))]
-    for dv in (0.01, 0.02):
-        rows.append((f"MN1+{dv}", _offset(tmp_path, ngspice_runtime, f"a{dv}", MN1=dv)))
-        rows.append((f"MN2+{dv}", _offset(tmp_path, ngspice_runtime, f"b{dv}", MN2=dv)))
-    pytest.fail("REPORT " + repr(rows))
