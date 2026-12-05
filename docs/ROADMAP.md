@@ -49,7 +49,7 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 | E03 coupling | validated-K assembly with mesh-convergence evidence. Observed on the V1 fixture: not converged at subdivisions (1,2,4) or (2,4,8); converged at (4,8,16) with matrix-scale GCI ≈ 3e-3 (fixture only). K→ΔVth mapping not started | F1 |
 | E04 transistor | level-1 DC sweep only | F0 |
 | E05 inverter | `CircuitBackend` adapter with per-metric status; real ngspice in CI; synthetic cards | F0 |
-| E06 sense amp | `vtrim run E06` produces a run directory with reference waveforms and an offset-search validation (injected input-pair ΔVth recovered with correct sign, CI runs 47580318267 and later). Synthetic level-1 cards, assumed topology and sizing (A-059); a fixture, not device evidence | F0 |
+| E06 sense amp | `vtrim run E06` produces a run directory with reference waveforms and an offset-search validation (injected input-pair ΔVth recovered with correct sign, monotone in ΔVth, within a pre-registered 30% magnitude tolerance; validates the search plumbing, not precision; CI run 47580318267). Synthetic level-1 cards, assumed topology and sizing (A-059); a fixture, not device evidence | F0 |
 | E07–E10 | not started | — |
 
 ### Blockers and risks
