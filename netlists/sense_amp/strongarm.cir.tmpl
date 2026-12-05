@@ -1,0 +1,23 @@
+* VTrim StrongARM latch sense amplifier (transient). F0 synthetic fixture: generic level-1 cards.
+* classification: assumed. Topology unconfirmed pending open question H-08 (research/OPEN_QUESTIONS.md).
+* Nodes: inp/inn inputs, outp/outn outputs, n1/n2 input-pair drains, tail common source, clk clock.
+* Decision convention: inp > inn resolves outp high (outn low).
+.temp $temp_C
+$cards
+$instances
+CLP outp 0 $load_F
+CLN outn 0 $load_F
+CN1 n1 0 $cint_F
+CN2 n2 0 $cint_F
+VDD vdd 0 DC $vdd_V
+VINP inp 0 DC $vinp_V
+VINN inn 0 DC $vinn_V
+VCLK clk 0 $clk_spec
+$analysis
+.control
+run
+set filetype=ascii
+write $rawfile v(clk) v(outp) v(outn) i(vdd)
+quit
+.endc
+.end
