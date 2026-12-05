@@ -32,7 +32,7 @@ from vtrim.core.provenance import Classification
 from vtrim.ferroelectric.base import NLSKinetics
 
 SCHEMA = "vtrim.fe_state"
-SCHEMA_VERSION = "0.1.0"
+SCHEMA_VERSION = "1.0.0"  # layout v1 (ADR 0003 A15); 0.1.0 had no population_sha256/model_state
 _WEIGHT_SUM_TOL = 1e-12
 _STATE_KEYS = {
     "electrode_id",

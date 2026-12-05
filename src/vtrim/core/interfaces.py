@@ -679,15 +679,13 @@ class ElectrostaticsBackend(Protocol):
 
 @runtime_checkable
 class FerroelectricBackend(Protocol):
-    # v0.1.0: still returns PolarizationState; the FE PR (ADR 0003 §3 step 3) moves it to
-    # FerroelectricResult.
     def program(
         self,
         state: PolarizationState,
         pulse: Pulse,
         field: LocalField,
         temperature_K: float,
-    ) -> PolarizationState: ...
+    ) -> FerroelectricResult: ...
 
 
 @runtime_checkable

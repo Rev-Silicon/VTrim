@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "vtrim/fe_state.schema.json",
-  "title": "vtrim.fe_state v0.1.0 document (as written by ferroelectric.preisach.save_fe_state)",
-  "description": "Frozen by ADR 0003 A15 to the layout written today. The FE PR (ADR 0003 section 3 step 3) migrates it (model_id without hash, population_sha256, model_state) and bumps this schema.",
+  "title": "vtrim.fe_state layout v1 (schema_version 1.0.0, as written by experiments.fe_state_io.save_fe_state)",
+  "description": "ADR 0003 A15 layout v1: model_id names model and mode only (no hash); population_sha256 and model_state added. Supersedes layout 0.1.0.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,8 +11,10 @@
     "model_id",
     "model_version",
     "mode",
+    "population_sha256",
     "population",
     "state",
+    "model_state",
     "units"
   ],
   "properties": {
@@ -20,13 +22,24 @@
       "const": "vtrim.fe_state"
     },
     "schema_version": {
-      "const": "0.1.0"
+      "const": "1.0.0"
     },
     "model_id": {
-      "type": "string"
+      "type": "string",
+      "pattern": "^preisach_relay/(static_relay|nls_deterministic)$"
     },
     "model_version": {
       "type": "string"
+    },
+    "population_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "model_state": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array"
+      }
     },
     "mode": {
       "enum": [
@@ -207,7 +220,8 @@
           "type": "string"
         },
         "model_id": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^preisach_relay/(static_relay|nls_deterministic)$"
         },
         "domain_state": {
           "type": "array",
