@@ -68,6 +68,11 @@ class RunDirectory:
     def write_log(self, name: str, content: str | bytes) -> Path:
         return self._write("logs", name, content)
 
+    def write_text_output(self, name: str, content: str) -> Path:
+        if not name or any(c in name for c in "/\\:") or ".." in name:
+            raise ValueError(f"{name!r} is not a plain file name")
+        return self._write("outputs", name, content)
+
     def write_output(self, name: str, data: Any) -> Path:
         out = self._target("outputs", name)
         write_json_atomic(out, data)
@@ -99,6 +104,9 @@ class RunDirectory:
 
     def record_job(self, result: JobResult) -> None:
         """Persist one job outcome. Failures keep their error text; nothing is zero-filled."""
+        if result.target_output is not None:
+            for name, text in result.target_output.text_artifacts.items():
+                self.write_text_output(f"{result.job_id}_{name}", text)
         if result.status is SimStatus.OK:
             self.write_output(f"{result.job_id}.json", result.outputs)
             self.log_event("job_finished", job_id=result.job_id, status=result.status.value)
@@ -109,6 +117,7 @@ class RunDirectory:
                 "status": result.status.value,
                 "error": redact_text(result.error) if result.error else None,
                 "traceback": redact_text(result.traceback) if result.traceback else None,
+                "partial": result.target_output.as_json() if result.target_output else None,
             },
         )
         level = "warning" if result.status is SimStatus.UNAVAILABLE else "error"

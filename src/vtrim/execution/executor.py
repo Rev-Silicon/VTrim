@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import math
 import re
 import time
 import traceback
@@ -75,6 +76,59 @@ class JobSpec:
 
 
 @dataclass(frozen=True)
+class TargetOutput:
+    """Typed, validated result of a target that reports metrics and files.
+
+    ``metrics`` values are finite floats or None (a missing value is None, never zero).
+    ``text_artifacts`` maps a plain file name (no separators, ``..`` or drive/absolute form) to
+    text written under ``outputs/``. A non-empty ``failed_cases`` makes the job FAILED while
+    keeping the partial metrics. ``data`` must be strict-JSON serializable. Validation happens at
+    construction, before anything is written.
+    """
+
+    metrics: dict[str, float | None]
+    text_artifacts: dict[str, str]
+    failed_cases: tuple[str, ...]
+    data: dict[str, Any]
+
+    def __post_init__(self) -> None:
+        for k, v in self.metrics.items():
+            if not isinstance(k, str) or not k:
+                raise TypeError(f"metric name must be a non-empty str, got {k!r}")
+            if v is None:
+                continue
+            if isinstance(v, bool) or not isinstance(v, int | float):
+                raise TypeError(f"metric {k!r} must be a float or None, got {type(v).__name__}")
+            if not math.isfinite(v):
+                raise ValueError(f"metric {k!r} is not finite ({v!r}); use None with a status")
+        for name, text in self.text_artifacts.items():
+            if (
+                not isinstance(name, str)
+                or not name
+                or any(c in name for c in "/\\:")
+                or ".." in name
+            ):
+                raise ValueError(f"unsafe artifact name {name!r}")
+            if not isinstance(text, str):
+                raise TypeError(f"artifact {name!r} must be text")
+        if not (
+            isinstance(self.failed_cases, tuple)
+            and all(isinstance(c, str) for c in self.failed_cases)
+        ):
+            raise TypeError("failed_cases must be a tuple of str")
+        if not isinstance(self.data, dict):
+            raise TypeError("data must be a dict")
+        json.dumps(self.as_json(), allow_nan=False)
+
+    def as_json(self) -> dict[str, Any]:
+        return {
+            "data": self.data,
+            "metrics": self.metrics,
+            "failed_cases": list(self.failed_cases),
+        }
+
+
+@dataclass(frozen=True)
 class JobHandle:
     job_id: str
 
@@ -87,6 +141,7 @@ class JobResult:
     error: str | None
     elapsed_s: float
     traceback: str | None = None
+    target_output: TargetOutput | None = None  # kept for FAILED jobs with partial results
 
 
 class Executor(Protocol):
@@ -117,10 +172,18 @@ class SerialExecutor:
         t0 = time.perf_counter()
         try:
             out = _resolve_target(spec.target)(dict(spec.inputs), spec.seed, runtime=self._runtime)
-            if not isinstance(out, dict):
-                raise TypeError(f"target must return a dict, got {type(out).__name__}")
-            json.dumps(out, allow_nan=False)  # outputs must be recordable as strict JSON
-            res = JobResult(job_id, SimStatus.OK, out, None, time.perf_counter() - t0)
+            if isinstance(out, TargetOutput):
+                dt = time.perf_counter() - t0
+                if out.failed_cases:
+                    err = "failed cases: " + ", ".join(out.failed_cases)
+                    res = JobResult(job_id, SimStatus.FAILED, None, err, dt, None, out)
+                else:
+                    res = JobResult(job_id, SimStatus.OK, out.as_json(), None, dt, None, out)
+            else:
+                if not isinstance(out, dict):
+                    raise TypeError(f"target must return a dict, got {type(out).__name__}")
+                json.dumps(out, allow_nan=False)  # outputs must be recordable as strict JSON
+                res = JobResult(job_id, SimStatus.OK, out, None, time.perf_counter() - t0)
         except JobUnavailable as exc:
             res = JobResult(
                 job_id, SimStatus.UNAVAILABLE, None, exc.reason, time.perf_counter() - t0

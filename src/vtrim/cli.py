@@ -164,6 +164,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         config_sha256=config_sha256(cfg) if cfg.exists() else None,
         seed=args.seed,
         sample_count_requested=n_samples,
+        model_fidelity=exp.model_fidelity,
+        is_fixture=exp.is_fixture,
+        warnings=list(exp.notes),
         environment=capture_environment(rc.ngspice_path, _label(rc)),
         config=rc.as_settings(),
         created_utc=utc_now_iso(),
@@ -225,6 +228,7 @@ def _run_jobs(
     assert isinstance(executor_name, str) and isinstance(workers, int)
     executor = select_executor(executor_name, workers, runtime)
     failed: list[str] = []
+    metrics: dict[str, float | None] = {}
     unavailable = 0
     for i in range(n_samples):
         spec = JobSpec(experiment_id, i, target, {}, sample_seed(master_seed, i), runtime.timeout_s)
@@ -235,9 +239,12 @@ def _run_jobs(
             unavailable += 1
         if result.status is not SimStatus.OK:
             failed.append(f"{result.job_id}: {result.status.value}: {result.error}")
+        if result.target_output is not None:  # partial metrics are kept for FAILED jobs too
+            tag = f"{result.job_id}." if n_samples > 1 else ""
+            metrics.update({f"{tag}{k}": v for k, v in result.target_output.metrics.items()})
     done = n_samples - len(failed)
     status = _roll_up(done, unavailable, n_samples)
-    return run.finish(status, warnings=failed, sample_count_completed=done)
+    return run.finish(status, metrics=metrics or None, warnings=failed, sample_count_completed=done)
 
 
 def cmd_reproduce(args: argparse.Namespace) -> int:

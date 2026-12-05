@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from vtrim.core.results import Fidelity
+
 
 @dataclass(frozen=True)
 class ExperimentSpec:
@@ -12,6 +14,10 @@ class ExperimentSpec:
     required_evidence: str
     owner: str
     target: str | None = None  # "module:function" pipeline entry; None = not implemented
+    # Labels applied to every manifest of this experiment from the start (all outcomes).
+    model_fidelity: Fidelity = Fidelity.F0_SURROGATE
+    is_fixture: bool = False
+    notes: tuple[str, ...] = ()  # recorded in manifest.warnings
 
 
 EXPERIMENTS: dict[str, ExperimentSpec] = {
@@ -40,7 +46,17 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
         ),
         ExperimentSpec("E05", "Inverter", "VTC, switching delay, energy, B0/B1 penalty", "C"),
         ExperimentSpec(
-            "E06", "Sense amplifier", "Reference waveforms and offset search validation", "C"
+            "E06",
+            "Sense amplifier",
+            "Reference waveforms and offset search validation",
+            "C",
+            "vtrim.experiments.e06:run",
+            is_fixture=True,
+            notes=(
+                "E06 is an F0 fixture: synthetic level-1 cards, assumed StrongARM topology "
+                "(pending H-08) and assumed sizing, load and internal capacitance (A-059); "
+                "not experiment evidence",
+            ),
         ),
         ExperimentSpec(
             "E07", "Calibration", "Pulse history, measured residual, failure reasons", "D"
