@@ -107,7 +107,7 @@ def _assert_close(
 
 def _mask_hash(leaf: str, value: str) -> str:
     """Blank a hash: a whole 64-hex sha256 value, or only the trailing hash of a model_id."""
-    if (leaf == "sha256" or leaf.endswith("_sha256")) and HEX64.fullmatch(value):
+    if leaf in ("sha256", "population_sha256") and HEX64.fullmatch(value):
         return "<hash>"
     if leaf == "model_id" or value.startswith("preisach_relay/"):
         return HEX64_TAIL.sub("/<hash>", value)  # model name and mode stay compared

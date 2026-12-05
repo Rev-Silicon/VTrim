@@ -72,7 +72,7 @@ The merged modules need real adapter code, not just constructor edits. The work 
    Snapshot tests mark which tier each artifact uses. **Enforcement:** the CI `ngspice` job runs the ngspice-tier comparison on every PR with `VTRIM_REQUIRE_NGSPICE=1`, so a missing simulator fails instead of skipping.
 2. **Contract PR.** Types, validation, `CONTRACT_VERSION`, schema for A15, unit tests for every row above, and `docs/INTERFACES.md`. No module changes.
 3. **FE PR.** `program` returns `FerroelectricResult`; call sites updated. The pulse-trace and domain-state goldens stay identical. The `fe_state` golden is regenerated, because item 3 and A15 change `model_id` and the file layout; a migration note records that.
-4. **Electrostatics PR.** An `ElectrostaticsBackend` adapter that wraps `poisson`/`coupling`, with the R6 reshape and K labels; goldens identical.
+4. **Electrostatics PR.** An `ElectrostaticsBackend` adapter that wraps `poisson`/`coupling`, with the R6 reshape and K labels; goldens identical. Per A18, `solve` on one geometry never returns K: the validated K (fine level plus `MeshConvergence`) is assembled in L3 from a mesh study.
 5. **Circuit PR.** A `CircuitBackend` adapter (A13), metrics with per-metric status (A10); deck and metric goldens identical.
 
 Each PR leaves existing tests unchanged, except for new files and call-site updates that its own description lists. In addition, every migration PR:
