@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from vtrim.core.config import REPO_ROOT, ConfigError, load_yaml, validate
+from vtrim.core.config import REPO_ROOT, ConfigError
 from vtrim.core.provenance import Parameter
+from vtrim.execution.loading import load_yaml, validate
 
 CASES = [
     *[(p, "device") for p in sorted((REPO_ROOT / "configs/devices").glob("*.yaml"))],

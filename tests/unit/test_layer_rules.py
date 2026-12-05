@@ -25,11 +25,8 @@ L2_RULES = {"os.environ", "os.getenv", "shutil.which", "host"}
 
 # (path relative to src/vtrim, rule) -> (max allowed occurrences, fixing PR).
 # Remaining known violations only; a new occurrence in a listed file fails too.
-ALLOWLIST: dict[tuple[str, str], tuple[int, str]] = {
-    ("circuit/ngspice.py", "shutil.which"): (1, "Phase 3 PR 2 (SimulatorRuntime injection)"),
-    ("core/config.py", "path_io"): (4, "Phase 3 PR 2 (schema/YAML/hash loading moves to L3)"),
-    ("core/results.py", "datetime.now"): (1, "Phase 3 PR 2 (created_utc injected by the runner)"),
-}
+# Empty since Phase 3 PR 2: do not add entries, fix the violation instead.
+ALLOWLIST: dict[tuple[str, str], tuple[int, str]] = {}
 
 _PATH_IO = {"read_text", "write_text", "read_bytes", "write_bytes", "open"}
 _DEFAULT_ALIASES = {"np": "numpy"}
@@ -141,10 +138,12 @@ def test_allowlist_has_no_stale_entries() -> None:
     assert all(pr.startswith("Phase 3 PR") for _, pr in ALLOWLIST.values())
 
 
-def test_core_clean_except_tagged_entries() -> None:
-    """core/results.py no longer does I/O; the only core entries are the tagged ones above."""
-    core = {k for k in ALLOWLIST if k[0].startswith("core/")}
-    assert core == {("core/config.py", "path_io"), ("core/results.py", "datetime.now")}
+def test_allowlist_is_empty() -> None:
+    assert ALLOWLIST == {}
+
+
+def test_core_has_no_violations() -> None:
+    assert not {k for k in _check("L1", L1_RULES) if k[0].startswith("core/")}
 
 
 @pytest.mark.parametrize(

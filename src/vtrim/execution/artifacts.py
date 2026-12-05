@@ -50,6 +50,11 @@ def read_manifest(path: Path) -> RunManifest:
     return RunManifest.model_validate_json(path.read_text(encoding="utf-8"))
 
 
+def utc_now_iso() -> str:
+    """Wall-clock timestamp for ``created_utc`` and events; L3 is the only place that reads it."""
+    return datetime.now(UTC).isoformat()
+
+
 def new_run_id(experiment_id: str) -> str:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     return f"{experiment_id}-{stamp}-{os.urandom(3).hex()}"

@@ -10,13 +10,15 @@ import pytest
 from pydantic import ValidationError
 
 from vtrim.cli import main
-from vtrim.core.config import validate
 from vtrim.core.interfaces import CONTRACT_VERSION
 from vtrim.core.results import ConfigSetting, RunManifest
 from vtrim.execution import environment as envmod
 from vtrim.execution.artifacts import read_manifest, write_manifest
 from vtrim.execution.config import resolve_config
 from vtrim.execution.environment import capture_environment, parse_ngspice_version
+from vtrim.execution.loading import validate
+
+TS = "2000-01-01T00:00:00+00:00"
 
 EXPECTED_KEYS = {
     "os", "machine", "cpu_model", "cpu_isa_flags", "python", "python_implementation", "numpy",
@@ -86,6 +88,7 @@ def test_ngspice_version_uses_given_path(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_manifest_round_trip_with_environment(tmp_path: Path) -> None:
     cfg = resolve_config({}, {}, home=tmp_path)
     m = RunManifest(
+        created_utc=TS,
         experiment_id="E01",
         run_id="E01-x",
         metrics={"k": float("inf")},
@@ -110,7 +113,7 @@ def test_manifest_round_trip_with_environment(tmp_path: Path) -> None:
 
 
 def test_manifest_without_environment_still_valid() -> None:
-    m = RunManifest(experiment_id="E01", run_id="E01-x")
+    m = RunManifest(created_utc=TS, experiment_id="E01", run_id="E01-x")
     raw = json.loads(m.model_dump_json())
     assert raw["environment"] is None and raw["config"] is None
     validate(raw, "run_manifest")
@@ -119,10 +122,12 @@ def test_manifest_without_environment_still_valid() -> None:
 def test_manifest_rejects_unknown_environment_and_config_fields() -> None:
     env = capture_environment().model_dump()
     with pytest.raises(ValidationError):
-        RunManifest(experiment_id="E", run_id="r", environment={**env, "hostname": "h"})  # type: ignore[arg-type]
+        RunManifest(
+            created_utc=TS, experiment_id="E", run_id="r", environment={**env, "hostname": "h"}
+        )  # type: ignore[arg-type]
     with pytest.raises(ValidationError):
         ConfigSetting(value="x", source="somewhere")  # type: ignore[arg-type]
-    bad = json.loads(RunManifest(experiment_id="E", run_id="r").model_dump_json())
+    bad = json.loads(RunManifest(created_utc=TS, experiment_id="E", run_id="r").model_dump_json())
     bad["environment"] = {**env, "hostname": "h"}
     with pytest.raises(Exception, match="hostname"):
         validate(bad, "run_manifest")
@@ -193,7 +198,7 @@ def test_reference_ngspice_read_from_snapshot_manifest() -> None:
     assert _reference_ngspice(Path("nonexistent.json")) is None
 
 
-def test_run_records_git_dirty_and_unused_setting_warnings(
+def test_run_records_git_dirty_and_no_unused_setting_warnings(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr("vtrim.cli._git_dirty", lambda: True)
@@ -208,8 +213,7 @@ def test_run_records_git_dirty_and_unused_setting_warnings(
     (path,) = (tmp_path / "out").glob("*/manifest.json")
     m = read_manifest(path)
     assert m.git_dirty is True and m.schema_version == "0.2.0"
-    assert any("ngspice is recorded but not yet used" in w for w in m.warnings)
-    assert any("ngspice_timeout_s is recorded but not yet used" in w for w in m.warnings)
+    assert not any("not yet used" in w for w in m.warnings)
     validate(json.loads(path.read_text(encoding="utf-8")), "run_manifest")
     assert main(["--results-dir", str(tmp_path / "out2"), "run", "E08"]) == 3
     (p2,) = (tmp_path / "out2").glob("*/manifest.json")
@@ -229,7 +233,7 @@ def test_doctor_unknown_reference_gives_no_warning(
 
 
 def test_schema_rejects_unknown_config_key() -> None:
-    m = json.loads(RunManifest(experiment_id="E", run_id="r").model_dump_json())
+    m = json.loads(RunManifest(created_utc=TS, experiment_id="E", run_id="r").model_dump_json())
     m["config"] = {"hostname": {"value": "h", "source": "cli"}}
     with pytest.raises(Exception, match="hostname"):
         validate(m, "run_manifest")

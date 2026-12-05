@@ -11,11 +11,18 @@ import sys
 from pathlib import Path
 
 from vtrim import __version__
-from vtrim.core.config import REPO_ROOT, config_sha256
+from vtrim.circuit.ngspice import SimulatorRuntime
+from vtrim.core.config import REPO_ROOT
+from vtrim.core.interfaces import SimStatus
 from vtrim.core.results import RunManifest, RunStatus
-from vtrim.execution.artifacts import new_run_id, read_manifest, write_manifest
+from vtrim.execution.artifacts import new_run_id, read_manifest, utc_now_iso
 from vtrim.execution.config import ENV_VARS, ExecutionConfigError, ResolvedConfig, resolve_config
 from vtrim.execution.environment import capture_environment, python_ok
+from vtrim.execution.executor import JobSpec, select_executor
+from vtrim.execution.loading import config_sha256
+from vtrim.execution.rundir import RunDirectory
+from vtrim.execution.runtime import simulator_runtime
+from vtrim.execution.seeds import sample_seed
 from vtrim.experiments.registry import EXPERIMENTS
 
 SNAPSHOT_MANIFEST = REPO_ROOT / "tests" / "snapshots" / "manifest.json"
@@ -52,18 +59,6 @@ def _git_dirty() -> bool | None:
     except (OSError, subprocess.CalledProcessError):
         return None
     return bool(out.stdout.strip())
-
-
-def _unused_setting_warnings(rc: ResolvedConfig) -> list[str]:
-    """Settings recorded but not yet consumed by the runner (until Phase 3 PR 2)."""
-    out = []
-    for name in ("ngspice", "ngspice_timeout_s"):
-        if getattr(rc, name).source != "default":
-            out.append(
-                f"{name} is recorded but not yet used by the runner (Phase 3 PR 2); "
-                "it has no effect on this run"
-            )
-    return out
 
 
 def _resolve(args: argparse.Namespace) -> ResolvedConfig:
@@ -156,31 +151,85 @@ def cmd_run(args: argparse.Namespace) -> int:
     )
     try:
         rc = _resolve(args)
-    except ExecutionConfigError as exc:
+        runtime = simulator_runtime(rc)
+    except (ExecutionConfigError, ValueError) as exc:
         print(f"config error: {exc}", file=sys.stderr)
         return 2
-    run_id = new_run_id(exp.experiment_id)
+    n_samples = args.samples if args.samples is not None else 1
     manifest = RunManifest(
         experiment_id=exp.experiment_id,
-        run_id=run_id,
-        status=RunStatus.UNAVAILABLE,
+        run_id=new_run_id(exp.experiment_id),
         git_commit=_git_commit(),
         git_dirty=_git_dirty(),
         config_sha256=config_sha256(cfg) if cfg.exists() else None,
         seed=args.seed,
         sample_count_requested=args.samples,
-        warnings=[
-            f"{exp.experiment_id} pipeline not implemented yet; no results produced",
-            *_unused_setting_warnings(rc),
-        ],
         environment=capture_environment(rc.ngspice_path, _label(rc)),
         config=rc.as_settings(),
+        created_utc=utc_now_iso(),
     )
     results_dir = rc.results_dir.value
     assert isinstance(results_dir, Path)
-    path = write_manifest(results_dir / run_id, manifest)
-    print(f"{exp.experiment_id}: status={manifest.status.value} manifest={path}")
-    return 3
+    try:
+        with RunDirectory.create(results_dir, manifest) as run:
+            run.write_config(
+                {
+                    "execution": {
+                        k: v.model_dump(mode="json") for k, v in rc.as_settings().items()
+                    },
+                    "experiment_config": {
+                        "name": cfg.name,
+                        "sha256": manifest.config_sha256,
+                    },
+                    "seed": args.seed,
+                    "samples": n_samples,
+                }
+            )
+            final = _run_jobs(run, exp.experiment_id, exp.target, n_samples, args.seed, rc, runtime)
+    except Exception as exc:  # RunDirectory already wrote a failed manifest with the error
+        print(f"{exp.experiment_id}: run crashed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+    print(f"{exp.experiment_id}: status={final.status.value} manifest={run.path / 'manifest.json'}")
+    return {RunStatus.PASSED: 0, RunStatus.UNAVAILABLE: 3}.get(final.status, 1)
+
+
+def _run_jobs(
+    run: RunDirectory,
+    experiment_id: str,
+    target: str | None,
+    n_samples: int,
+    master_seed: int,
+    rc: ResolvedConfig,
+    runtime: SimulatorRuntime,
+) -> RunManifest:
+    if target is None:
+        return run.finish(
+            RunStatus.UNAVAILABLE,
+            warnings=[f"{experiment_id} pipeline not implemented yet; no results produced"],
+        )
+    executor_name = rc.executor.value
+    workers = rc.max_workers.value
+    assert isinstance(executor_name, str) and isinstance(workers, int)
+    executor = select_executor(executor_name, workers)
+    inputs = {
+        "ngspice": str(runtime.executable) if runtime.executable else None,
+        "ngspice_timeout_s": runtime.timeout_s,
+    }
+    failed: list[str] = []
+    for i in range(n_samples):
+        spec = JobSpec(
+            experiment_id, i, target, inputs, sample_seed(master_seed, i), runtime.timeout_s
+        )
+        run.log_event("job_submitted", job_id=spec.job_id)
+        result = executor.result(executor.submit(spec))
+        run.record_job(result)
+        if result.status is not SimStatus.OK:
+            failed.append(f"{result.job_id}: {result.status.value}: {result.error}")
+    done = n_samples - len(failed)
+    status = (
+        RunStatus.PASSED if not failed else RunStatus.FAILED if done == 0 else RunStatus.PARTIAL
+    )
+    return run.finish(status, warnings=failed, sample_count_completed=done)
 
 
 def cmd_reproduce(args: argparse.Namespace) -> int:

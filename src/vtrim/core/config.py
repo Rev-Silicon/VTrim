@@ -1,17 +1,16 @@
-"""Config loading with schema validation on load.
+"""Pure config validation of already-loaded data (no file I/O).
 
-Unknown units or missing required values are errors.
+Unknown units or missing required values are errors. Reading schema and YAML files and hashing
+them lives in ``vtrim.execution.loading`` (ADR 0004 section 1, L3).
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import jsonschema
-import yaml
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
@@ -23,42 +22,20 @@ class ConfigError(ValueError):
     pass
 
 
-def load_schema(name: str) -> dict[str, Any]:
-    path = SCHEMA_DIR / f"{name}.schema.json"
-    return json.loads(path.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+def validate_document(data: Any, schema: Mapping[str, Any], documents: list[Any]) -> None:
+    """Validate ``data`` against an already-loaded ``schema``; raise ConfigError.
 
-
-def _registry() -> Registry[Any]:
-    resources = []
-    for p in SCHEMA_DIR.glob("*.schema.json"):
-        doc = json.loads(p.read_text(encoding="utf-8"))
-        resources.append(
-            (doc["$id"], Resource.from_contents(doc, default_specification=DRAFT202012))
-        )
-    return Registry().with_resources(resources)
-
-
-def validate(data: Any, schema: str) -> None:
-    """Validate ``data`` against ``schemas/<schema>.schema.json``; raise ConfigError."""
-    validator = jsonschema.Draft202012Validator(load_schema(schema), registry=_registry())
+    ``documents`` are all loaded schema documents, used to resolve ``$ref`` by ``$id``.
+    """
+    registry: Registry[Any] = Registry().with_resources(
+        [
+            (d["$id"], Resource.from_contents(d, default_specification=DRAFT202012))
+            for d in documents
+        ]
+    )
+    validator = jsonschema.Draft202012Validator(dict(schema), registry=registry)
     errors = sorted(validator.iter_errors(data), key=lambda e: list(e.path))
     if errors:
         e = errors[0]
         where = "/".join(str(x) for x in e.path) or "<root>"
         raise ConfigError(f"{where}: {e.message}")
-
-
-def load_yaml(path: Path, schema: str | None = None) -> dict[str, Any]:
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ConfigError(f"{path}: top level must be a mapping")
-    if schema is not None:
-        try:
-            validate(data, schema)
-        except ConfigError as exc:
-            raise ConfigError(f"{path}: {exc}") from exc
-    return data
-
-
-def config_sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()

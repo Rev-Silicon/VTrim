@@ -8,7 +8,6 @@ missing binary, timeout, nonconvergence or failure yields a status and no data.
 from __future__ import annotations
 
 import re
-import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +33,14 @@ def _nonconverged(text: str) -> bool:
         return True
     matches = list(_NO_CONVERGENCE.finditer(text))
     return bool(matches) and not _SUCCESS.search(text[matches[-1].end() :])
+
+
+@dataclass(frozen=True)
+class SimulatorRuntime:
+    """How to run ngspice, injected by L3 (ADR 0004). ``None`` executable = unavailable."""
+
+    executable: Path | None
+    timeout_s: float
 
 
 @dataclass(frozen=True)
@@ -84,10 +91,9 @@ def _txt(x: str | bytes | None) -> str:
 def run_deck(
     deck: str,
     run_dir: Path,
+    runtime: SimulatorRuntime,
     *,
     rawfile: str = "out.raw",
-    timeout_s: float = 60.0,
-    exe: str = "ngspice",
 ) -> NgspiceRun:
     """Run ``deck`` (which must write ``rawfile`` in ASCII from its .control block)."""
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -95,13 +101,14 @@ def run_deck(
     logs = {"deck": deck}
     for stale in (run_dir / rawfile, run_dir / "ngspice.log"):
         stale.unlink(missing_ok=True)  # never parse output from an earlier run
-    path = shutil.which(exe)
-    if path is None:
-        return NgspiceRun(SimStatus.UNAVAILABLE, logs=logs | {"error": f"{exe} not on PATH"})
-    cmd = [path, "-b", "-o", "ngspice.log", "deck.cir"]
+    if runtime.executable is None:
+        return NgspiceRun(SimStatus.UNAVAILABLE, logs=logs | {"error": "ngspice not configured"})
+    cmd = [str(runtime.executable), "-b", "-o", "ngspice.log", "deck.cir"]
     logs["command"] = " ".join(cmd)
     try:
-        proc = subprocess.run(cmd, cwd=run_dir, capture_output=True, timeout=timeout_s, check=False)
+        proc = subprocess.run(
+            cmd, cwd=run_dir, capture_output=True, timeout=runtime.timeout_s, check=False
+        )
     except subprocess.TimeoutExpired as exc:
         logs |= {"stdout": _txt(exc.stdout), "stderr": _txt(exc.stderr), "return_code": "timeout"}
         return NgspiceRun(SimStatus.TIMEOUT, logs=logs)

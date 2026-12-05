@@ -3,9 +3,10 @@
 import numpy as np
 import pytest
 
-from vtrim.core.config import REPO_ROOT, load_yaml
+from vtrim.core.config import REPO_ROOT
 from vtrim.device.geometry import CrossSectionDimensions, TrimWall
 from vtrim.device.mesh import build_cfet_mesh
+from vtrim.execution.loading import load_yaml
 
 SCALE = 1e-9  # Common fixture unit in metres.
 DIMS = CrossSectionDimensions(8 * SCALE, 2 * SCALE, SCALE, SCALE, 3 * SCALE, 2 * SCALE)

@@ -10,6 +10,8 @@ from vtrim.core.results import RunManifest, RunStatus
 from vtrim.core.units import UnitError, from_si, to_si
 from vtrim.execution.artifacts import read_manifest, write_manifest
 
+TS = "2000-01-01T00:00:00+00:00"
+
 
 def test_unit_round_trip() -> None:
     assert to_si(5.0, "nm") == pytest.approx(5e-9)
@@ -49,6 +51,7 @@ def test_assumed_parameter_needs_explicit_opt_in() -> None:
 
 def test_manifest_round_trip_and_null_metrics(tmp_path: Path) -> None:
     m = RunManifest(
+        created_utc=TS,
         experiment_id="E08",
         run_id="E08-test",
         seed=42,
@@ -64,18 +67,21 @@ def test_manifest_round_trip_and_null_metrics(tmp_path: Path) -> None:
 
 
 def test_manifest_matches_json_schema(tmp_path: Path) -> None:
-    from vtrim.core.config import validate
+    from vtrim.execution.loading import validate
 
-    m = RunManifest(experiment_id="E01", run_id="E01-x", status=RunStatus.UNAVAILABLE)
+    m = RunManifest(
+        created_utc=TS, experiment_id="E01", run_id="E01-x", status=RunStatus.UNAVAILABLE
+    )
     validate(m.model_dump(mode="json"), "run_manifest")
 
 
 def test_manifest_infinity_round_trips_and_nan_is_rejected(tmp_path: Path) -> None:
     from pydantic import ValidationError
 
-    from vtrim.core.config import validate
+    from vtrim.execution.loading import validate
 
     m = RunManifest(
+        created_utc=TS,
         experiment_id="E01",
         run_id="E01-x",
         metrics={"K_condition_number_1": float("inf"), "neg": float("-inf"), "missing": None},
@@ -97,4 +103,6 @@ def test_manifest_infinity_round_trips_and_nan_is_rejected(tmp_path: Path) -> No
     assert read_manifest(path).metrics["K_condition_number_1"] == float("inf")
     validate(json.loads(path.read_text(encoding="utf-8")), "run_manifest")
     with pytest.raises(ValidationError, match="NaN"):
-        RunManifest(experiment_id="E01", run_id="E01-x", metrics={"bad": float("nan")})
+        RunManifest(
+            created_utc=TS, experiment_id="E01", run_id="E01-x", metrics={"bad": float("nan")}
+        )

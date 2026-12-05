@@ -8,7 +8,6 @@ live in ``vtrim.execution.artifacts`` (ADR 0004 section 1, L3).
 from __future__ import annotations
 
 import math
-from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
 
@@ -94,7 +93,7 @@ class RunManifest(BaseModel):
     artifacts: dict[str, str] = Field(default_factory=dict)  # relative path -> sha256
     environment: EnvironmentInfo | None = None
     config: dict[str, ConfigSetting] | None = None
-    created_utc: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    created_utc: str  # required (schema already requires it); set by L3, never defaulted here
 
     @field_validator("metrics")
     @classmethod

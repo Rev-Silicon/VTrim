@@ -11,6 +11,7 @@ class ExperimentSpec:
     title: str
     required_evidence: str
     owner: str
+    target: str | None = None  # "module:function" pipeline entry; None = not implemented
 
 
 EXPERIMENTS: dict[str, ExperimentSpec] = {

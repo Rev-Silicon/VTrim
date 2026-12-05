@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from vtrim.circuit.netlist import MosSpec, build_inverter_deck
-from vtrim.circuit.ngspice import NgspiceRun, run_deck
+from vtrim.circuit.ngspice import NgspiceRun, SimulatorRuntime, run_deck
 from vtrim.core.interfaces import CircuitConfig, FloatArray, ModelLevel, SimStatus, Stimulus
 
 Runner = Callable[..., NgspiceRun]
@@ -73,7 +73,7 @@ def run_inverter(
     stim: Stimulus,
     run_dir: Path,
     *,
-    timeout_s: float = 60.0,
+    runtime: SimulatorRuntime,
     runner: Runner = run_deck,
     is_fixture: bool,
     fidelity: ModelLevel,
@@ -90,7 +90,7 @@ def run_inverter(
     runs: dict[str, NgspiceRun] = {}
     for mode in ("vtc", "tran"):
         deck = build_inverter_deck(mn, mp, mode=mode, clock_period_s=stim.clock_period_s, **common)  # type: ignore[arg-type]
-        runs[mode] = runner(deck, run_dir / mode, timeout_s=timeout_s)
+        runs[mode] = runner(deck, run_dir / mode, runtime=runtime)
     logs = {m: r.logs for m, r in runs.items()}
     bad = next((r.status for r in runs.values() if r.status is not SimStatus.OK), None)
     if bad is not None:

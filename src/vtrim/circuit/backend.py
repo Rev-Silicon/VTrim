@@ -7,8 +7,8 @@ inverter composite (VTC + transient) lives outside the contract, in ``run_invert
 
 A run-level OK next to a NO_BRACKET or AMBIGUOUS metric is intended: the simulation
 succeeded and that one metric could not be extracted. ``monotone_1`` is 1.0 (monotone) or
-0.0. ``model_level`` is always F0 (level-1 synthetic cards). ``timeout_s`` is required; the
-simulator runtime injects it (ADR 0004).
+0.0. ``model_level`` is always F0 (level-1 synthetic cards). ``runtime`` is required: no default
+timeout and no PATH lookup; L3 builds it (ADR 0004).
 
 ``CompactParams`` carries no geometry, so W and L come from the constructor, keyed by
 ``transistor_id``. ``is_fixture`` is a property of this backend (synthetic F0 cards), not of
@@ -27,7 +27,7 @@ import numpy as np
 
 from vtrim.circuit.inverter import delays, vtc_metrics
 from vtrim.circuit.netlist import MosSpec, build_inverter_deck
-from vtrim.circuit.ngspice import NgspiceRun, run_deck
+from vtrim.circuit.ngspice import NgspiceRun, SimulatorRuntime, run_deck
 from vtrim.core.interfaces import (
     LOG_KEYS,
     CircuitConfig,
@@ -99,14 +99,14 @@ class NgspiceInverterBackend:
         geometry_m: Mapping[str, tuple[float, float]],
         *,
         analysis: Analysis,
-        timeout_s: float,
+        runtime: SimulatorRuntime,
         runner: Runner = run_deck,
         is_fixture: bool = True,
     ) -> None:
         self.run_dir = run_dir
         self.geometry_m = dict(geometry_m)  # transistor_id -> (W_m, L_m)
         self.analysis: Analysis = analysis
-        self.timeout_s = timeout_s
+        self.runtime = runtime
         self.runner = runner
         self.model_level = ModelLevel.F0  # level-1 synthetic cards are always F0
         self.is_fixture = is_fixture
@@ -167,7 +167,7 @@ class NgspiceInverterBackend:
             rawfile="out.raw",
         )
         deck = _with_options(deck, circuit.simulator_options)
-        run = self.runner(deck, self.run_dir / self.analysis, timeout_s=self.timeout_s)
+        run = self.runner(deck, self.run_dir / self.analysis, runtime=self.runtime)
         if run.status is not SimStatus.OK:
             return self._failed(run.status, run)
         try:
