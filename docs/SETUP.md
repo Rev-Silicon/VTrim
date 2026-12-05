@@ -140,8 +140,9 @@ there are "not comparable" with the reference.
 - Keep large outputs off the repository and off small home quotas:
   `export VTRIM_RESULTS_DIR=/data/you/vtrim-results`.
 - Long runs survive logout under `tmux` (`tmux new -s vtrim`, detach with `Ctrl-b d`) or
-  `nohup uv run --locked vtrim run <experiment-id> > run.log 2>&1 &`. Experiment runners
-  land with Phase 3 PR 2 and later; until then `vtrim run` is a stub that reports `unavailable`.
+  `nohup uv run --locked vtrim run <experiment-id> > run.log 2>&1 &`. `vtrim run`
+  writes a full run directory, but no experiment E01–E10 has a pipeline yet, so each run ends
+  `unavailable` (exit code 3) until its pipeline lands.
 - Pin BLAS threads as in the next section so results do not depend on the machine's core count.
 - Do not record hostnames in artifacts; use the optional `VTRIM_MACHINE_LABEL` instead.
 
@@ -194,9 +195,9 @@ are global and go before the subcommand: `vtrim --results-dir ~/vtrim-results do
 resolved value with its source. Paths are recorded relative to the repository or with `~`, so
 usernames do not appear.
 
-> **Status.** `vtrim run` writes to the resolved results directory. The ngspice runner itself
-> switches to the resolved executable and timeout in Phase 3 PR 2; until then it finds `ngspice`
-> on `PATH` with a 60 s timeout.
+> **Status.** `vtrim run` writes to the resolved results directory. The ngspice runner uses the
+> resolved executable and timeout (no `PATH` lookup inside the runner, no hidden default); an
+> unresolved executable gives status `unavailable`.
 
 Relative paths inside `machine.toml` resolve against the file's directory; paths from
 environment variables and CLI flags resolve against the current working directory.
