@@ -61,9 +61,14 @@ The merged modules need real adapter code, not just constructor edits. The work 
    - `fe_state` JSON;
    - inverter waveforms and metrics (real ngspice).
 
-   `scripts/capture_snapshots.py` generates them **on the reference platform** of [ADR 0004](0004-execution-environment.md) §6 (CI `ubuntu-24.04`, `workflow_dispatch`), uploads them as a workflow artifact, and commits them under `tests/snapshots/`. They carry a manifest recording the Git commit, the configuration, the dependency and ngspice versions, the seeds, `fidelity` and **`is_fixture: true`**. They are synthetic test fixtures, not experiment results.
+   `scripts/capture_snapshots.py` generates them **on the reference platform** of [ADR 0004](0004-execution-environment.md) §6 (CI `ubuntu-26.04`, `workflow_dispatch`), uploads them as a workflow artifact, and commits them under `tests/snapshots/`. They carry a manifest recording the Git commit, the configuration, the dependency and ngspice versions, the seeds, `fidelity` and **`is_fixture: true`**. They are synthetic test fixtures, not experiment results.
 
-   **Comparison policy** (ADR 0004 §6): text and integer artifacts must match exactly on every platform. Solver floats must match exactly on the reference platform and within `rtol 1e-10` elsewhere. ngspice outputs must match within `rtol 1e-6`, and only with the same ngspice version. Snapshot tests mark which tier each artifact uses.
+   **Comparison policy** (ADR 0004 §6):
+   - Text and integer artifacts must match exactly on every platform.
+   - Solver floats must match within `rtol 1e-13` on the reference environment, and elsewhere within a tolerance scaled by each fixture's recorded condition estimate.
+   - ngspice outputs must match within `rtol 1e-6`, with per-unit absolute tolerances, and only with the same ngspice version.
+
+   Snapshot tests mark which tier each artifact uses. **Enforcement:** the CI `ngspice` job runs the ngspice-tier comparison on every PR with `VTRIM_REQUIRE_NGSPICE=1`, so a missing simulator fails instead of skipping.
 2. **Contract PR.** Types, validation, `CONTRACT_VERSION`, schema for A15, unit tests for every row above, and `docs/INTERFACES.md`. No module changes.
 3. **FE PR.** `program` returns `FerroelectricResult`; call sites updated. The pulse-trace and domain-state goldens stay identical. The `fe_state` golden is regenerated, because item 3 and A15 change `model_id` and the file layout; a migration note records that.
 4. **Electrostatics PR.** An `ElectrostaticsBackend` adapter that wraps `poisson`/`coupling`, with the R6 reshape and K labels; goldens identical.
@@ -83,7 +88,7 @@ These changes freeze as **v0.1.0** when PR 2 merges. Afterwards, any contract ch
 
 ## Not decided here (needs people)
 
-- The integration owner (H-05). Until then the user is the interim approver.
+- The integration owner (H-05). Until then the project lead is the interim approver.
 
 ## Consequences
 

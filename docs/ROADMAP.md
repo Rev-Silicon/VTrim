@@ -9,13 +9,13 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 |---|---|---|---|
 | G0 | Dec 8 | ☐ needs people | Stage-1 abstract (H-01), submission channel and AI policy (H-02), deadline discrepancy (H-03) |
 | G1 | Dec 12 | ◐ | Contract freeze (Phase 2 contract PR), workstream owners (H-05) |
-| G2 | Dec 20 | ◐ 3 of 4 | ✅ solver benchmarks incl. polarization · ✅ FE unit tests · ✅ reference inverter (real ngspice) · ☐ StrongARM sense amp (E06) |
+| G2 | Dec 20 | ◐ 3 of 4 | ✅ solver benchmarks incl. polarization · ✅ FE unit tests · ✅ reference inverter: real ngspice 45.2, synthetic level-1 cards, F0 (main smoke run 47449495928 at 6ad0312: 79 passed) · ☐ StrongARM sense amp (E06) |
 
 ### Phases
 | Phase | Target | State | Depends on |
 |---|---|---|---|
-| 1 Architecture and portability (ADR 0003 rev. 4, ADR 0004) | Dec 4–5 | **active**, PR #7 in review | — |
-| 2 Reference snapshots, contract PR, 3 migration PRs | Dec 5–9 | upcoming | Phase 1 merged |
+| 1 Architecture and portability (ADR 0003 rev. 4, ADR 0004) | Dec 4–5 | **active**: PR #7 reviewed, fixes applied | — |
+| 2 Reference snapshots, contract PR, 3 migration PRs | Dec 5–9 | **active**: snapshot capture branch built, CI capture pending | Phase 1 merged |
 | 3 Execution layer (config, environment manifest, executor, container, setup docs) | Dec 8–10 | upcoming | Phase 2 circuit PR (both touch the ngspice runner, so they are sequenced) |
 | 4 E06 StrongARM sense amplifier | Dec 10–19 | upcoming; netlist work can start Dec 8 | frozen contract (Phase 2), executor (Phase 3) |
 | 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | upcoming | E06, the K→ΔVth compact mapping, sourced parameters |
@@ -26,9 +26,10 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | PR | Scope | State |
 |---|---|---|
 | #1–#6 | G1 foundation, polarization, K_psi, Preisach, ngspice runner, review fixes | merged |
-| #7 | ADR 0003 rev. 4, ADR 0004, status board, H-09 | open, in independent review |
-| `docs/readme-polish` | README for competition reviewers | branch pushed, PR pending review |
-| `docs/q-cir-01` (Codex) | Q-CIR-01 answer | local branch, not pushed |
+| #7 | ADR 0003 rev. 4, ADR 0004, status board, H-09, H-10 | open; independent review: approve after fixes (applied) |
+| `test/reference-snapshots` | Snapshot capture, comparison tests, `ubuntu-26.04` pin, `ngspice` CI job | branch pushed; PR after the CI capture succeeds |
+| `docs/readme-polish` | README for competition reviewers | reviewed; fixes applied; PR next |
+| `docs/q-cir-01` | Q-CIR-01 answer (researcher role) | local branch, not pushed |
 
 ### Experiments
 All artifacts so far are **synthetic fixtures**; no experiment has produced results.
@@ -45,8 +46,8 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 ### Blockers and risks
 - **G2 (Dec 20):** Phases 2–3 use Dec 5–10, which leaves E06 about 9 days. *Mitigation:* start E06 netlist and offset-search work on Dec 8 against the frozen contract; Phase 3 container/docs work can trail into E06 without blocking it.
 - **Jan 24:** the **K_psi → ΔVth compact mapping** is not yet scheduled but E07 needs it. Schedule it right after G2.
-- **Jan 24:** every parameter is still `unresolved`. Unless the team adopts sourced registry values (mentor decision, H-06), E08 results can only be labeled assumed scenarios.
-- **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform; needed before E08 at scale).
+- **Jan 24:** all 54 device-config values (`configs/devices/*.yaml`) are `unresolved`. The registry's 28 literature rows are not yet adopted into the configs (H-10). Until a mentor approves them, E08 can only report assumed scenarios.
+- **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform; needed before E08 at scale), H-10 (sourced device configs).
 - **Local tooling:** ngspice is not installed on the lead's laptop; real circuit runs happen only in CI. Installing via WSL2 (Phase 3 docs) removes this dependency.
 
 ```mermaid
@@ -70,7 +71,7 @@ gantt
 |---|---|---|---|
 | G0 | Dec 8 | Participation confirmed; exact abstract recovered; team, mentor, AI/IP policy clarified | ☐ |
 | G1 | Dec 12 | Repo scaffold, interfaces, schemas, test fixtures, parameter registry, tool check | ◐ scaffold done; contracts not frozen; registry seeded |
-| G2 | Dec 20 | Baseline solver benchmark; FE unit tests; reference inverter / sense-amp runs | ☐ |
+| G2 | Dec 20 | Baseline solver benchmark; FE unit tests; reference inverter / sense-amp runs | ◐ 3 of 4 (see status board) |
 | G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ☐ |
 | G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, B0/B1/B2 comparison | ☐ |
 | G5 | Jan 18 | Demo consumes verified artifacts; claims and figures mapped to evidence; mentor review | ☐ |
