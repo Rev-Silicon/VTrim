@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from vtrim.core.interfaces import PolarizationState
-from vtrim.core.results import write_json_atomic
+from vtrim.execution.artifacts import write_json_atomic
 from vtrim.ferroelectric.preisach import (
     PreisachRelayBackend,
     fe_state_from_doc,

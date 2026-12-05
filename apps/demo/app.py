@@ -11,7 +11,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from vtrim.core.results import read_manifest
+from vtrim.execution.artifacts import read_manifest
 
 RESULTS = Path(__file__).resolve().parents[2] / "results"
 

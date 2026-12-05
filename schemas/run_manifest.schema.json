@@ -7,9 +7,9 @@
   "required": ["schema_version", "experiment_id", "run_id", "status", "model_fidelity", "is_fixture",
                "git_commit", "config_sha256", "seed", "sample_count_requested",
                "sample_count_completed", "parameter_sources", "metrics", "warnings", "artifacts",
-               "created_utc"],
+               "created_utc", "environment", "config"],
   "properties": {
-    "schema_version": {"const": "0.1.0"},
+    "schema_version": {"const": "0.2.0"},
     "experiment_id": {"type": "string"},
     "run_id": {"type": "string"},
     "status": {"enum": ["not_run", "running", "passed", "partial", "failed", "unavailable"]},
@@ -24,6 +24,48 @@
     "metrics": {"type": "object", "additionalProperties": {"anyOf": [{"type": ["number", "null"]}, {"enum": ["Infinity", "-Infinity"]}]}},
     "warnings": {"type": "array", "items": {"type": "string"}},
     "artifacts": {"type": "object", "additionalProperties": {"type": "string"}},
-    "created_utc": {"type": "string"}
+    "created_utc": {"type": "string"},
+    "environment": {"anyOf": [{"$ref": "#/$defs/environment"}, {"type": "null"}]},
+    "config": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": {"$ref": "#/$defs/config_setting"}}]}
+  },
+  "$defs": {
+    "config_setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "source"],
+      "properties": {
+        "value": {"type": ["string", "integer", "null"]},
+        "source": {"enum": ["cli", "env", "file", "default"]}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "machine", "cpu_model", "cpu_isa_flags", "python", "python_implementation",
+                   "numpy", "scipy", "pydantic", "vtrim", "contract_version", "uv_lock_sha256",
+                   "blas_lapack", "openblas_num_threads", "omp_num_threads", "openblas_coretype",
+                   "numpy_simd", "ngspice", "machine_label"],
+      "properties": {
+        "os": {"type": "string"},
+        "machine": {"type": "string"},
+        "cpu_model": {"type": ["string", "null"]},
+        "cpu_isa_flags": {"type": ["array", "null"], "items": {"type": "string"}},
+        "python": {"type": "string"},
+        "python_implementation": {"type": "string"},
+        "numpy": {"type": "string"},
+        "scipy": {"type": "string"},
+        "pydantic": {"type": "string"},
+        "vtrim": {"type": "string"},
+        "contract_version": {"type": "string"},
+        "uv_lock_sha256": {"type": ["string", "null"]},
+        "blas_lapack": {"type": ["string", "null"]},
+        "openblas_num_threads": {"type": ["string", "null"]},
+        "omp_num_threads": {"type": ["string", "null"]},
+        "openblas_coretype": {"type": ["string", "null"]},
+        "numpy_simd": {"type": ["array", "null"], "items": {"type": "string"}},
+        "ngspice": {"type": ["string", "null"]},
+        "machine_label": {"type": ["string", "null"]}
+      }
+    }
   }
 }

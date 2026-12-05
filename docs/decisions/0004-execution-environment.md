@@ -32,7 +32,8 @@ VTrim must produce traceable, reproducible evidence by 24 Jan 2027 without depen
 |---|---|---|
 | `ferroelectric/preisach.py` `save_fe_state`, `load_fe_state` | File I/O in L1 | FE migration PR: pure document conversion stays in L1, file read/write moves to L3. The A15 file format is unchanged |
 | `circuit/ngspice.py` | Hardcoded executable name and 60 s timeout; `shutil.which` reads `PATH` | Phase 3 execution PR: L3 resolves the absolute path and timeout and injects `SimulatorRuntime` |
-| `core/results.py` | Wall clock and `os.urandom` for run ids | Phase 3 config PR: moves to `vtrim.execution` (L3) |
+| `core/results.py` | Wall clock and `os.urandom` for run ids | Phase 3 config PR: run ids and file I/O moved to `vtrim.execution.artifacts`. The `created_utc` default factory (`datetime.now`) remains until Phase 3 PR 2 |
+| `core/config.py` (found by the AST check) | Path I/O: reads schemas, YAML configs and file hashes | Phase 3 PR 2: loading moves to L3; core keeps pure validation |
 
 **Enforcement:**
 - Import-rule tests in `tests/unit/test_import_rules.py` cover the import column of the table.

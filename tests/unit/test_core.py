@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 
 from vtrim.core.provenance import Classification, Parameter, UnresolvedParameterError
-from vtrim.core.results import RunManifest, RunStatus, read_manifest, write_manifest
+from vtrim.core.results import RunManifest, RunStatus
 from vtrim.core.units import UnitError, from_si, to_si
+from vtrim.execution.artifacts import read_manifest, write_manifest
 
 
 def test_unit_round_trip() -> None:
