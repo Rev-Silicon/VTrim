@@ -105,7 +105,7 @@ class TargetOutput:
             if (
                 not isinstance(name, str)
                 or not name
-                or any(c in name for c in "/\:")
+                or any(c in name for c in "/\\:")
                 or ".." in name
             ):
                 raise ValueError(f"unsafe artifact name {name!r}")
