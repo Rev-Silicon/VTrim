@@ -5,6 +5,11 @@ One analysis per result (ADR 0003 A13): ``analysis="vtc"`` gives a DC sweep (``s
 failed run yields empty data and metrics whose value is None with the run status. The
 inverter composite (VTC + transient) lives outside the contract, in ``run_inverter``.
 
+A run-level OK next to a NO_BRACKET or AMBIGUOUS metric is intended: the simulation
+succeeded and that one metric could not be extracted. ``monotone_1`` is 1.0 (monotone) or
+0.0. ``model_level`` is always F0 (level-1 synthetic cards). ``timeout_s`` is required; the
+simulator runtime injects it (ADR 0004).
+
 ``CompactParams`` carries no geometry, so W and L come from the constructor, keyed by
 ``transistor_id``. ``is_fixture`` is a property of this backend (synthetic F0 cards), not of
 ``CircuitResult``.
@@ -12,6 +17,8 @@ inverter composite (VTC + transient) lives outside the contract, in ``run_invert
 
 from __future__ import annotations
 
+import math
+import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Literal
@@ -56,9 +63,27 @@ def _flat_logs(logs: Mapping[str, str]) -> dict[str, str]:
     return out
 
 
+_OPT_KEY = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+_OPT_VALUE = re.compile(r"[A-Za-z0-9_.+\-]+")  # includes e/E exponents; no whitespace or newline
+
+
+def _check_options(options: Mapping[str, str]) -> None:
+    for k, v in options.items():
+        if not _OPT_KEY.fullmatch(k) or not _OPT_VALUE.fullmatch(v):
+            raise ValueError(f"invalid simulator option {k!r}={v!r}")
+
+
+def _mv(value: float | None, status: SimStatus) -> MetricValue:
+    """A metric; a non-finite value becomes FAILED with value None."""
+    if value is not None and not math.isfinite(value):
+        return MetricValue(None, SimStatus.FAILED)
+    return MetricValue(value, status)
+
+
 def _with_options(deck: str, options: Mapping[str, str]) -> str:
     if not options:
         return deck
+    _check_options(options)
     line = ".options " + " ".join(f"{k}={v}" for k, v in sorted(options.items()))
     lines = deck.split("\n")
     at = next(i for i, s in enumerate(lines) if s.startswith(".temp")) + 1
@@ -74,9 +99,8 @@ class NgspiceInverterBackend:
         geometry_m: Mapping[str, tuple[float, float]],
         *,
         analysis: Analysis,
-        timeout_s: float = 60.0,
+        timeout_s: float,
         runner: Runner = run_deck,
-        model_level: ModelLevel = ModelLevel.F0,
         is_fixture: bool = True,
     ) -> None:
         self.run_dir = run_dir
@@ -84,7 +108,7 @@ class NgspiceInverterBackend:
         self.analysis: Analysis = analysis
         self.timeout_s = timeout_s
         self.runner = runner
-        self.model_level = model_level
+        self.model_level = ModelLevel.F0  # level-1 synthetic cards are always F0
         self.is_fixture = is_fixture
 
     def _spec(self, name: str, dev: CompactParams) -> MosSpec:
@@ -96,9 +120,13 @@ class NgspiceInverterBackend:
             dev.Vth_nominal_V, dev.dVth_mismatch_V, dev.dVth_trim_V,
         )  # fmt: skip
 
-    def _failed(self, status: SimStatus, run: NgspiceRun | None) -> CircuitResult:
+    def _failed(
+        self, status: SimStatus, run: NgspiceRun | None, reason: str | None = None
+    ) -> CircuitResult:
         x_q = "sweep_V" if self.analysis == "vtc" else "time_s"
         logs = _flat_logs(run.logs) if run else {}
+        if reason:
+            logs["stderr"] = "\n".join(s for s in (logs.get("stderr", ""), reason) if s)
         rc = _return_code(run.logs.get("return_code")) if run else None
         return CircuitResult(
             np.empty(0), x_q, {}, {}, None, status, rc, logs, self.model_level,
@@ -111,7 +139,11 @@ class NgspiceInverterBackend:
         devices: list[CompactParams],
         stimulus: Stimulus,
     ) -> CircuitResult:
+        if circuit.circuit_id != "inverter":
+            raise ValueError(f"unsupported circuit_id {circuit.circuit_id!r}; expected 'inverter'")
         by_id = {d.transistor_id: d for d in devices}
+        if len(circuit.transistor_map) != 2:
+            raise ValueError("inverter needs exactly one n and one p device in transistor_map")
         pair: dict[TransistorPolarity, MosSpec] = {}
         for dev_name, tid in circuit.transistor_map.items():
             dev = by_id.get(tid)
@@ -121,7 +153,9 @@ class NgspiceInverterBackend:
         if set(pair) != {TransistorPolarity.N, TransistorPolarity.P}:
             raise ValueError("inverter needs exactly one n and one p device in transistor_map")
         if self.analysis == "tran" and stimulus.clock_period_s is None:
-            return self._failed(SimStatus.FAILED, None)  # required for the tran deck
+            return self._failed(
+                SimStatus.FAILED, None, "clock_period_s is required for the transient deck"
+            )
         deck = build_inverter_deck(
             pair[TransistorPolarity.N],
             pair[TransistorPolarity.P],
@@ -158,9 +192,9 @@ class NgspiceInverterBackend:
     def _vtc(vin: FloatArray, vout: FloatArray, cfg: CircuitConfig) -> dict[str, MetricValue]:
         vm, gain, mono, status = vtc_metrics(vin, vout)
         return {
-            "vm_V": MetricValue(vm, status),
-            "gain_max_1": MetricValue(gain, SimStatus.OK),
-            "monotone_1": MetricValue(float(mono), SimStatus.OK),
+            "vm_V": _mv(vm, status),
+            "gain_max_1": _mv(gain, SimStatus.OK),
+            "monotone_1": MetricValue(float(mono), SimStatus.OK),  # 1.0 monotone, 0.0 not
         }
 
     @staticmethod
@@ -169,6 +203,6 @@ class NgspiceInverterBackend:
     ) -> dict[str, MetricValue]:
         hl, lh = delays(t, vin, vout, cfg.VDD_V)
         return {
-            k: MetricValue(v, SimStatus.OK if v is not None else SimStatus.NO_BRACKET)
+            k: _mv(v, SimStatus.OK if v is not None else SimStatus.NO_BRACKET)
             for k, v in (("tp_hl_s", hl), ("tp_lh_s", lh))
         }
