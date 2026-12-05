@@ -73,6 +73,10 @@ def field_result(**kw: Any) -> FieldResult:
         model_level=ModelLevel.F1,
     )
     base.update(kw)
+    if SimStatus(base.get("status", SimStatus.OK)) is not SimStatus.OK:
+        for k in ("phi_V", "E_V_per_m"):  # v0.1.1: None iff status is not OK
+            if k not in kw:
+                base[k] = None
     return FieldResult(**base)
 
 
@@ -130,7 +134,7 @@ def circuit(**kw: Any) -> CircuitResult:
 
 
 def test_version_and_enum_values() -> None:
-    assert CONTRACT_VERSION == "0.1.0"
+    assert CONTRACT_VERSION == "0.1.1"
     assert {m.value for m in StopReason} == {
         "success",
         "pulse_limit",
@@ -688,3 +692,18 @@ def test_protocol_conformance_fixture_backends(outcome: SimStatus) -> None:
 def test_metric_values_must_be_metric_value() -> None:
     with pytest.raises(TypeError, match="MetricValue"):
         circuit(metrics={"vm_V": 0.5})
+
+
+def test_field_arrays_none_iff_status_not_ok() -> None:
+    failed = field_result(status=SimStatus.FAILED, phi_V=None, E_V_per_m=None)
+    assert failed.phi_V is None and failed.E_V_per_m is None
+    with pytest.raises(ValueError, match="status OK requires"):
+        field_result(phi_V=None, E_V_per_m=None)
+    with pytest.raises(ValueError, match="must be None"):
+        field_result(status=SimStatus.FAILED, phi_V=np.zeros(3), E_V_per_m=np.zeros((2, 2)))
+    with pytest.raises(ValueError, match="empty"):
+        field_result(
+            status=SimStatus.FAILED, phi_V=None, E_V_per_m=None, terminal_charge_C_per_m={"a": 1.0}
+        )
+    with pytest.raises(ValueError, match="finite"):
+        field_result(phi_V=np.array([np.nan, 0.0, 0.0]))

@@ -61,6 +61,7 @@ def build_cfet_mesh(
     materials = {0: "sio2"}
     names = {0: "dielectric_fill"}
     terminal_cells: dict[str, list[IntArray]] = {}
+    electrode_regions: dict[str, list[int]] = {}
     for i, rectangle in enumerate(rectangles, 1):
         x0, x1 = np.searchsorted(x_edges, [rectangle.x0_m, rectangle.x1_m])
         y0, y1 = np.searchsorted(y_edges, [rectangle.y0_m, rectangle.y1_m])
@@ -70,6 +71,8 @@ def build_cfet_mesh(
         region[:] = i
         materials[i] = rectangle.material
         names[i] = rectangle.name
+        if rectangle.name.startswith("hzo_"):  # V1 segmented film of tier t drives trim_<t> (A3)
+            electrode_regions.setdefault(f"trim_{rectangle.name[4:]}", []).append(i)
         if rectangle.terminal is not None:
             terminal_cells.setdefault(rectangle.terminal, []).append(cells[y0:y1, x0:x1].ravel())
 
@@ -78,6 +81,12 @@ def build_cfet_mesh(
     if np.unique(all_terminal_nodes).size != all_terminal_nodes.size:
         raise ValueError("distinct conductors share mesh nodes")
     geometry = Geometry(
-        device_id, coords, cells.reshape(-1, 4), region_grid.ravel(), materials, terminals
+        device_id,
+        coords,
+        cells.reshape(-1, 4),
+        region_grid.ravel(),
+        materials,
+        terminals,
+        electrode_regions={k: tuple(v) for k, v in electrode_regions.items()},
     )
     return RectilinearMesh(geometry, x_edges, y_edges, names)
