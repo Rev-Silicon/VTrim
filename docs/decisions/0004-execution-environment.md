@@ -120,13 +120,13 @@ Alongside it, the manifest records:
 - **Reference platform:** GitHub Actions pinned to **`ubuntu-26.04`**, the image `ubuntu-latest` maps to as of December 2026. Every ngspice run so far (ngspice 45.2) used it, whereas 24.04 ships an older ngspice.
   - **Pinning:** the pin lands in the Phase 2 snapshot PR, because snapshots must come from the pinned platform.
   - **Software:** Python 3.12 via `.python-version`, with the patch version recorded; dependencies from `uv.lock`; ngspice from the image's apt package. The version recorded on the first pinned run becomes the reference, and `doctor` warns on a mismatch.
-  - **CPU determinism:** hosted runners have mixed CPUs, and OpenBLAS and numpy dispatch kernels per CPU. The capture and CI jobs therefore set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1` and `OPENBLAS_CORETYPE=Haswell`.
+  - **CPU determinism:** hosted runners have mixed CPUs, and OpenBLAS and numpy dispatch kernels per CPU. The capture and CI jobs therefore set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1` and `OPENBLAS_CORETYPE=Haswell`. That setting does not control numpy's own SIMD dispatch (AVX-512 versus AVX2 can move `np.exp` by 1 ULP, changing hashes over floats), so the comparison tolerates hash-only differences within `rtol 1e-13`, and the manifest records `numpy_simd` for information.
 - **Container:** an optional `Dockerfile`/devcontainer on `ubuntu:26.04` (pinned by digest) with the same apt ngspice and `uv sync --locked`. Docker stays optional; native Ubuntu, WSL2 and Windows remain supported.
 
 | Artifact | Reference environment | Other environments |
 |---|---|---|
 | Text and integers: generated decks, FE domain-state arrays, seeds, config hashes; structure, keys and strings of `fe_state` JSON | **Exact** | **Exact** |
-| Floats from VTrim's own solvers: φ, terminal charges, K_psi, α_g, P traces, float arrays inside `fe_state` | `rtol = 1e-13`. Bitwise equality is expected; a mismatch is reported as a warning | `rtol = max(1e-10, 100·κ̂·ε)`, where κ̂ is a 1-norm condition estimate recorded per fixture at capture. Hashes over floats (e.g. `population_sha256`) are compared only on the reference environment |
+| Floats from VTrim's own solvers: φ, terminal charges, K_psi, α_g, P traces, float arrays inside `fe_state` | `rtol = 1e-13`. Bitwise equality is expected; a mismatch is reported as a warning | `rtol = max(1e-10, 100·κ̂·ε)`, where κ̂ is a 1-norm condition estimate recorded per fixture at capture. Hashes over floats (e.g. `population_sha256`) are compared only on the reference environment, where a hash-only difference with floats within `rtol 1e-13` is a warning (numpy SIMD path) |
 | ngspice waveforms and extracted metrics | `rtol = 1e-6`, absolute tolerance by unit suffix (`_V` 1e-9, `_s` 1e-15, `_A` 1e-12, otherwise 1e-9). Transient waveforms are interpolated onto the reference time grid. **A version mismatch is a failure** | Same tolerances, **only with the same ngspice version**; otherwise reported as "not comparable", never as a failure of the physics |
 
 **Why these tolerances:**

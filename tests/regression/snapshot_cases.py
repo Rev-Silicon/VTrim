@@ -490,6 +490,15 @@ def _sha256_lf(path: Path) -> str | None:
         return None
 
 
+def _numpy_simd() -> list[str] | None:
+    """Sorted names of the SIMD features numpy enabled; None if numpy does not expose them."""
+    try:
+        from numpy._core._multiarray_umath import __cpu_features__ as feats
+    except ImportError:
+        return None
+    return sorted(k for k, v in feats.items() if v)
+
+
 def environment(repo: Path | None = None) -> dict[str, Any]:
     import numpy
     import pydantic
@@ -505,6 +514,7 @@ def environment(repo: Path | None = None) -> dict[str, Any]:
         "scipy": scipy.__version__,
         "pydantic": pydantic.__version__,
         "blas_lapack": _blas(),
+        "numpy_simd": _numpy_simd(),  # informational only, not compared (not in ENV_KEYS)
         "threads": {k: os.environ.get(k) for k in THREAD_ENV},
         **_cpu(),
         "ngspice": ngspice_version(),

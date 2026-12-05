@@ -26,6 +26,7 @@ from vtrim.core.interfaces import (
     FerroelectricResult,
     FieldResult,
     Geometry,
+    MeshConvergence,
     MetricValue,
     ModelLevel,
     Observation,
@@ -74,6 +75,20 @@ def field_result(**kw: Any) -> FieldResult:
     return FieldResult(**base)
 
 
+def conv(**kw: Any) -> MeshConvergence:
+    base: dict[str, Any] = dict(
+        quantity="K_psi",
+        levels=3,
+        refinement_ratio=2.0,
+        monotone=True,
+        asymptotic=True,
+        gci_fine_max=0.001,
+        limit=0.01,
+    )
+    base.update(kw)
+    return MeshConvergence(**base)
+
+
 def k_kw(cols: tuple[str, ...]) -> dict[str, Any]:
     """Valid K fixtures in channel space: V1 (2 x 2, rank 2) and V2 (2 x 1, rank 1, cond inf)."""
     if len(cols) == 1:
@@ -93,6 +108,7 @@ def k_kw(cols: tuple[str, ...]) -> dict[str, Any]:
         K_condition_number=cond,
         alpha_g=np.array([0.4, 0.5]),
         coupling_status=SimStatus.OK,
+        K_convergence=conv(),
     )
 
 
@@ -246,6 +262,52 @@ def test_coupling_status_iff_k_present() -> None:
     assert field_result(coupling_status=SimStatus.FAILED).K_V_m2_per_C is None
     assert field_result(coupling_status=SimStatus.UNAVAILABLE).coupling_status is not None
     assert field_result(status=SimStatus.NONCONVERGED).status is SimStatus.NONCONVERGED
+
+
+def test_mesh_convergence_validation_and_passed() -> None:
+    assert conv().passed
+    assert conv(gci_fine_max=0.01).passed  # equal to the limit passes
+    assert not conv(gci_fine_max=0.02).passed
+    assert not conv(gci_fine_max=None).passed
+    assert not conv(asymptotic=False, gci_fine_max=None).passed
+    for bad in (
+        dict(levels=2),
+        dict(levels=True),
+        dict(refinement_ratio=1.0),
+        dict(refinement_ratio=float("inf")),
+        dict(limit=0.0),
+        dict(limit=float("inf")),
+        dict(gci_fine_max=-1e-3),
+        dict(gci_fine_max=float("nan")),
+        dict(asymptotic=False),  # gci must be None unless asymptotic
+        dict(monotone=False),  # asymptotic implies monotone
+        dict(quantity=""),
+    ):
+        with pytest.raises(ValueError):
+            conv(**bad)
+
+
+def test_coupling_ok_requires_passed_mesh_convergence() -> None:
+    no_conv = {**k_kw(("a", "b")), "K_convergence": None}
+    with pytest.raises(ValueError, match="K_convergence"):
+        field_result(**no_conv)
+    with pytest.raises(ValueError, match="K_convergence"):
+        field_result(**{**k_kw(("a", "b")), "K_convergence": conv(gci_fine_max=0.5)})
+    with pytest.raises(ValueError, match="K_convergence"):
+        field_result(
+            **{**k_kw(("a", "b")), "K_convergence": conv(asymptotic=False, gci_fine_max=None)}
+        )
+    # unconverged: K is not representable; failure evidence rides along with K=None
+    bad = conv(gci_fine_max=0.5)
+    f = field_result(coupling_status=SimStatus.NONCONVERGED, K_convergence=bad)
+    assert f.K_V_m2_per_C is None and f.K_convergence is bad
+    with pytest.raises(ValueError, match="coupling_status"):
+        field_result(K_convergence=bad)  # evidence without any coupling status
+    with pytest.raises(ValueError, match="K present iff OK"):
+        field_result(coupling_status=SimStatus.OK, K_convergence=conv())
+    # V2 rank-deficient K with passed convergence is valid
+    v2 = field_result(**k_kw(("trim_shared",)))
+    assert v2.K_condition_number == float("inf") and v2.K_convergence is not None
 
 
 def test_coupling_not_requested() -> None:

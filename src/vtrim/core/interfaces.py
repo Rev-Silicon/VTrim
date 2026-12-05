@@ -240,6 +240,44 @@ class PolarizationState:
         )
 
 
+@dataclass(frozen=True)
+class MeshConvergence:
+    """Mesh-convergence evidence for a quantity (ADR 0003 A18; cf. ``GridConvergence``).
+
+    ``gci_fine_max`` is the maximum relative fine-grid GCI over the K entries, defined only
+    when the sequence is ``asymptotic``. ``limit`` is supplied by the experiment config.
+    """
+
+    quantity: str
+    levels: int
+    refinement_ratio: float
+    monotone: bool
+    asymptotic: bool
+    gci_fine_max: float | None
+    limit: float
+
+    def __post_init__(self) -> None:
+        if not self.quantity:
+            raise ValueError("MeshConvergence.quantity must be non-empty")
+        if isinstance(self.levels, bool) or self.levels < 3:
+            raise ValueError("MeshConvergence.levels must be an integer >= 3")
+        if not (math.isfinite(self.refinement_ratio) and self.refinement_ratio > 1.0):
+            raise ValueError("refinement_ratio must be finite and > 1")
+        if not (math.isfinite(self.limit) and self.limit > 0.0):
+            raise ValueError("limit must be finite and > 0")
+        if self.asymptotic and not self.monotone:
+            raise ValueError("an asymptotic sequence is monotone")
+        if self.gci_fine_max is not None:
+            if not self.asymptotic:
+                raise ValueError("gci_fine_max is None unless the sequence is asymptotic")
+            if not (math.isfinite(self.gci_fine_max) and self.gci_fine_max >= 0.0):
+                raise ValueError("gci_fine_max must be finite and >= 0")
+
+    @property
+    def passed(self) -> bool:
+        return self.asymptotic and self.gci_fine_max is not None and self.gci_fine_max <= self.limit
+
+
 @dataclass(frozen=True, eq=False)
 class FieldResult:
     """Electrostatic solution plus optional labeled coupling matrix.
@@ -249,13 +287,18 @@ class FieldResult:
     P . n_tc with n_tc pointing from film to channel. ``K_*`` is None when coupling was not
     requested or could not be produced; ``coupling_status`` None means not requested.
 
-    K is present if and only if ``coupling_status`` is OK, and then ``status`` is OK too.
+    K is present if and only if ``coupling_status`` is OK, and then ``status`` is OK too and
+    ``K_convergence`` is present and ``passed`` (ADR 0003 A18). A K that failed or never had
+    its mesh convergence checked is ``coupling_status`` NONCONVERGED (or FAILED/UNAVAILABLE)
+    with K None; ``K_convergence`` may then carry the failure evidence.
     The SVD diagnostics are taken in channel space: ``K_singular_values`` has one entry
     per row, zero-padded and descending, so a single shared control (V2, 2 x 1) has
     sigma_2 = 0, rank 1 and ``K_condition_number`` = ``inf``. ``inf`` holds exactly when
     ``K_rank < len(K_rows)``. A K from an unconverged mesh is deliberately not representable
-    as OK: mesh convergence (GCI) is a study result in the run manifest (E01), not a
-    per-solve status.
+    as OK. An unconverged K is never placed in a ``FieldResult``; L3 may keep it as a diagnostic
+    artifact in the run directory, labeled ``validated: false``. Compact, circuit and
+    calibration code consume only ``FieldResult`` and cannot read run-directory files
+    (ADR 0004 section 1), so they cannot consume it.
     """
 
     phi_V: FloatArray  # (n_nodes,)
@@ -274,6 +317,7 @@ class FieldResult:
     K_rank: int | None = None
     K_condition_number: float | None = None
     coupling_status: SimStatus | None = None
+    K_convergence: MeshConvergence | None = None
 
     def __post_init__(self) -> None:
         _set(self, "status", SimStatus(self.status))
@@ -305,12 +349,16 @@ class FieldResult:
                 raise ValueError("K labels and diagnostics require K_V_m2_per_C")
             if self.coupling_status is SimStatus.OK:
                 raise ValueError("coupling_status OK requires K_V_m2_per_C (K present iff OK)")
+            if self.K_convergence is not None and self.coupling_status is None:
+                raise ValueError("K_convergence evidence requires a coupling_status")
             return
         # K present: every check below is in channel space (rows n, p), as in coupling.py.
         if self.coupling_status is not SimStatus.OK:
             raise ValueError("K present requires coupling_status == SimStatus.OK")
         if self.status is not SimStatus.OK:
             raise ValueError("K present requires the field status to be SimStatus.OK")
+        if self.K_convergence is None or not self.K_convergence.passed:
+            raise ValueError("K present requires K_convergence present and passed")
         if not set(self.K_rows) <= {"n", "p"}:
             raise ValueError("K_rows must be a subset of ('n', 'p')")
         k = _readonly(self.K_V_m2_per_C, np.float64)

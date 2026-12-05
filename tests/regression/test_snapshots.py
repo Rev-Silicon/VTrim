@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -57,20 +58,57 @@ def _same_env() -> bool:
     return not drift
 
 
-def _split(x: Any, same_env: bool, floats: list[float], key: str = "") -> Any:
-    """Skeleton (ints, strings, keys, structure kept; floats blanked) plus the flat float list."""
+def _split(
+    x: Any, same_env: bool, floats: list[float], key: str = "", paths: list[str] | None = None
+) -> Any:
+    """Skeleton (ints, strings, keys, structure kept; floats blanked) plus the flat float list.
+
+    ``key`` is the JSON path of ``x``; ``paths`` (if given) receives the path of every float, so
+    tolerances can be scaled per array instead of over the whole file.
+    """
     if isinstance(x, dict):
-        return {k: _split(v, same_env, floats, k) for k, v in x.items()}
+        return {k: _split(v, same_env, floats, f"{key}/{k}", paths) for k, v in x.items()}
     if isinstance(x, list):
-        return [_split(v, same_env, floats, key) for v in x]
+        return [_split(v, same_env, floats, key, paths) for v in x]
     if isinstance(x, float):
         floats.append(x)
+        if paths is not None:
+            paths.append(key)
         return FLOAT_MARK
-    if isinstance(x, str) and key in HASH_KEYS and not same_env:
+    leaf = key.rsplit("/", 1)[-1]
+    if isinstance(x, str) and leaf in HASH_KEYS and not same_env:
         return "<hash>"
     if isinstance(x, str) and not same_env and x.startswith("preisach_relay/"):
         return x.rsplit("/", 1)[0]  # model_id embeds the population hash
     return x
+
+
+def _assert_close(
+    x: NDArray[np.float64],
+    y: NDArray[np.float64],
+    rtol: float,
+    atol: NDArray[np.float64],
+    paths: list[str],
+    name: str,
+) -> None:
+    """|x - y| <= atol + rtol*|y| elementwise (atol per array); report the worst offender."""
+    assert x.shape == y.shape, f"{name}: float count differs"
+    excess = np.abs(x - y) - (atol + rtol * np.abs(y))
+    if x.size and float(excess.max()) > 0.0:
+        i = int(excess.argmax())
+        raise AssertionError(
+            f"{name}: {int((excess > 0).sum())} floats out of tolerance; worst at {paths[i]}: "
+            f"{x[i]!r} vs reference {y[i]!r} (rtol={rtol:g}, atol={float(atol[i]):g})"
+        )
+
+
+def _per_array_scale(values: NDArray[np.float64], paths: list[str]) -> NDArray[np.float64]:
+    """max|ref| of the array each value belongs to (same JSON path), for the absolute tolerance."""
+    scale = np.zeros_like(values)
+    for path in set(paths):
+        mask = np.array([q == path for q in paths])
+        scale[mask] = np.abs(values[mask]).max()
+    return scale
 
 
 def _compare_floats(name: str, cur: bytes, ref: bytes, same_env: bool, kappa: float | None) -> None:
@@ -78,17 +116,27 @@ def _compare_floats(name: str, cur: bytes, ref: bytes, same_env: bool, kappa: fl
         return
     fa: list[float] = []
     fb: list[float] = []
-    sa = _split(json.loads(cur), same_env, fa)
-    sb = _split(json.loads(ref), same_env, fb)
+    pb: list[str] = []
+    # Hashes are blanked here on every environment; on the reference environment a hash-only
+    # difference is judged below (numpy SIMD dispatch can move np.exp by 1 ULP between CPUs).
+    sa = _split(json.loads(cur), False, fa)
+    sb = _split(json.loads(ref), False, fb, paths=pb)
     assert sa == sb, f"{name}: ints, strings, keys or structure differ"
     x, y = np.array(fa), np.array(fb)
-    scale = float(np.abs(y).max()) if y.size else 0.0
+    scale = _per_array_scale(y, pb)  # per array: a large array must not hide a small one
     if same_env:
-        np.testing.assert_allclose(x, y, rtol=1e-13, atol=1e-15 * scale, err_msg=name)
-        warnings.warn(f"{name}: not bitwise equal on the reference environment", stacklevel=2)
+        _assert_close(x, y, 1e-13, 1e-15 * scale, pb, name)
+        hashes_differ = _split(json.loads(cur), True, []) != _split(json.loads(ref), True, [])
+        if hashes_differ:
+            warnings.warn(
+                f"{name}: bitwise/hash mismatch, numpy SIMD path (floats within rtol 1e-13)",
+                stacklevel=2,
+            )
+        else:
+            warnings.warn(f"{name}: not bitwise equal on the reference environment", stacklevel=2)
     else:
         rtol = max(1e-10, 100.0 * kappa * EPS) if kappa is not None else 1e-10
-        np.testing.assert_allclose(x, y, rtol=rtol, atol=1e-12 * scale, err_msg=name)
+        _assert_close(x, y, rtol, 1e-12 * scale, pb, name)
 
 
 def atol_for_key(key: str) -> float:

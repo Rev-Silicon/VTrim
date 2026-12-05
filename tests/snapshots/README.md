@@ -32,9 +32,12 @@ every captured artifact is listed in the manifest.
 
 CI sets `VTRIM_REFERENCE_ENV=1`: if the environment drifts from the manifest (for example a new
 Python patch release), the tests fail and the snapshots must be recaptured, instead of silently
-falling back to cross-platform tolerances. On the reference environment, `sha256` and `model_id`
-are compared exactly, so a last-bit float change in `fe_state` fails through the hash rather than
-producing the bitwise-mismatch warning.
+falling back to cross-platform tolerances. On the reference environment, if every `fe_state` float is within `rtol=1e-13` but `sha256` or
+`model_id` differ, the test only warns ("bitwise/hash mismatch, numpy SIMD path"): numpy picks
+SIMD kernels per CPU (AVX-512 versus AVX2), so `np.exp` can differ by 1 ULP and change the hash
+(`OPENBLAS_CORETYPE` does not control this). Ints, strings, keys, structure and floats beyond
+`1e-13` still fail. The enabled SIMD features are recorded as `environment.numpy_simd` for
+information; they are not compared.
 
 `kappa_hat` is a 1-norm lower-bound estimate. For the coupling files it is a proxy taken from the
 V1 grid of the same mesh, because `extract_coupling` does not expose its own system. With
