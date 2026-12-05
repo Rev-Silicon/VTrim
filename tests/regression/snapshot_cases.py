@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -400,8 +401,8 @@ def ngspice_version() -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     text = _lf((out.stdout + out.stderr).decode("utf-8", "replace"))
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    return " | ".join(lines[:2]) if lines else "unknown"
+    found = re.search(r"ngspice-(\S+)", text)
+    return found.group(1) if found else "unknown"
 
 
 def ngspice_cases(
