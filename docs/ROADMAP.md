@@ -16,10 +16,10 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 |---|---|---|---|
 | 1 Architecture (ADR 0003 rev. 4, ADR 0004) | Dec 4–5 | ✅ done (#7, #8) | — |
 | 2 Reference snapshots, contract, FE/ES/circuit migrations | Dec 5–9 | ✅ done Dec 5 (#9–#13) | — |
-| 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | **active** | Phase 2 |
-| 4 E06 StrongARM sense amplifier | Dec 10–19 | upcoming; can start now in parallel | frozen contract ✅, executor (Phase 3) |
+| 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | ✅ done Dec 5 (#15–#17); `ProcessExecutor` deferred (serial only) | Phase 2 |
+| 4 E06 StrongARM sense amplifier | Dec 10–19 | **active**: branch `feat/E06-strongarm` | frozen contract ✅, executor ✅ |
 | 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | upcoming | E06, the K→ΔVth compact mapping, sourced parameters (H-10) |
-| 6 Research dashboard | Jan 4–15 | upcoming | executor and manifests (Phase 3), real artifacts |
+| 6 Research dashboard | Jan 4–15 | upcoming | executor and manifests ✅, real artifacts |
 | 7 Freeze and submit | Jan 18–24 | upcoming | all |
 
 ### Pull requests
@@ -30,6 +30,10 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | #9 | Reference snapshots (ubuntu-26.04), per-PR `ngspice` CI job | merged |
 | #10 | Contract v0.1.0 (four review rounds; project-lead approval) | merged |
 | #11–#13 | FE, electrostatics (+ contract v0.1.1), circuit migrations | merged |
+| #14 | Status board: Phase 2 complete | merged |
+| #15 | Execution layer 1: config precedence, environment block, `vtrim doctor`, layer rules (RunManifest 0.2.0, project-lead approval) | merged |
+| #16 | Optional container (pinned ubuntu 26.04, ngspice, uv), devcontainer, SETUP.md for Windows, WSL2, Linux and remote hosts | merged |
+| #17 | Execution layer 2: injected `SimulatorRuntime`, executor, per-sample seeds, run directory and `vtrim run` lifecycle; layer-rule allowlist empty (`created_utc` required, project-lead approval) | merged |
 | `docs/q-cir-01` | Q-CIR-01 answer (researcher role) | local branch, not pushed |
 
 ### Experiments
@@ -42,14 +46,15 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 | E03 coupling | validated-K assembly with mesh-convergence evidence. Observed on the V1 fixture: not converged at subdivisions (1,2,4) or (2,4,8); converged at (4,8,16) with matrix-scale GCI ≈ 3e-3 (fixture only). K→ΔVth mapping not started | F1 |
 | E04 transistor | level-1 DC sweep only | F0 |
 | E05 inverter | `CircuitBackend` adapter with per-metric status; real ngspice in CI; synthetic cards | F0 |
-| E06–E10 | not started | — |
+| E06 sense amp | branch `feat/E06-strongarm` created; no work yet | — |
+| E07–E10 | not started | — |
 
 ### Blockers and risks
-- **G2 (Dec 20):** Phase 2 finished four days early, so E06 has buffer. Start the netlist and offset-search work now, in parallel with Phase 3.
+- **G2 (Dec 20):** Phases 2 and 3 finished early (Dec 5), so E06 starts with about two weeks of buffer. Every `vtrim run` still ends `unavailable` until a pipeline target lands; E06 should be the first.
 - **Jan 24:** the **K_psi → ΔVth compact mapping** is unscheduled but E07 needs it. Schedule it right after G2.
 - **Jan 24:** all 54 device-config values are `unresolved` (H-10). Until a mentor approves sourced values, E08 can only report assumed scenarios.
 - **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform), H-10 (sourced device configs).
-- **Local tooling:** ngspice is not installed locally; real circuit runs happen in CI only until the Phase 3 WSL2 setup notes land.
+- **Local tooling:** ngspice is not installed on the lead's Windows machine. Real circuit runs happen in CI, or on WSL2, Linux or the optional container as described in [SETUP.md](SETUP.md).
 
 ```mermaid
 gantt
@@ -71,7 +76,7 @@ gantt
 | Gate | Date | Exit criteria | Status |
 |---|---|---|---|
 | G0 | Dec 8 | Participation confirmed; exact abstract recovered; team, mentor, AI/IP policy clarified | ☐ |
-| G1 | Dec 12 | Repo scaffold, interfaces, schemas, test fixtures, parameter registry, tool check | ◐ scaffold done; contracts not frozen; registry seeded |
+| G1 | Dec 12 | Repo scaffold, interfaces, schemas, test fixtures, parameter registry, tool check | ◐ scaffold done; contract frozen (v0.1.1); registry seeded; owners pending (H-05) |
 | G2 | Dec 20 | Baseline solver benchmark; FE unit tests; reference inverter / sense-amp runs | ◐ 3 of 4 (see status board) |
 | G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ☐ |
 | G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, B0/B1/B2 comparison | ☐ |
