@@ -36,10 +36,9 @@
       "pattern": "^[0-9a-f]{64}$"
     },
     "model_state": {
+      "description": "Empty for preisach_relay (maxProperties 0, as the loader requires). A model with state needs a schema_version bump and its own model_state definition.",
       "type": "object",
-      "additionalProperties": {
-        "type": "array"
-      }
+      "maxProperties": 0
     },
     "mode": {
       "enum": [

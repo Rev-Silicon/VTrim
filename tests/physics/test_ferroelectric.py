@@ -284,8 +284,11 @@ def test_fe_rejects_mismatched_inputs() -> None:
     s = be.initial_state(-1)
     with pytest.raises(ValueError, match="electrode_id"):
         step(be, s, pulse(0.0, 1e-6), LocalField("trim_p", 0.0), T_K)
-    with pytest.raises(ValueError, match="different model|population"):
+    with pytest.raises(ValueError, match="different population"):
         step(other, s, pulse(0.0, 1e-6), LocalField(EL, 0.0), T_K)
+    other_mode = PreisachRelayBackend(be.population, RelayMode.NLS_DETERMINISTIC)
+    with pytest.raises(ValueError, match="different model or mode"):
+        step(other_mode, s, pulse(0.0, 1e-6), LocalField(EL, 0.0), T_K)
     with pytest.raises(ValueError, match="duration"):
         step(be, s, pulse(0.0, 0.0), LocalField(EL, 0.0), T_K)
     with pytest.raises(ValueError, match="unresolved"):
