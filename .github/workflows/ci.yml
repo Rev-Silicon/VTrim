@@ -10,7 +10,12 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_CORETYPE: Haswell
+      VTRIM_REFERENCE_ENV: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -25,3 +30,22 @@ jobs:
         run: |
           big=$(git ls-files -z | xargs -0 -I{} find {} -maxdepth 0 -size +2M -not -name '*.pdf' -print)
           if [ -n "$big" ]; then echo "Large files tracked:"; echo "$big"; exit 1; fi
+
+  ngspice:
+    # Enforces the ngspice reference snapshots on every PR: missing ngspice or a version mismatch fails.
+    runs-on: ubuntu-26.04
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_CORETYPE: Haswell
+      VTRIM_REFERENCE_ENV: "1"
+      VTRIM_REQUIRE_NGSPICE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install ngspice
+        run: sudo apt-get update && sudo apt-get install -y ngspice
+      - run: uv sync --locked
+      - run: uv run --locked pytest -q -m needs_ngspice

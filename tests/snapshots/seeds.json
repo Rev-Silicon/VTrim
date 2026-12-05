@@ -1,0 +1,7 @@
+{
+ "case": "seeds",
+ "classification": "assumed",
+ "fe_population_seed": 1,
+ "is_fixture": true,
+ "rng": "numpy SeedSequence/default_rng"
+}
