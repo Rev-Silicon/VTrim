@@ -166,6 +166,9 @@ STRONGARM_TOPOLOGY: dict[str, tuple[str, str, str, str, str]] = {
 }
 
 
+CLOCK_EDGE_FRAC = 0.01  # clock rise/fall time as a fraction of the period
+
+
 def build_strongarm_deck(
     devices: dict[str, MosSpec],
     *,
@@ -193,7 +196,7 @@ def build_strongarm_deck(
             raise ValueError(f"{role} must be polarity {pol!r}")
         placed.append(replace(devices[role], name=role[1:], drain=d, gate=g, source=s, bulk=b))
     T = clock_period_s
-    edge = T / 100
+    edge = T * CLOCK_EDGE_FRAC
     clk = f"PULSE(0 {_g(vdd_V)} {_g(T / 2)} {_g(edge)} {_g(edge)} {_g(T / 2 - 2 * edge)} {_g(T)})"
     return render(
         "sense_amp/strongarm.cir.tmpl",

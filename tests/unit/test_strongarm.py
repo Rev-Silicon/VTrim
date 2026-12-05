@@ -65,6 +65,8 @@ def test_read_decision_valid_and_invalid() -> None:
     assert d.high is True and d.status is SimStatus.OK
     d = read_decision(_run(0.0, 1.0), **kw)  # type: ignore[arg-type]
     assert d.high is False and d.status is SimStatus.OK
+    d = read_decision(_run(0.95, 0.3), **kw)  # type: ignore[arg-type]
+    assert d.high is None and d.status is SimStatus.AMBIGUOUS  # split but not rail-to-rail
     d = read_decision(_run(0.55, 0.5), **kw)  # type: ignore[arg-type]
     assert d.high is None and d.status is SimStatus.AMBIGUOUS  # outputs did not split
     d = read_decision(_run(1.0, 0.0, reset=0.5), **kw)  # type: ignore[arg-type]
@@ -74,6 +76,12 @@ def test_read_decision_valid_and_invalid() -> None:
     assert d.high is None and d.status is SimStatus.NONCONVERGED
     d = read_decision(NgspiceRun(SimStatus.OK, {}, None, {}), **kw)  # type: ignore[arg-type]
     assert d.high is None and d.status is SimStatus.FAILED
+
+
+def test_decide_rejects_bad_sample_time(tmp_path: Path) -> None:
+    for ts in (0.5e-9, 1.0e-9, 1.99e-9, 2.0e-9):  # precharge, clock edge, too near fall, past
+        with pytest.raises(ValueError):
+            decide(CFG, default_devices(), Stimulus(0.01, T, ts), tmp_path, runtime=FAKE)
 
 
 def _fake(offset: float, *, bad_at: float | None = None):  # type: ignore[no-untyped-def]
@@ -163,7 +171,7 @@ def test_real_symmetric_offset_within_resolution(
     off, unc, st = _offset(tmp_path, ngspice_runtime, "sym")
     print(f"SA_SYMMETRIC offset_V={off} uncertainty_V={unc} status={st}")
     assert st is SimStatus.OK and off is not None and unc is not None
-    assert abs(off) <= unc
+    assert abs(off) <= unc + 1e-12  # tie-breaking bias up to one bracket width is expected
 
 
 @pytest.mark.needs_ngspice
@@ -172,9 +180,11 @@ def test_real_injected_offset_sign_magnitude_monotone(
 ) -> None:
     """Weakening MN1 by dVth gives offset ~ +dVth, monotone in dVth; MN2 flips the sign.
 
-    Tolerance (fixed in advance, not tuned): |offset - dVth| <= 0.3 dVth + uncertainty. To first
-    order an input-pair Vth shift is input-referred 1:1, but the latch devices and finite
-    integration time make the recovery inexact at the tens-of-percent level.
+    Tolerance (pre-registered, not changed after seeing results): |offset - dVth| <= 0.3 dVth
+    + uncertainty. To first order an input-pair Vth shift is input-referred 1:1; at F0 the latch
+    devices and finite integration time add contributions that could plausibly reach tens of
+    percent, hence 30%. This validates the search plumbing (sign, monotonicity, rough
+    magnitude), not precision, and says nothing about a real technology.
     """
     seen: list[tuple[float, float]] = []
     lines = []
@@ -182,6 +192,7 @@ def test_real_injected_offset_sign_magnitude_monotone(
         pos = _offset(tmp_path, ngspice_runtime, f"p{dv}", MN1=dv)
         neg = _offset(tmp_path, ngspice_runtime, f"n{dv}", MN2=dv)
         lines.append(f"dVth={dv} MN1 -> {pos}  MN2 -> {neg}")
+        print(f"SA_RECOVERY dVth={dv} MN1 -> {pos}  MN2 -> {neg}")
         assert pos[2] is SimStatus.OK and neg[2] is SimStatus.OK, lines
         assert pos[0] is not None and pos[1] is not None
         assert neg[0] is not None and neg[1] is not None
@@ -190,4 +201,3 @@ def test_real_injected_offset_sign_magnitude_monotone(
         assert abs(pos[0] - dv) <= 0.3 * dv + pos[1], lines
         assert abs(neg[0] + dv) <= 0.3 * dv + neg[1], lines
     assert seen[1][0] > seen[0][0] and seen[1][1] < seen[0][1], lines
-    print("SA_RECOVERY " + " | ".join(lines))

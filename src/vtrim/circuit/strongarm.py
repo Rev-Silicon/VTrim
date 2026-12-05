@@ -13,9 +13,14 @@ Conventions (SI, signed Vth):
   polarities: ``vto = Vth_nom + dVth``. A positive dVth raises Vth_n (weaker nFET) and moves
   Vth_p toward zero, i.e. |Vth_p| shrinks (STRONGER pFET). Weakening MN1 (+dVth) therefore gives
   a positive offset; weakening MN2 gives a negative offset.
-* A decision is valid only if the outputs were precharged before the final evaluate phase and
-  split by at least ``min_split_frac * VDD`` at the sample time. Otherwise the status is
-  AMBIGUOUS and no decision is returned, never a guess.
+* A decision is valid only if both outputs were >= ``min_reset_frac * VDD`` at the reset check
+  (at least 2 clock edge times before clk rises in the final cycle) and, at the sample time (at
+  least 2 edge times before clk falls), the higher output is >= ``rail_frac * VDD`` and the lower
+  <= ``(1 - rail_frac) * VDD`` (rail-to-rail). Otherwise the status is AMBIGUOUS and no decision
+  is returned, never a guess. A sample time outside the evaluate phase raises ValueError.
+* Limitation: on a perfectly symmetric circuit the decision at dVin = 0 is set by numerical
+  tie-breaking, so a bias of up to one bracket width (about 2e-4 V at the default tolerance) is
+  expected in the symmetric offset. Offsets are F0 level-1 results, not technology claims.
 """
 
 from __future__ import annotations
@@ -27,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from vtrim.circuit.netlist import STRONGARM_TOPOLOGY, MosSpec, build_strongarm_deck
+from vtrim.circuit.netlist import CLOCK_EDGE_FRAC, STRONGARM_TOPOLOGY, MosSpec, build_strongarm_deck
 from vtrim.circuit.ngspice import NgspiceRun, SimulatorRuntime, run_deck
 from vtrim.core.interfaces import CircuitConfig, SimStatus, Stimulus
 
@@ -81,7 +86,7 @@ def read_decision(
     vdd_V: float,
     reset_time_s: float,
     sample_time_s: float,
-    min_split_frac: float = 0.5,
+    rail_frac: float = 0.9,
     min_reset_frac: float = 0.9,
 ) -> Decision:
     """Decision from a finished transient run. Never guesses: invalid data gives no decision."""
@@ -102,9 +107,11 @@ def read_decision(
     n_reset = float(np.interp(reset_time_s, t, vn))
     if min(p_reset, n_reset) < min_reset_frac * vdd_V:
         return Decision(None, SimStatus.AMBIGUOUS, None, run.logs)  # outputs not precharged
-    split = float(np.interp(sample_time_s, t, vp) - np.interp(sample_time_s, t, vn))
-    if abs(split) < min_split_frac * vdd_V:
-        return Decision(None, SimStatus.AMBIGUOUS, split, run.logs)  # outputs did not resolve
+    s_p = float(np.interp(sample_time_s, t, vp))
+    s_n = float(np.interp(sample_time_s, t, vn))
+    split = s_p - s_n
+    if max(s_p, s_n) < rail_frac * vdd_V or min(s_p, s_n) > (1 - rail_frac) * vdd_V:
+        return Decision(None, SimStatus.AMBIGUOUS, split, run.logs)  # not rail-to-rail
     return Decision(split > 0, SimStatus.OK, split, run.logs)
 
 
@@ -117,7 +124,7 @@ def decide(
     runtime: SimulatorRuntime,
     runner: Runner = run_deck,
     n_cycles: int = 1,
-    min_split_frac: float = 0.5,
+    rail_frac: float = 0.9,
 ) -> Decision:
     """Simulate ``n_cycles`` clock cycles at ``stim.dVin_V`` and read the last evaluate phase."""
     if cfg.circuit_id != "sense_amp":
@@ -130,11 +137,18 @@ def decide(
         clock_period_s=T, n_cycles=n_cycles, temperature_K=cfg.temperature_K, rawfile="out.raw",
     )  # fmt: skip
     run = runner(deck, run_dir, runtime=runtime)
+    edge = T * CLOCK_EDGE_FRAC
     t_end = n_cycles * T
-    sample = stim.sample_time_s if stim.sample_time_s is not None else t_end - T / 100
+    reset = t_end - T / 2 - 2 * edge  # 2 edge times before clk rises (final cycle)
+    latest = t_end - 3 * edge  # 2 edge times before clk falls (fall starts at t_end - edge)
+    sample = stim.sample_time_s if stim.sample_time_s is not None else latest
+    if not (t_end - T / 2 + edge <= sample <= latest) or sample <= reset:
+        raise ValueError(
+            f"sample_time_s={sample} must lie in the evaluate phase "
+            f"[{t_end - T / 2 + edge}, {latest}] of the final cycle"
+        )
     return read_decision(
-        run, vdd_V=cfg.VDD_V, reset_time_s=t_end - T / 2, sample_time_s=sample,
-        min_split_frac=min_split_frac,
+        run, vdd_V=cfg.VDD_V, reset_time_s=reset, sample_time_s=sample, rail_frac=rail_frac,
     )  # fmt: skip
 
 
@@ -162,6 +176,9 @@ def find_offset(
     ends gives NO_BRACKET; the opposite order gives AMBIGUOUS. Any non-OK decision status stops the
     search and is propagated with ``offset_V=None``. At most ``max_evals`` evaluations
     (exhausting them gives NONCONVERGED).
+
+    ``uncertainty_V`` is the bisection resolution only (half the final bracket). It contains no
+    model, numerical or noise uncertainty.
     """
     if not (lo_V < hi_V) or tol_V <= 0 or max_evals < 2:
         raise ValueError("need lo < hi, tol > 0 and max_evals >= 2")
