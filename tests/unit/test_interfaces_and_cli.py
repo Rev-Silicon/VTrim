@@ -42,12 +42,19 @@ def test_cli_list_and_doctor(capsys) -> None:  # type: ignore[no-untyped-def]
 def test_doctor_requires_ngspice_only_when_requested(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr("vtrim.cli.shutil.which", lambda _: None)
+    monkeypatch.setattr("vtrim.execution.config.shutil.which", lambda _: None)
     assert main(["doctor"]) == 0
     assert "[unavailable] ngspice" in capsys.readouterr().out
     assert main(["doctor", "--require-ngspice"]) == 1
     assert "[MISSING] ngspice" in capsys.readouterr().out
 
-    monkeypatch.setattr("vtrim.cli.shutil.which", lambda _: "ngspice-path")
+    monkeypatch.setattr("vtrim.execution.config.shutil.which", lambda _: "ngspice-path")
+    monkeypatch.setattr("vtrim.cli.capture_environment", _fake_env)
     assert main(["doctor", "--require-ngspice"]) == 0
     assert "[ok] ngspice" in capsys.readouterr().out
+
+
+def _fake_env(ngspice_path: object = None, machine_label: object = None) -> object:
+    from vtrim.execution.environment import capture_environment
+
+    return capture_environment(None, None).model_copy(update={"ngspice": "45.2"})
