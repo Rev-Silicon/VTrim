@@ -56,7 +56,7 @@ flowchart TD
 | Electrostatics | Solves the 2D cross-section for potential and field, and extracts the coupling matrix K from each trim electrode to the n and p channels. | F1 solver verified against analytic fixtures; device geometry pending sourced dimensions |
 | Ferroelectric state | A multi-domain (Preisach-style) HZO model maps pulse history to retained polarization, with retention scenarios. | F0 relay model, unit-tested; retention planned |
 | Coupling and compact model | Maps polarization through K to a signed Vth shift in a compact transistor model, labeled by fidelity level. | K extraction on fixture geometry; compact mapping planned |
-| ngspice circuit | Builds inverter and sense-amplifier netlists and measures input-referred offset in batch runs. | Inverter runs in real ngspice with synthetic level-1 cards (F0); sense amplifier in progress |
+| ngspice circuit | Builds inverter and sense-amplifier netlists and measures input-referred offset in batch runs. | Inverter runs in real ngspice with synthetic level-1 cards (F0); sense amplifier planned (E06) |
 | Closed-loop calibration | A program/verify controller that sees circuit observations only, never the hidden mismatch. | Planned |
 | Paired Monte Carlo | Runs every device variant on identical mismatch samples and reports paired statistics with failures retained. | Planned |
 
@@ -130,7 +130,7 @@ VTrim builds on established lines of work: dual-port FeFETs that separate a ferr
 
 ## Getting started
 
-v0.1 runs from a source checkout; it is not yet packaged for installation. The code has no hardcoded hosts or machine paths. CI runs it on Ubuntu, including real ngspice simulations; setup notes for Windows and WSL2 are in [docs/SETUP.md](docs/SETUP.md). Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then from the repository root:
+v0.1 runs from a source checkout; it is not yet packaged for installation. The code has no hardcoded hosts or machine paths. CI runs it on Ubuntu, including real ngspice simulations; setup notes for Windows are in [docs/SETUP.md](docs/SETUP.md), and WSL2 notes are planned. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then from the repository root:
 
 ```bash
 uv sync --locked
