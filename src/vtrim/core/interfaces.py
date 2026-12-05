@@ -35,7 +35,7 @@ IntArray = npt.NDArray[np.int64]
 _WEIGHT_SUM_TOL = 1e-12
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 X_QUANTITIES = frozenset({"time_s", "sweep_V"})
-LOG_KEYS = frozenset({"stdout", "stderr", "deck", "log"})
+LOG_KEYS = frozenset({"stdout", "stderr", "deck", "log", "command"})
 # SI unit suffixes allowed on metric keys ("1" is dimensionless), e.g. vm_V, tp_s, gain_1.
 METRIC_SUFFIXES = frozenset({"V", "s", "A", "F", "W", "Hz", "K", "C", "J", "Ohm", "1"})
 
@@ -109,6 +109,14 @@ def require_unique_electrodes(states: tuple[PolarizationState, ...]) -> None:
         raise ValueError(f"electrode_id values must be unique, got {ids}")
 
 
+def _int_array(a: npt.ArrayLike, name: str) -> Any:
+    """Read-only copy of an integer-typed array; floats and bools are rejected, not cast."""
+    arr = np.asarray(a)
+    if arr.dtype.kind not in "iu":
+        raise ValueError(f"{name} must have an integer dtype, got {arr.dtype}")
+    return _readonly(arr)
+
+
 def _finite(x: float, name: str) -> None:
     if not math.isfinite(x):
         raise ValueError(f"{name} must be finite, got {x!r}")
@@ -140,15 +148,19 @@ class Geometry:
     )
 
     def __post_init__(self) -> None:
-        coords = _readonly(self.coords_m)
-        cells = _readonly(self.cells)
-        region_ids = _readonly(self.region_ids)
+        coords = _readonly(self.coords_m, np.float64)
+        cells = _int_array(self.cells, "cells")
+        region_ids = _int_array(self.region_ids, "region_ids")
         if coords.ndim != 2 or coords.shape[1] != 2:
             raise ValueError(f"coords_m must have shape (n_nodes, 2), got {coords.shape}")
         if cells.ndim != 2:
             raise ValueError(f"cells must be 2-D (n_cells, nodes_per_cell), got {cells.shape}")
         if region_ids.shape != (cells.shape[0],):
             raise ValueError("region_ids must have shape (n_cells,)")
+        known = set(np.unique(region_ids).tolist())
+        for eid, regions in self.electrode_regions.items():
+            if not set(regions) <= known:
+                raise ValueError(f"electrode_regions[{eid!r}] names regions absent from region_ids")
         _set(self, "coords_m", coords)
         _set(self, "cells", cells)
         _set(self, "region_ids", region_ids)
@@ -156,7 +168,9 @@ class Geometry:
         _set(
             self,
             "terminals",
-            MappingProxyType({k: _readonly(v) for k, v in self.terminals.items()}),
+            MappingProxyType(
+                {k: _int_array(v, f"terminal {k!r}") for k, v in self.terminals.items()}
+            ),
         )
         _set(
             self,
@@ -200,12 +214,15 @@ class PolarizationState:
     def __post_init__(self) -> None:
         if not _SHA256_RE.match(self.population_sha256):
             raise ValueError("population_sha256 must be a 64-char lowercase hex digest")
-        s = _readonly(self.domain_state, np.int8)
+        raw = np.asarray(self.domain_state)
+        if raw.dtype.kind not in "iu":
+            raise ValueError(f"domain_state must have an integer dtype, got {raw.dtype}")
+        if not np.all((raw == 1) | (raw == -1)):
+            raise ValueError("domain_state entries must be -1 or +1")
+        s = _readonly(raw, np.int8)
         w = _readonly(self.domain_weight, np.float64)
         if s.ndim != 1 or s.size == 0 or w.shape != s.shape:
             raise ValueError("domain_state and domain_weight must be equal-length 1-D, non-empty")
-        if not np.all(np.abs(s) == 1):
-            raise ValueError("domain_state entries must be -1 or +1")
         if not np.all(np.isfinite(w)) or np.any(w < 0.0):
             raise ValueError("domain_weight must be finite and nonnegative")
         if abs(math.fsum(w.tolist()) - 1.0) > _WEIGHT_SUM_TOL:
@@ -231,7 +248,14 @@ class FieldResult:
     columns electrode ids. Delta y = K * delta P, y per ``K_quantity``; column sign is
     P . n_tc with n_tc pointing from film to channel. ``K_*`` is None when coupling was not
     requested or could not be produced; ``coupling_status`` None means not requested.
-    ``K_condition_number`` is ``inf`` for a rank-deficient K.
+
+    K is present if and only if ``coupling_status`` is OK, and then ``status`` is OK too.
+    The SVD diagnostics are taken in channel space: ``K_singular_values`` has one entry
+    per row, zero-padded and descending, so a single shared control (V2, 2 x 1) has
+    sigma_2 = 0, rank 1 and ``K_condition_number`` = ``inf``. ``inf`` holds exactly when
+    ``K_rank < len(K_rows)``. A K from an unconverged mesh is deliberately not representable
+    as OK: mesh convergence (GCI) is a study result in the run manifest (E01), not a
+    per-solve status.
     """
 
     phi_V: FloatArray  # (n_nodes,)
@@ -252,6 +276,12 @@ class FieldResult:
     coupling_status: SimStatus | None = None
 
     def __post_init__(self) -> None:
+        _set(self, "status", SimStatus(self.status))
+        _set(self, "model_level", ModelLevel(self.model_level))
+        if self.coupling_status is not None:
+            _set(self, "coupling_status", SimStatus(self.coupling_status))
+        if self.K_quantity is not None:
+            _set(self, "K_quantity", CouplingQuantity(self.K_quantity))
         _set(self, "phi_V", _readonly(self.phi_V, np.float64))
         _set(self, "E_V_per_m", _readonly(self.E_V_per_m, np.float64))
         _set(self, "terminal_charge_C_per_m", _proxy(self.terminal_charge_C_per_m))
@@ -262,8 +292,6 @@ class FieldResult:
             self.K_columns
         ):
             raise ValueError("K_rows and K_columns must be unique")
-        if self.K_condition_number is not None and math.isnan(self.K_condition_number):
-            raise ValueError("K_condition_number must not be NaN")
         extras = (
             self.K_quantity,
             self.K_metric,
@@ -275,27 +303,48 @@ class FieldResult:
         if self.K_V_m2_per_C is None:
             if any(e is not None for e in extras) or self.K_rows or self.K_columns:
                 raise ValueError("K labels and diagnostics require K_V_m2_per_C")
+            if self.coupling_status is SimStatus.OK:
+                raise ValueError("coupling_status OK requires K_V_m2_per_C (K present iff OK)")
             return
+        # K present: every check below is in channel space (rows n, p), as in coupling.py.
+        if self.coupling_status is not SimStatus.OK:
+            raise ValueError("K present requires coupling_status == SimStatus.OK")
+        if self.status is not SimStatus.OK:
+            raise ValueError("K present requires the field status to be SimStatus.OK")
+        if not set(self.K_rows) <= {"n", "p"}:
+            raise ValueError("K_rows must be a subset of ('n', 'p')")
         k = _readonly(self.K_V_m2_per_C, np.float64)
         if k.shape != (len(self.K_rows), len(self.K_columns)):
             raise ValueError(
                 f"K shape {k.shape} != (len(K_rows), len(K_columns)) = "
                 f"({len(self.K_rows)}, {len(self.K_columns)})"
             )
+        if not np.all(np.isfinite(k)):
+            raise ValueError("K must be finite")
         if self.K_quantity is None or not self.K_metric:
             raise ValueError("K requires K_quantity and K_metric")
-        if self.coupling_status is not SimStatus.OK:
-            raise ValueError("K present requires coupling_status == SimStatus.OK")
-        _set(self, "K_V_m2_per_C", k)
+        n_rows = len(self.K_rows)
+        if self.K_singular_values is None or self.K_rank is None or self.K_condition_number is None:
+            raise ValueError("K requires K_singular_values, K_rank and K_condition_number")
+        sigma = _readonly(self.K_singular_values, np.float64)
+        if sigma.shape != (n_rows,):
+            raise ValueError("K_singular_values must have shape (len(K_rows),) (zero-padded)")
+        if not np.all(np.isfinite(sigma)) or np.any(sigma < 0.0) or np.any(np.diff(sigma) > 0.0):
+            raise ValueError("K_singular_values must be finite, nonnegative and descending")
+        if isinstance(self.K_rank, bool) or not 0 <= self.K_rank <= min(k.shape):
+            raise ValueError("K_rank must be an integer in [0, min(K.shape)]")
+        cond = self.K_condition_number
+        if math.isnan(cond) or cond < 1.0:
+            raise ValueError("K_condition_number must be >= 1 or inf")
+        if math.isinf(cond) != (self.K_rank < n_rows):
+            raise ValueError("K_condition_number is inf exactly when K_rank < len(K_rows)")
         if self.alpha_g is not None:
-            a = _readonly(self.alpha_g, np.float64)
-            if a.shape != (len(self.K_rows),):
-                raise ValueError("alpha_g must have shape (len(K_rows),)")
-            _set(self, "alpha_g", a)
-        if self.K_singular_values is not None:
-            _set(self, "K_singular_values", _readonly(self.K_singular_values, np.float64))
-        if self.K_rank is not None and self.K_rank < 0:
-            raise ValueError("K_rank must be >= 0")
+            alpha = _readonly(self.alpha_g, np.float64)
+            if alpha.shape != (n_rows,) or not np.all(np.isfinite(alpha)):
+                raise ValueError("alpha_g must be finite with shape (len(K_rows),)")
+            _set(self, "alpha_g", alpha)
+        _set(self, "K_V_m2_per_C", k)
+        _set(self, "K_singular_values", sigma)
 
 
 @dataclass(frozen=True)
@@ -312,6 +361,11 @@ class Pulse:
     voltage_V: float  # signed
     duration_s: float
 
+    def __post_init__(self) -> None:
+        _finite(self.voltage_V, "Pulse.voltage_V")
+        if not (math.isfinite(self.duration_s) and self.duration_s > 0.0):
+            raise ValueError("Pulse.duration_s must be finite and > 0")
+
 
 @dataclass(frozen=True)
 class FerroelectricResult:
@@ -323,6 +377,8 @@ class FerroelectricResult:
     diagnostics: Mapping[str, float | str] = field(default_factory=lambda: MappingProxyType({}))
 
     def __post_init__(self) -> None:
+        _set(self, "status", SimStatus(self.status))
+        _set(self, "model_level", ModelLevel(self.model_level))
         if (self.state is None) != (self.status is not SimStatus.OK):
             raise ValueError("FerroelectricResult: state is present exactly when status is OK")
         _set(self, "diagnostics", _proxy(self.diagnostics))
@@ -359,6 +415,8 @@ class CompactParams:
     status: SimStatus = SimStatus.OK
 
     def __post_init__(self) -> None:
+        _set(self, "status", SimStatus(self.status))
+        _set(self, "model_level", ModelLevel(self.model_level))
         terms = (self.Vth_nominal_V, self.dVth_mismatch_V, self.dVth_trim_V)
         n_none = sum(t is None for t in terms)
         if n_none not in (0, 3):
@@ -370,7 +428,13 @@ class CompactParams:
                 _finite(t, "Vth term")
         _set(self, "polarity", TransistorPolarity(self.polarity))
         _set(self, "fitted", _proxy(self.fitted))
-        _set(self, "validity_range", _proxy(self.validity_range))
+        _set(
+            self,
+            "validity_range",
+            MappingProxyType(
+                {k: (float(v[0]), float(v[1])) for k, v in self.validity_range.items()}
+            ),
+        )
 
     @property
     def Vth_V(self) -> float | None:
@@ -409,6 +473,10 @@ class Stimulus:
     noise_seed: int | None = None
 
     def __post_init__(self) -> None:
+        if self.noise_seed is not None and (
+            isinstance(self.noise_seed, bool) or self.noise_seed < 0
+        ):
+            raise ValueError("noise_seed must be a nonnegative integer or None")
         _set(self, "sources", _proxy(self.sources))
 
 
@@ -420,6 +488,9 @@ class MetricValue:
     status: SimStatus
 
     def __post_init__(self) -> None:
+        _set(self, "status", SimStatus(self.status))
+        if isinstance(self.value, bool):
+            raise ValueError("MetricValue.value must be a float or None, not a bool")
         if self.status is SimStatus.OK:
             if self.value is None or not math.isfinite(self.value):
                 raise ValueError("MetricValue with status OK needs a finite value")
@@ -447,9 +518,11 @@ class CircuitResult:
     metrics: Mapping[str, MetricValue] = field(default_factory=lambda: MappingProxyType({}))
 
     def __post_init__(self) -> None:
+        _set(self, "status", SimStatus(self.status))
+        _set(self, "model_level", ModelLevel(self.model_level))
         if self.x_quantity not in X_QUANTITIES:
             raise ValueError(f"x_quantity must be one of {sorted(X_QUANTITIES)}")
-        if self.decision not in (None, 1, -1):
+        if isinstance(self.decision, bool) or self.decision not in (None, 1, -1):
             raise ValueError("decision must be +1, -1 or None")
         bad_logs = set(self.logs) - LOG_KEYS
         if bad_logs:
@@ -486,6 +559,9 @@ class Observation:
     uncertainty_V: float | None
     status: SimStatus
     detail: str | None = None  # human-only diagnostic; controllers never parse it
+
+    def __post_init__(self) -> None:
+        _set(self, "status", SimStatus(self.status))
 
 
 @dataclass(frozen=True)
@@ -536,6 +612,8 @@ class ProgrammingAction:
 
 @runtime_checkable
 class ElectrostaticsBackend(Protocol):
+    """Implementations must call ``require_unique_electrodes(polarization)`` first."""
+
     def solve(
         self, geometry: Geometry, bias: Bias, polarization: tuple[PolarizationState, ...]
     ) -> FieldResult: ...
@@ -556,6 +634,8 @@ class FerroelectricBackend(Protocol):
 
 @runtime_checkable
 class CompactBackend(Protocol):
+    """Implementations must call ``require_unique_electrodes(polarization)`` first."""
+
     def extract(
         self,
         device: DeviceConfig,
