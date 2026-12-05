@@ -19,6 +19,7 @@ from vtrim.execution.config import resolve_config
 from vtrim.execution.executor import (
     JobSpec,
     JobSpecError,
+    JobUnavailable,
     ProcessExecutor,
     SerialExecutor,
     select_executor,
@@ -91,15 +92,15 @@ def test_sample_seed_rejects_bad_input() -> None:
 
 
 # ---- executor -------------------------------------------------------------------------------
-def ok_target(inputs: dict[str, Any], seed: int) -> dict[str, Any]:
+def ok_target(inputs: dict[str, Any], seed: int, runtime: Any = None) -> dict[str, Any]:
     return {"x": inputs["x"] * 2, "seed": seed}
 
 
-def bad_target(inputs: dict[str, Any], seed: int) -> dict[str, Any]:
+def bad_target(inputs: dict[str, Any], seed: int, runtime: Any = None) -> dict[str, Any]:
     raise RuntimeError("did not converge")
 
 
-def nonjson_target(inputs: dict[str, Any], seed: int) -> dict[str, Any]:
+def nonjson_target(inputs: dict[str, Any], seed: int, runtime: Any = None) -> dict[str, Any]:
     return {"v": float("nan")}
 
 
@@ -258,7 +259,7 @@ def test_run_unimplemented_is_unavailable_with_events(
 
 def test_run_samples_use_per_sample_seeds(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _patch_exp(monkeypatch, "ok_target")
-    monkeypatch.setattr(f"{M}.ok_target", lambda i, s: {"seed": s, "x": 0})
+    monkeypatch.setattr(f"{M}.ok_target", lambda i, s, runtime=None: {"seed": s, "x": 0})
     rc, m, root = _run(tmp_path, "--samples", "3", "--seed", "42")
     assert rc == 0 and m.status is RunStatus.PASSED and m.sample_count_completed == 3
     seeds = [
@@ -273,7 +274,7 @@ def test_run_failed_job_is_partial_and_retained(
 ) -> None:
     _patch_exp(monkeypatch, "ok_target")
 
-    def flaky(i: dict[str, Any], s: int) -> dict[str, Any]:
+    def flaky(i: dict[str, Any], s: int, runtime: Any = None) -> dict[str, Any]:
         if s == sample_seed(1, 1):
             raise ValueError("bad sample")
         return {"s": s}
@@ -299,3 +300,113 @@ def test_run_all_failed_and_runner_crash(
     m2 = read_manifest(p2)
     assert rc2 == 1 and m2.status is RunStatus.FAILED and any("disk" in w for w in m2.warnings)
     assert "run crashed" in capsys.readouterr().err
+
+
+# ---- redaction, atomic writes, unavailable roll-up --------------------------------------------
+def test_home_paths_are_redacted_in_error_json_crash_log_and_warnings(tmp_path: Path) -> None:
+    home = Path.home()
+    secret = home / "secret_proj" / "x.py"
+
+    def leaky(inputs: dict[str, Any], seed: int, runtime: Any = None) -> dict[str, Any]:
+        raise FileNotFoundError(f"no file {secret}")
+
+    globals()["leaky"] = leaky
+    ex = SerialExecutor()
+    res = ex.result(ex.submit(_spec("leaky")))
+    assert str(secret) in str(res.error)
+    ctx = RunDirectory.create(tmp_path, _manifest())
+    with pytest.raises(RuntimeError), ctx as run:
+        run.record_job(res)
+        run.finish(RunStatus.FAILED, warnings=[f"bad {secret}"])
+        raise RuntimeError(f"late {secret}")
+    # finish() ran first, so exercise the crash log via a fresh run
+    ctx2 = RunDirectory.create(tmp_path, _manifest("E99-crash"))
+    with pytest.raises(RuntimeError), ctx2:
+        raise RuntimeError(f"late {secret}")
+    texts = [
+        (tmp_path / "E99-test" / "outputs" / "E99-s000000.error.json").read_text(encoding="utf-8"),
+        (tmp_path / "E99-crash" / "logs" / "crash.txt").read_text(encoding="utf-8"),
+        (tmp_path / "E99-test" / "manifest.json").read_text(encoding="utf-8"),
+        (tmp_path / "E99-crash" / "manifest.json").read_text(encoding="utf-8"),
+    ]
+    for t in texts:
+        for h in (str(home), str(home).replace(chr(92), chr(92) * 2), home.as_posix()):
+            assert h not in t
+        assert "~" in t
+
+
+def test_writes_are_atomic(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    calls: list[Path] = []
+    import vtrim.execution.rundir as rd
+
+    real = rd.write_bytes_atomic
+    monkeypatch.setattr(rd, "write_bytes_atomic", lambda p, d: (calls.append(p), real(p, d))[1])
+    run = RunDirectory.create(tmp_path, _manifest())
+    run.write_input("a.cir", "x")
+    run.write_log("b.txt", b"y")
+    assert [c.name for c in calls] == ["a.cir", "b.txt"]
+    assert not list(run.path.rglob("*.tmp"))
+
+
+def unavail_target(inputs: dict[str, Any], seed: int, runtime: Any = None) -> dict[str, Any]:
+    raise JobUnavailable("devsim not installed")
+
+
+def test_unavailable_job_has_status_and_no_outputs() -> None:
+    ex = SerialExecutor()
+    res = ex.result(ex.submit(_spec("unavail_target")))
+    assert res.status is SimStatus.UNAVAILABLE and res.outputs is None
+    assert res.error == "devsim not installed"
+
+
+def test_run_all_unavailable_exits_3(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _patch_exp(monkeypatch, "unavail_target")
+    rc, m, _ = _run(tmp_path, "--samples", "2")
+    assert rc == 3 and m.status is RunStatus.UNAVAILABLE and m.sample_count_completed == 0
+    assert m.sample_count_requested == 2
+
+
+def test_run_unavailable_mixed_with_ok_is_partial(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _patch_exp(monkeypatch, "ok_target")
+
+    def mixed(i: dict[str, Any], s: int, runtime: Any = None) -> dict[str, Any]:
+        if s == sample_seed(1, 1):
+            raise JobUnavailable("no tool")
+        return {"s": s}
+
+    monkeypatch.setattr(f"{M}.ok_target", mixed)
+    rc, m, _ = _run(tmp_path, "--samples", "2", "--seed", "1")
+    assert rc == 1 and m.status is RunStatus.PARTIAL and m.sample_count_completed == 1
+
+
+def test_run_failed_plus_unavailable_is_failed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _patch_exp(monkeypatch, "ok_target")
+
+    def mixed(i: dict[str, Any], s: int, runtime: Any = None) -> dict[str, Any]:
+        if s == sample_seed(1, 0):
+            raise JobUnavailable("no tool")
+        raise ValueError("bad")
+
+    monkeypatch.setattr(f"{M}.ok_target", mixed)
+    rc, m, _ = _run(tmp_path, "--samples", "2", "--seed", "1")
+    assert rc == 1 and m.status is RunStatus.FAILED
+
+
+def test_run_requested_count_defaults_to_one_and_inputs_hold_no_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _patch_exp(monkeypatch, "ok_target")
+    seen: list[Any] = []
+
+    def spy(i: dict[str, Any], s: int, runtime: Any = None) -> dict[str, Any]:
+        seen.append((i, runtime))
+        return {"s": s}
+
+    monkeypatch.setattr(f"{M}.ok_target", spy)
+    rc, m, _ = _run(tmp_path)
+    assert rc == 0 and m.sample_count_requested == 1
+    assert seen[0][0] == {} and isinstance(seen[0][1], SimulatorRuntime)

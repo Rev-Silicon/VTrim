@@ -115,6 +115,28 @@ def redact_path(
     return PurePath(*masked).as_posix() if masked else flat
 
 
+_ABS_PATH = re.compile(r"(?:[A-Za-z]:[\\/]|/(?:Users|home|root)/)[^\s\"'<>|*?]+")
+
+
+def redact_text(
+    text: str,
+    repo_root: Path = REPO_ROOT,
+    home: Path | None = None,
+    *,
+    case_insensitive: bool | None = None,
+) -> str:
+    """Apply ``redact_path`` to every absolute path found in free text (errors, tracebacks)."""
+
+    def one(m: re.Match[str]) -> str:
+        raw = m.group(0)
+        core = raw.rstrip(".,:;)]}")
+        tail = raw[len(core) :]
+        red = redact_path(Path(core), repo_root, home, case_insensitive=case_insensitive)
+        return red + tail
+
+    return _ABS_PATH.sub(one, text)
+
+
 def default_config_path(env: Mapping[str, str], home: Path, *, windows: bool | None = None) -> Path:
     windows = (os.name == "nt") if windows is None else windows
     if windows:

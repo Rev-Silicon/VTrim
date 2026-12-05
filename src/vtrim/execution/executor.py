@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from vtrim.circuit.ngspice import SimulatorRuntime
 from vtrim.core.interfaces import SimStatus
 
 _TARGET = re.compile(r"^[A-Za-z_][\w.]*:[A-Za-z_]\w*$")
@@ -25,9 +26,17 @@ class JobSpecError(ValueError):
     pass
 
 
+class JobUnavailable(Exception):  # noqa: N818 - reads as a status, like SimStatus.UNAVAILABLE
+    """Raised by a target whose backend or tool is missing: the job is UNAVAILABLE, not FAILED."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
 @dataclass(frozen=True)
 class JobSpec:
-    """A serializable job. The target is ``"module:function"``, called as ``fn(inputs, seed)``."""
+    """A serializable job; target ``"module:function"`` is called ``fn(inputs, seed, runtime=)``."""
 
     experiment_id: str
     sample_id: int
@@ -86,7 +95,7 @@ class Executor(Protocol):
     def result(self, handle: JobHandle) -> JobResult: ...
 
 
-def _resolve_target(target: str) -> Callable[[dict[str, Any], int], Any]:
+def _resolve_target(target: str) -> Callable[..., Any]:
     module, _, name = target.partition(":")
     fn = getattr(importlib.import_module(module), name)
     if not callable(fn):
@@ -97,7 +106,8 @@ def _resolve_target(target: str) -> Callable[[dict[str, Any], int], Any]:
 class SerialExecutor:
     """Runs each job in-process at submit time; ``result`` returns the stored outcome."""
 
-    def __init__(self) -> None:
+    def __init__(self, runtime: SimulatorRuntime | None = None) -> None:
+        self._runtime = runtime  # handed to targets as ``runtime=``; never persisted in inputs
         self._results: dict[str, JobResult] = {}
 
     def submit(self, spec: JobSpec) -> JobHandle:
@@ -106,11 +116,15 @@ class SerialExecutor:
             raise JobSpecError(f"duplicate job id {job_id!r}")
         t0 = time.perf_counter()
         try:
-            out = _resolve_target(spec.target)(dict(spec.inputs), spec.seed)
+            out = _resolve_target(spec.target)(dict(spec.inputs), spec.seed, runtime=self._runtime)
             if not isinstance(out, dict):
                 raise TypeError(f"target must return a dict, got {type(out).__name__}")
             json.dumps(out, allow_nan=False)  # outputs must be recordable as strict JSON
             res = JobResult(job_id, SimStatus.OK, out, None, time.perf_counter() - t0)
+        except JobUnavailable as exc:
+            res = JobResult(
+                job_id, SimStatus.UNAVAILABLE, None, exc.reason, time.perf_counter() - t0
+            )
         except Exception as exc:  # any failure is a retained FAILED result, not a crash
             res = JobResult(
                 job_id,
@@ -146,10 +160,12 @@ class ProcessExecutor:
         raise NotImplementedError
 
 
-def select_executor(name: str, max_workers: int = 1) -> Executor:
+def select_executor(
+    name: str, max_workers: int = 1, runtime: SimulatorRuntime | None = None
+) -> Executor:
     """Exactly one executor, chosen by the config ``executor`` setting."""
     if name == "serial":
-        return SerialExecutor()
+        return SerialExecutor(runtime)
     if name == "process":
         return ProcessExecutor(max_workers)
     raise ValueError(f"unknown executor {name!r}")

@@ -163,7 +163,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         git_dirty=_git_dirty(),
         config_sha256=config_sha256(cfg) if cfg.exists() else None,
         seed=args.seed,
-        sample_count_requested=args.samples,
+        sample_count_requested=n_samples,
         environment=capture_environment(rc.ngspice_path, _label(rc)),
         config=rc.as_settings(),
         created_utc=utc_now_iso(),
@@ -193,6 +193,19 @@ def cmd_run(args: argparse.Namespace) -> int:
     return {RunStatus.PASSED: 0, RunStatus.UNAVAILABLE: 3}.get(final.status, 1)
 
 
+def _roll_up(ok: int, unavailable: int, total: int) -> RunStatus:
+    """Run status from job outcomes; a status is never upgraded.
+
+    all OK -> passed; all UNAVAILABLE -> unavailable; at least one OK mixed with failed or
+    unavailable jobs -> partial; otherwise (no OK job) -> failed. Zero jobs is not a pass.
+    """
+    if total > 0 and ok == total:
+        return RunStatus.PASSED
+    if total > 0 and unavailable == total:
+        return RunStatus.UNAVAILABLE
+    return RunStatus.PARTIAL if ok > 0 else RunStatus.FAILED
+
+
 def _run_jobs(
     run: RunDirectory,
     experiment_id: str,
@@ -210,25 +223,20 @@ def _run_jobs(
     executor_name = rc.executor.value
     workers = rc.max_workers.value
     assert isinstance(executor_name, str) and isinstance(workers, int)
-    executor = select_executor(executor_name, workers)
-    inputs = {
-        "ngspice": str(runtime.executable) if runtime.executable else None,
-        "ngspice_timeout_s": runtime.timeout_s,
-    }
+    executor = select_executor(executor_name, workers, runtime)
     failed: list[str] = []
+    unavailable = 0
     for i in range(n_samples):
-        spec = JobSpec(
-            experiment_id, i, target, inputs, sample_seed(master_seed, i), runtime.timeout_s
-        )
+        spec = JobSpec(experiment_id, i, target, {}, sample_seed(master_seed, i), runtime.timeout_s)
         run.log_event("job_submitted", job_id=spec.job_id)
         result = executor.result(executor.submit(spec))
         run.record_job(result)
+        if result.status is SimStatus.UNAVAILABLE:
+            unavailable += 1
         if result.status is not SimStatus.OK:
             failed.append(f"{result.job_id}: {result.status.value}: {result.error}")
     done = n_samples - len(failed)
-    status = (
-        RunStatus.PASSED if not failed else RunStatus.FAILED if done == 0 else RunStatus.PARTIAL
-    )
+    status = _roll_up(done, unavailable, n_samples)
     return run.finish(status, warnings=failed, sample_count_completed=done)
 
 

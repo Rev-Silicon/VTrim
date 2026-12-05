@@ -26,9 +26,11 @@ from vtrim.core.results import RunManifest, RunStatus
 from vtrim.execution.artifacts import (
     sha256_file,
     utc_now_iso,
+    write_bytes_atomic,
     write_json_atomic,
     write_manifest,
 )
+from vtrim.execution.config import redact_text
 from vtrim.execution.executor import JobResult
 
 SUBDIRS = ("inputs", "outputs", "logs")
@@ -80,10 +82,7 @@ class RunDirectory:
 
     def _write(self, sub: str, name: str, content: str | bytes) -> Path:
         out = self._target(sub, name)
-        if isinstance(content, bytes):
-            out.write_bytes(content)
-        else:
-            out.write_text(content, encoding="utf-8")
+        write_bytes_atomic(out, content if isinstance(content, bytes) else content.encode("utf-8"))
         return out
 
     def log_event(
@@ -106,10 +105,15 @@ class RunDirectory:
             return
         self.write_output(
             f"{result.job_id}.error.json",
-            {"status": result.status.value, "error": result.error, "traceback": result.traceback},
+            {
+                "status": result.status.value,
+                "error": redact_text(result.error) if result.error else None,
+                "traceback": redact_text(result.traceback) if result.traceback else None,
+            },
         )
+        level = "warning" if result.status is SimStatus.UNAVAILABLE else "error"
         self.log_event(
-            "job_finished", level="error", job_id=result.job_id, status=result.status.value
+            "job_finished", level=level, job_id=result.job_id, status=result.status.value
         )
 
     # -- lifecycle -------------------------------------------------------------------------
@@ -123,7 +127,7 @@ class RunDirectory:
     ) -> RunManifest:
         update: dict[str, Any] = {
             "status": status,
-            "warnings": [*self.manifest.warnings, *warnings],
+            "warnings": [*self.manifest.warnings, *(redact_text(w) for w in warnings)],
         }
         if metrics is not None:
             update["metrics"] = dict(metrics)
@@ -164,7 +168,8 @@ class RunDirectory:
         if exc is None or self._finished:
             return
         try:
-            self.write_log("crash.txt", "".join(traceback.format_exception(exc_type, exc, tb)))
+            crash = "".join(traceback.format_exception(exc_type, exc, tb))
+            self.write_log("crash.txt", redact_text(crash))
             self.fail(f"{exc_type.__name__ if exc_type else 'Error'}: {exc}")
         except Exception:  # never mask the original error with a bookkeeping failure
             pass

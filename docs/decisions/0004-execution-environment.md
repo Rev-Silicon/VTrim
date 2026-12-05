@@ -75,6 +75,8 @@ The machine file is TOML, read with the standard-library `tomllib`, so no new de
 | `ProcessExecutor` (local multiprocessing, `spawn` start method for Windows) | Interface-ready in v0.1, implemented when E08 needs it |
 | SSH, Slurm | Optional future plugins: same `JobSpec`, identical manifests, never a core dependency |
 
+A job target reports a missing tool by raising `JobUnavailable(reason)`, which becomes a `JobResult` with status UNAVAILABLE and no outputs; any other exception is FAILED. The run status is rolled up and never upgraded: all jobs OK gives `passed`; all UNAVAILABLE gives `unavailable`; at least one OK mixed with failed or unavailable jobs gives `partial`; otherwise `failed`. Targets receive the `SimulatorRuntime` as a `runtime=` keyword, never through the persisted `JobSpec.inputs`.
+
 No distributed-computing infrastructure is introduced now.
 
 ### 4. Determinism
