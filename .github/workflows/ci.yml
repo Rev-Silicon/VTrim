@@ -49,3 +49,23 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ngspice
       - run: uv sync --locked
       - run: uv run --locked pytest -q -rP -m needs_ngspice
+
+  tcad:
+    # DEVSIM and Gmsh numerics checks against analytic capacitances; missing/broken backends fail here.
+    runs-on: ubuntu-26.04
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_CORETYPE: Haswell
+      VTRIM_REFERENCE_ENV: "1"
+      VTRIM_REQUIRE_TCAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install Gmsh runtime libraries
+        # the gmsh wheel links libGLU and libXcursor even for headless use
+        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libxcursor1
+      - run: uv sync --locked --extra tcad --extra mesh
+      - run: uv run --locked --extra tcad --extra mesh pytest -q -rP -m "needs_devsim or needs_gmsh"
