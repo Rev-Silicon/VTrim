@@ -2,7 +2,9 @@
 
 Workstreams run in parallel. **Physics validation is the critical path.** The last six days are reserved for freeze, review and delivery. For a plain-language version, see [briefs/00](../briefs/00_project_overview.md).
 
-## Status board (updated 2026-12-05)
+## Status board (updated 2026-12-05, audit)
+
+**Audit facts.** No VTrim scientific result exists; every artifact is a synthetic fixture. The F1 solver is verified on 1D-exact cases. K_psi is mesh-convergent on a synthetic fixture only and is not mapped to ΔVth. DEVSIM and Gmsh are declared optional extras and are not installed. See [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md), [SCIENTIFIC_RISKS.md](SCIENTIFIC_RISKS.md) and [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVIDENCE.md).
 
 ### Milestone readiness
 | Gate | Due | Readiness | Remaining |
@@ -55,7 +57,7 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 ### Blockers and risks
 - **G2 (Dec 20):** the E06 software is built (Dec 5). G2 now waits on **H-08**: the team or mentor must confirm the StrongARM topology (and n/p order, trim segmentation). If they choose a different topology, the netlist and its tests change; the offset search and runner stay.
 - **Jan 24:** the **K_psi → ΔVth compact mapping** is unscheduled but E07 needs it. Schedule it right after G2.
-- **Jan 24:** all 54 device-config values are `unresolved` (H-10). Until a mentor approves sourced values, E08 can only report assumed scenarios.
+- **Jan 24:** all 64 config values (54 in `configs/devices/`, 10 in `configs/materials/`) are `unresolved`, and the 28 rows in `research/parameter_registry.csv` are not wired into configs (H-10). The H-10 text in OPEN_QUESTIONS still says 54 (devices only). Until a mentor approves sourced values, E08 can only report assumed scenarios.
 - **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform), H-10 (sourced device configs).
 - **Local tooling:** ngspice is not installed on the lead's Windows machine. Real circuit runs happen in CI, or on WSL2, Linux or the optional container as described in [SETUP.md](SETUP.md).
 
@@ -91,21 +93,55 @@ B0, B1 and V1 meshes and a zero-polarization V1 field fixture are runnable. The 
 still needs sourced dimensions and permittivities, followed by a mesh and dimension study.
 See [setup and workflow](SETUP.md) for the fixture command and environment setup.
 
-## Suggested first issues (G1 → G2)
-| # | Issue | Role | Acceptance |
-|---|---|---|---|
-| 1 | Freeze interfaces v0.1 | orchestrator + engineer | INTERFACES.md migration log signed |
-| 2 | Structured 2D mesh + region tags for B0/B1/V1 | modeler (A) | unit tests on region areas & terminal tags |
-| 3 | FV Poisson solver + parallel-plate and two-layer benchmarks | modeler (A) | `tests/physics` gates pass (≤ 2%) |
-| 4 | Preisach relay FE model + serialization | modeler (B) | FE gates pass (zero-field, bounded, round-trip) |
-| 5 | ngspice runner + log capture + statuses | engineer (C) | inverter DC smoke runs in CI |
-| 6 | Netlist templates: inverter, StrongARM SA | modeler (C) | known injected offset recovered by bisection |
-| 7 | Seed registry + paired sample generator | engineer (E) | identical streams across variants test |
-| 8 | Run-directory writer + `vtrim run` lifecycle | engineer (E) | crash → `failed` manifest test |
-| 9 | Source HZO + dielectric parameters | researcher (B) | registry rows with DOI + fig/table |
+The former "Suggested first issues (G1 → G2)" table was superseded by the status board above; it is in git history at f6d0e98.
+
+## Forward plan (planning targets, not commitments)
+
+> Dates are targets from the 5 Dec 2026 audit. Windows overlap on purpose. Slippage is expected, and any slip is resolved with the deferral order and never-cut list below, not by skipping evidence. Items that need people (H-01 to H-10) can move any window.
+
+| Window | Focus | Content | Exit evidence | Gate |
+|---|---|---|---|---|
+| Dec 6–10 | Knowledge base and figures | KNOWLEDGE_BASE, SOFTWARE_STACK, SCIENTIFIC_RISKS, CLAIMS_AND_EVIDENCE; schematic figures and registry; ADRs 0005 and 0006 | Docs merged; figures labeled as illustrations | G0 (Dec 8) needs H-01..H-03 |
+| Dec 8–17 | DEVSIM reference MOSFET | Install DEVSIM (check Q-CIR-06 wheels first), reference nanosheet-style MOSFET, Gmsh meshes if usable, mesh and convergence checks | A converged DEVSIM I-V on a stated geometry, or a recorded "unavailable" with the reason | G1 (Dec 12) |
+| Dec 10–20 | Screening and read-condition studies, plus G2 | Screening bounds (insulating vs conductor vs carrier sheet), grounded, biased and floating trim read cases (Q-DEV-03), H-08 resolution, StrongARM confirmation | Study results with fidelity labels; G2 evidence set | G2 (Dec 20) |
+| Dec 18–Jan 2 | Nanosheet/CFET and K to ΔVth mapping vs DEVSIM | CFET geometry from sourced dimensions (Q-DEV-02), K to ΔVth mapping, agreement or disagreement with DEVSIM, retained as reported | Mapping with a stated tolerance, or a documented failure | G3 (Jan 3) |
+| Dec 20–Jan 6 | BSIM-CMG, OpenVAF, OSDI and HZO fitting | Confirm OSDI route and licenses (Q-CIR-01..04); fit the Preisach model to one coherent HZO source (Q-FE-05) | Fit with uncertainty and conditions, or a scenario-only label | G3 |
+| Jan 3–12 | E07–E10 plus SALib sensitivity | Calibration controller, paired Monte Carlo with failures retained, reliability scenarios, baselines B0/B1/B2/V1/V2/UB, global sensitivity | Manifests with run id, config hash, fidelity, sample count | G4 (Jan 13) |
+| Jan 12–17 | Dashboard and figures | Dashboard reading saved artifacts only; result figures with full captions; claims mapped to evidence | Every figure and number resolves to a manifest | G5 (Jan 18) |
+| Jan 18–22 | Freeze | Freeze code and configs, clean-checkout rerun, reviewer claims check, slides, pitch recording | Release tag, rerun receipt, signed claims ledger | G6 start |
+| Jan 22–24 | Submit buffer | Submit, verify receipt; no new features | Receipt | G6 (Jan 24) |
+
+### Deferral order
+
+If time runs short, defer in this order (first item first):
+
+1. Blender renders
+2. Advanced dashboard features
+3. ParaView automation
+4. FEniCSx
+5. FerroX beyond the feasibility check
+6. Detailed reliability modeling
+7. Quantum effects beyond a sensitivity study
+8. BSIM-CMG
+9. Full 3D
+
+### Never cut
+
+Cutting any of these removes the claim that depends on it. Do not skip silently.
+
+1. Parameter provenance
+2. The DEVSIM reference transistor
+3. Numerical convergence
+4. Screening investigations
+5. A defensible coupling-to-threshold mapping
+6. Honest circuit-model limitations
+7. The baseline comparisons needed for the central claim
+8. Reproducibility and scientific transparency
+
+A credible negative or conditional result beats an unsupported positive one.
 
 ## Critical fallbacks
-- **Transport/TCAD not working by Dec 20:** ship validated electrostatics plus a separately labeled compact sensitivity sweep.
+- **Transport/TCAD not working by the ADR 0006 go/no-go (2026-12-27):** take the labelled F0 reduced-order fallback in [ADR 0006](decisions/0006-transport-dimensionality.md); ship validated electrostatics plus a separately labelled compact sensitivity sweep.
 - **Independent trimming ill-conditioned:** investigate shared-wall or single-branch compensation rather than forcing perfect correction.
 - **Circuit runs slow:** smaller paired samples, with confidence intervals and runtime reported.
 - Under no circumstances are fabricated fill-in results acceptable.
