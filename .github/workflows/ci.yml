@@ -64,8 +64,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-      - name: Install Gmsh runtime libraries
-        # the gmsh wheel links libGLU and libXcursor even for headless use
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libxcursor1
+      - name: Install Gmsh and DEVSIM runtime libraries
+        # gmsh wheel: libGLU/libXcursor; devsim wheel: dlopens libopenblas.so, liblapack.so, libblas.so
+        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libxcursor1 libopenblas-dev liblapack-dev libblas-dev
       - run: uv sync --locked --extra tcad --extra mesh
       - run: uv run --locked --extra tcad --extra mesh pytest -q -rP -m "needs_devsim or needs_gmsh"
