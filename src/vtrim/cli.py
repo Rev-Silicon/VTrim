@@ -20,6 +20,7 @@ from vtrim.execution.config import ENV_VARS, ExecutionConfigError, ResolvedConfi
 from vtrim.execution.environment import capture_environment, python_ok
 from vtrim.execution.executor import JobSpec, select_executor
 from vtrim.execution.loading import config_sha256
+from vtrim.execution.probes import run_probes
 from vtrim.execution.rundir import RunDirectory
 from vtrim.execution.runtime import simulator_runtime
 from vtrim.execution.seeds import sample_seed
@@ -125,6 +126,11 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         print(f"  [ok] ngspice version matches reference {ref}")
     if args.require_ngspice and not ng:
         ok = False
+    if args.functional:
+        print("functional probes (tiny real jobs in subprocesses):")
+        for probe in run_probes(cfg.ngspice_path):
+            print(probe.line())
+            ok &= probe.status != "broken"
     return 0 if ok else 1
 
 
@@ -266,6 +272,11 @@ def main(argv: list[str] | None = None) -> int:
     doctor = sub.add_parser("doctor", help="check toolchain")
     doctor.add_argument(
         "--require-ngspice", action="store_true", help="fail if ngspice cannot be resolved"
+    )
+    doctor.add_argument(
+        "--functional",
+        action="store_true",
+        help="run tiny real jobs for devsim, gmsh and ngspice (ok / unavailable / broken)",
     )
     doctor.set_defaults(fn=cmd_doctor)
     sub.add_parser("list", help="list experiments").set_defaults(fn=cmd_list)
