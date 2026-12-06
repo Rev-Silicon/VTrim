@@ -63,7 +63,7 @@ def main() -> None:
         axes.set_title(title, loc="left", fontsize=11, fontweight="bold")
         axes.grid(alpha=0.2)
         axes.spines[["top", "right"]].set_visible(False)
-    fig.text(0.99, 0.994, "Assumed fixtures", ha="right", va="top", fontsize=8)
+    fig.text(0.99, 0.994, "Assumed fixtures", ha="right", va="top", fontsize=10, weight="bold")
     fig.savefig(Path(__file__).with_name("transport_reference.png"), dpi=160)
 
 

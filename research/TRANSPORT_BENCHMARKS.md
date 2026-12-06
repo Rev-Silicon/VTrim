@@ -6,7 +6,7 @@ numerical inputs in the accompanying script are assumed. Use the existing
 
 ```powershell
 python research/notebooks/transport_reference.py
-python -m unittest discover -s research/notebooks -p "test_transport_reference.py"
+uv run --locked pytest -q tests/physics/test_transport_reference.py
 uv run --locked python research/notebooks/plot_transport_reference.py
 ```
 
@@ -37,14 +37,16 @@ signal and frequency. [Pao and Sah](https://doi.org/10.1016/0038-1101(66)90068-2
 integral with $s=+1$ for n, $s=-1$ for p,
 $u_g=\max[0,s(V_{GS}-V_T)]$, and $v=\min(sV_{DS},u_g)$.
 $I_D=s\mu C_{ox}(W/L)(u_gv-v^2/2)$ for $sV_{DS}\ge0$.
-The fixture uses $W/L=2$ and constant mobility (0.05 n and 0.02 p m²/V·s).
+The fixture uses $W/L=2$ and constant mobility (0.05 n and 0.02 p m²/(V·s)).
 Check the linear slope, square-law saturation, both current signs, and
 $I_D=0$ at $V_{DS}=0$. Compare the strong-inversion points well above
 threshold. Separately, the weak-inversion fixture uses
 $|I_D|\propto\exp[s(V_{GS}-V_T)/(1.2U_T)]$, about 71.43 mV/dec at 300 K.
 It tests gate-sweep extraction without joining the weak and strong
 approximations into a single transport model. The constant-current
-criterion is 10 nA and the signed roots are +0.35 and −0.37 V.
+criterion is an assumed 10 nA and the signed roots are +0.35 and −0.37 V.
+Log interpolation is exact for this synthetic exponential. The test suite
+also checks convergence on a curved transfer curve.
 Keep sweep direction, width/perimeter normalization, $T$, $V_{DS}$ and
 $V_{BS}$ explicit. Compare fixed-drain thresholds across polarization at
 a common current target. Comparing targets at different drain biases for
@@ -88,7 +90,7 @@ Tighten them when the smallest effect or budget to be evaluated requires it.
 | Screening | Center ratio within 2% of the analytical mobile-charge slab and unscreened response within 2% of unity. Flip sign and sweep $L/\lambda_D$. Compare both gate leverage and polarization leverage at the same bias. |
 | FE charge | Fix $P$ in the field solve. Check both field values, displacement continuity and terminal charges within 2% against the stack. At symmetric zero voltages the changes are odd in $P$. Check the jump in $\epsilon E$ and enforce one charge representation. |
 | Mesh | Use at least three interface-aligned levels and actual spacing ratios. For the uniform screening fixture target observed order 1.8–2.2 and fine GCI ≤2%. For device metrics, apply the repo's monotone/asymptotic GCI gate to $K_\psi$, gate leverage and transport thresholds/shifts. Normalize each quantity by its own signal scale and use a declared absolute floor for near-zero shifts. Keep numerical tolerance smaller than physical mapping tolerance. |
-| DC current | Check equilibrium drift/diffusion cancellation and current in a uniform n-type slab with $n=10^{23}$ m⁻³, $\mu=0.05$ m²/V·s, $L=1$ μm and 25 mV. The Ohmic magnitude is $2.0027\times10^7$ A/m². Require 2% agreement and a signed terminal residual $|\sum I_t|$ within $10^{-4}$ of max conducting $|I_t|$ plus a solver-derived absolute floor. Also compare plane-integrated longitudinal total current at multiple positions. |
+| DC current | Check equilibrium drift/diffusion cancellation and current in a uniform n-type slab with $n=10^{23}$ m⁻³, $\mu=0.05$ m²/(V·s), $L=1$ μm and 25 mV. The Ohmic magnitude is $2.0027\times10^7$ A/m². Require 2% agreement and a signed terminal residual $|\sum I_t|$ within $10^{-4}$ of max conducting $|I_t|$ plus a solver-derived absolute floor. Also compare plane-integrated longitudinal total current at multiple positions. |
 | Charge and transient conservation | Check $\sum Q_\mathrm{metal}+\int\rho_f\,dV=0$ for a closed or zero-external-flux volume, including interface free charge. Use outward displacement flux for open faces. Require normalized residual ≤$10^{-4}$ using total absolute free charge as scale plus a documented floor. For transients include displacement consistently. For conduction-only, outward-positive flux obeys $\sum I_\mathrm{cond,out}=-dQ_\mathrm{volume}/dt$. With total current at the same closed surface, test signed sum zero and compare integrated current when halving the time step. |
 
 For a nonlinear FE device, separate gate-step, mesh, time and solver
