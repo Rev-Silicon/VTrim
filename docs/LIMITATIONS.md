@@ -32,7 +32,7 @@ The ladder is from spec §13. It is implemented as `vtrim.core.results.Fidelity`
 ### 2.1 Where the code stands today (3 Dec 2026)
 
 The first electrostatics and mesh code exists and passes its fixture tests ([VALIDATION.md §2.1](VALIDATION.md)). It sits **below** the F1 row above:
-- It solves Laplace's equation only: no polarization term, free charge or carriers (A-048). The F1 claim ("leverage per unit polarization") needs the ∇·P term and the MMS/benchmark gates V-E01-6 and V-E01-7, which do not exist yet.
+- It solves Poisson's equation with *prescribed* polarization (bound charge) and free charge, with no mobile carriers and no self-consistent ferroelectric coupling (A-048). The polarization path passes the fixture benchmarks in `tests/physics/test_polarization.py` (ELECTROSTATICS.md §7 B3, B5, B6, B8, B9: closed-form MFIM stack, bound charge counted once, P = 0 reproduces Laplace). MMS order tests (V-E01-1) are still planned, so the F1 "leverage per unit polarization" claim is not yet supported.
 - All field tests use one synthetic permittivity (A-051) and synthetic nanometre-scale dimensions (A-056), with an insulating outer boundary (A-049), ideal electrodes without work functions (A-050) and one sheet per tier (A-046).
 - Output is per metre out of plane (A-001), and the fixture preview prints JSON labelled `is_fixture: true` / `classification: assumed`. It writes no run manifest, and `vtrim run E01` still reports `unavailable` (see SETUP.md).
 
@@ -71,7 +71,7 @@ All statements are conditional on the fidelity level, the assumptions and the sw
 | Behaviour at untested operating points (V_CM, V_DD, T, clock) | Trim is set at one calibration point (A-027) | — |
 | The exploratory figures from early discussion (6.1% leverage, 7.3% gate-control loss, 10–50 mV target) as facts | Not reproduced; hypotheses to audit only (A-042) | spec §06 |
 | Any experimental validation in the ASME V&V sense | No measured data of the real system exists; see §4 | spec §01; VALIDATION.md §1 |
-| Anything about trim leverage, coupling magnitude or offset from today's passing fixture tests | They solve Laplace's equation with no polarization on synthetic geometry and permittivity (A-048, A-051, A-056) | §2.1; spec §11 |
+| Anything about trim leverage, coupling magnitude or offset from today's passing fixture tests | They use fixture polarization on synthetic geometry and permittivity, with no carriers or screening (A-048, A-051, A-056) | §2.1; spec §11 |
 
 ## 4. The validation gap, stated plainly
 
