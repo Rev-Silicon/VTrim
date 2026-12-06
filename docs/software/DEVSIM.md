@@ -12,12 +12,13 @@
 `uv sync --locked --extra tcad --extra mesh` (venv only; nothing system-wide).
 - **Windows 11 (this workstation, Python 3.12.13): `import devsim` raises `RuntimeError: Issues initializing DEVSIM`** because the wheel looks for `libopenblas.dll`/`liblapack.dll`/`libblas.dll` or Intel MKL and none is present. The scipy/numpy OpenBLAS DLLs use prefixed symbols and do not work as `DEVSIM_MATH_LIBS`. Fixing this needs a system BLAS/MKL install, which is out of scope; DEVSIM numerics are therefore verified in CI on Linux.
 - `vtrim doctor` checks `importlib.util.find_spec("devsim")` only, so it reports `[ok] devsim` on Windows even though the import fails. Making doctor attempt the import is a small follow-up in `src/vtrim/cli.py` (outside this PR's file scope).
+- **Linux (CI) also needs system BLAS/LAPACK:** the devsim wheel dlopens `libopenblas.so`, `liblapack.so` and `libblas.so`. The first CI run failed without them; the `tcad` job now installs `libopenblas-dev liblapack-dev libblas-dev`.
 - The test and conftest logic treat any import exception as `unavailable` (skip), or a failure when `VTRIM_REQUIRE_TCAD=1` (set in the `tcad` CI job).
 
 ## What was reproduced
 `tcad/devsim/examples/cap1d_reference.py` reproduces the official `examples/capacitance/cap1d.py` (commit 438ccb280aec7308522cc0e4b01de3c3033bd78b), wrapped as `capacitance_1d()`. The analytic check is the parallel-plate capacitance C = eps*A/d (eps = 3.9 * 8.85e-14 F/cm, d = 1 cm, A = 1 cm^2). Tolerance, fixed before the first run: relative error < 1e-6 (the solver converges to 1e-10 and the 1D linear problem is exact).
 
-RESULTS_PLACEHOLDER
+Result (CI run 47602202815, Linux ubuntu-26.04, devsim 2.12.0): simulated C = 3.4515e-13 F/cm^2 (3.451499999999999e-13) vs analytic 3.4515e-13 F/cm^2, relative error 2.9e-16 (tolerance 1e-6). Contact charges +3.4515e-13 and -3.4515e-13 C/cm^2, as expected for a closed capacitor. Not run on Windows (see install notes).
 
 ## What DEVSIM provides vs what VTrim must write
 | DEVSIM provides | VTrim must write |
