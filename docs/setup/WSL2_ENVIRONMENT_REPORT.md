@@ -168,3 +168,20 @@ OSDI model simulation itself is untested here.
 `scripts/check.py` on the branch: ruff, ruff format, mypy (70 files) pass; `470 passed, 1 xfailed`;
 agent-config check passes. (The 9 skips on `main` disappear because ngspice is on `PATH`.)
 
+## Windows check of the same branch
+
+`uv run --locked python scripts/check.py` from a Windows worktree (`C:/RevSilicon/VTrim-doctor`,
+created from `win/feat/doctor-functional` at `0901e26`, Windows 11, Python 3.12.13, no ngspice
+configured): ruff and format clean, mypy `no issues found in 70 source files`,
+`461 passed, 9 skipped, 1 xfailed`, agent-config check passes, exit 0. The 9 skips are the
+`needs_ngspice` tests (no ngspice on that machine), as expected. The probe unit tests run there
+with fake subprocess results.
+
+## Failures and caveats
+
+- `main` `scripts/check.py` fails on a machine with `ngspice` in `machine.toml` (hermeticity bug in
+  `test_doctor_requires_ngspice_only_when_requested`, verbatim above); fixed on this branch.
+- The `needs_ngspice` fixtures need ngspice on `PATH`; `machine.toml` alone is not enough.
+- The ngspice 45.2 URL given in the original plan (`.../ng-spice-rework/45.2/...`) returns 404.
+- Not tested: OSDI model loading (no `.osdi` file), the devsim wheel's import failure on Windows
+  (the probe's `broken` path is covered only by a fake `RuntimeError` in unit tests), arm64.
