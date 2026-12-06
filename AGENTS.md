@@ -31,9 +31,10 @@ These rules apply to every coding agent (Claude, Codex, others) and every human 
 - Do not edit another agent's unmerged files. Partition work by file.
 - Run before pushing: `make check` (ruff, mypy, pytest). If you touched the runner or simulators, also run `make smoke`.
 - Merge approval is tiered (project lead decision, 2026-12-05):
-  - **Tier 1, tooling and presentation:** tooling, CI, test infrastructure, figures and docs that make no new scientific claim. These merge after an independent reviewer (agent or human) approves and CI is green.
-  - **Tier 2, science and contracts:** shared contracts (`src/vtrim/core/interfaces.py`, `schemas/`, RunManifest), ADRs, parameter values, derivations, validation references and any scientific claim. These also need the project lead's explicit, recorded approval. An agent review verifies the work but never replaces that approval.
-  - If the tier is unclear, treat the PR as Tier 2. Claude and Codex agree on merge ownership before either one merges.
+  - **Tier 1, tooling and presentation:** tooling, CI, test infrastructure, figures, and docs that state no new scientific result or claim. Examples: setup guides, environment reports, and records of software versions and passing tests. These merge after an independent reviewer approves and CI is green. An independent reviewer is a human or agent other than the change's author. Tier 1 needs no human approval because it carries no scientific claim.
+  - **Tier 2, science and contracts:** shared contracts (`src/vtrim/core/interfaces.py`, `schemas/`, RunManifest), ADRs, parameter values, derivations, analytic or validation references, and any doc that states a scientific result or claim. These also need the project lead's explicit approval, recorded on the PR (a lead review or comment, or the orchestrator quoting the lead's dated decision) and, for contracts, in the `docs/INTERFACES.md` migration log. An agent review verifies the work but never replaces that approval.
+  - If the tier is unclear, treat the PR as Tier 2.
+  - Merge ownership: the orchestrator whose agents opened the PR merges it once the approvals above are in place. The agent that wrote a change never merges it. An orchestrator merges the other orchestrator's PR only after an explicit AgentBus handoff.
 
 ## Competition policy
 Respect the SEMI competition's originality requirements. Confirm the organizer's policy on AI-generated code and disclose assistance as required. Students must understand, verify and own all submitted work.
