@@ -59,4 +59,6 @@ markers = [
     "integration: multi-module pipeline tests",
     "slow: long-running (nightly)",
     "needs_ngspice: requires ngspice on PATH",
+    "needs_devsim: requires an importable devsim (extra tcad)",
+    "needs_gmsh: requires an importable gmsh and devsim (extras mesh, tcad)",
 ]
