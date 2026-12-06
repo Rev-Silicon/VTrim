@@ -29,13 +29,13 @@ A tool enters the critical path **only for a scientific capability the existing 
 | NumPy | Arrays, linear algebra | core | installed and operational | BSD-style, cross-platform (UNVERIFIED text) | yes |
 | SciPy | Sparse solvers used by the F1 solver | core | installed and operational | BSD-style (UNVERIFIED text) | yes |
 | F1 finite-volume solver (`electrostatics/backends/f1_fv.py`, `poisson.py`) | 2D electrostatics, bound charge, coupling matrix K | core | installed and operational; verified on 1D-exact cases | project code, license undecided (H-04) | yes |
-| DEVSIM | Drift-diffusion reference transistor; the check on the K to ΔVth mapping | critical (never-cut) | declared extra (`tcad`), **not installed**; `devsim_solver.py` is a stub. Wheel availability for Python 3.12 on Windows and Linux is open (Q-CIR-06) | Apache-2.0 | yes, once installed |
-| Gmsh | Meshes for DEVSIM and refinement studies | high | declared extra (`mesh`), **not installed** | GPLv2+; use as a separate optional tool, never link or vendor it | conditional on DEVSIM |
+| DEVSIM | Drift-diffusion reference transistor; the check on the K to ΔVth mapping | critical (never-cut) | declared extra (`tcad`), **not installed**; `devsim_solver.py` is a stub. Wheel availability for Python 3.12 on Windows and Linux is open (Q-CIR-06) | Apache-2.0 (source: SPDX header of upstream `examples/capacitance/cap1d.py` at commit 438ccb28, cited by `tcad/devsim/cap1d_reference.py` on branch `feat/tcad-devsim-gmsh`; covers upstream examples, the package licence itself is not separately checked) | yes, once installed |
+| Gmsh | Meshes for DEVSIM and refinement studies | high | declared extra (`mesh`), **not installed** | GPLv2+ (UNVERIFIED: not installed, no metadata or LICENSE file checked); use as a separate optional tool, never link or vendor it | conditional on DEVSIM |
 | Preisach relay model (`ferroelectric/preisach.py`) | Pulse history to polarization | core | installed and operational, F0, unfitted | project code | yes |
 | FerroX | Ferroelectric phase-field comparison | experimental | absent; feasibility pending (separate workstream) | UNVERIFIED | no |
-| ngspice | Circuit simulation | core | installed and operational in CI (45.2); not installed on the lead's Windows machine | BSD-style (UNVERIFIED); Linux and Windows builds exist; OSDI support by build is open (Q-CIR-02) | yes |
+| ngspice | Circuit simulation | core | installed and operational in CI (45.2); not installed on the lead's Windows machine (as of 2026-12-05) | BSD-style (UNVERIFIED); Linux and Windows builds exist; OSDI support by build is open (Q-CIR-02) | yes |
 | BSIM-CMG | Realistic multi-gate compact model | conditional (only if the card and OSDI route is confirmed) | docs-only | Use agreement applies (Q-CIR-04); do not commit cards | no |
-| OpenVAF-Reloaded | Compile Verilog-A to OSDI for ngspice | conditional (needed only with BSIM-CMG) | docs-only | GPL-3.0; maintenance status open (Q-CIR-04); keep as a separate tool, do not vendor | no |
+| OpenVAF-Reloaded | Compile Verilog-A to OSDI for ngspice | conditional (needed only with BSIM-CMG) | docs-only | GPL-3.0 (UNVERIFIED: no LICENSE file checked); maintenance status open (Q-CIR-04); keep as a separate tool, do not vendor | no |
 | Density-gradient quantum correction | Quantum confinement sensitivity | optional | absent | method, not a package; DEVSIM support UNVERIFIED | no |
 
 ## Layer B: analysis and reproducibility

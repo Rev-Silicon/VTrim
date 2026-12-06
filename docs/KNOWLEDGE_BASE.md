@@ -47,10 +47,10 @@ All outputs are synthetic fixtures unless stated otherwise. Fidelity labels are 
 |---|---|---|---|
 | `core` (contracts, provenance, manifests) | Built. Contract v0.1.1; RunManifest 0.2.0 | n/a | `tests/unit/test_contract_v01.py`, `test_core.py` |
 | `device` (geometry, mesh) | Region-tagged B0/B1/V1 meshes; no sourced dimensions; `materials.py` is a stub | n/a | `tests/unit/test_device_mesh.py` |
-| `electrostatics` F1 finite-volume solver (`backends/f1_fv.py`, `poisson.py`) | Built. Solves Laplace plus bound/free charge sources; no mobile carriers (A-002, A-048) | F1 | `tests/physics/test_parallel_plates.py`, `test_polarization.py` |
+| `electrostatics` F1 finite-volume solver (`backends/f1_fv.py`, `poisson.py`) | Built. Solves Poisson with prescribed bound (polarization) and free charge sources, not self-consistent with the ferroelectric; no mobile carriers (A-002, A-048) | F1 | `tests/physics/test_parallel_plates.py`, `test_polarization.py` |
 | `electrostatics/coupling*.py` (K, mesh study) | K extraction built. Mesh convergence observed on the synthetic V1 fixture only. Not mapped to ΔVth (`coupling.py:3-9`) | F1 | `tests/physics/test_coupling.py` |
 | `electrostatics/backends/{devsim_solver,tcad_import,scipy_solver}.py` | Stubs. DEVSIM and Gmsh are optional extras, not installed | none | none |
-| `ferroelectric` (Preisach relay) | Built, unfitted, no real HZO parameters. NLS, stochastic mode, depolarization deferred. `landau.py` stub | F0 | `tests/physics/test_ferroelectric.py` |
+| `ferroelectric` (Preisach relay) | Built, unfitted, no real HZO parameters. `nls_deterministic` is implemented but non-accumulating (each pulse evaluated from age zero; `preisach.py` docstring). Accumulation, `nls_stochastic` and depolarization deferred. `landau.py` stub | F0 | `tests/physics/test_ferroelectric.py` |
 | `compact` | Stubs; level-1 DC sweep only for E04 | F0 | none |
 | `circuit` (ngspice runner, inverter, StrongARM) | Built. Real ngspice 45.2 in CI; level-1 cards are synthetic. Topology and sizing assumed (A-059, H-08) | F0 | `tests/unit/test_strongarm.py`, `test_ngspice_circuit.py` |
 | `calibration` | Stubs (E07 unbuilt) | none | none |
