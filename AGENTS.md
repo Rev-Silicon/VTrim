@@ -30,7 +30,10 @@ These rules apply to every coding agent (Claude, Codex, others) and every human 
 - One small PR per issue. Include tests, the exact run command, the result manifest (if any) and limitations.
 - Do not edit another agent's unmerged files. Partition work by file.
 - Run before pushing: `make check` (ruff, mypy, pytest). If you touched the runner or simulators, also run `make smoke`.
-- Human reviewers verify equations, provenance and reproducibility. No agent-only approval.
+- Merge approval is tiered (project lead decision, 2026-12-05):
+  - **Tier 1, tooling and presentation:** tooling, CI, test infrastructure, figures and docs that make no new scientific claim. These merge after an independent reviewer (agent or human) approves and CI is green.
+  - **Tier 2, science and contracts:** shared contracts (`src/vtrim/core/interfaces.py`, `schemas/`, RunManifest), ADRs, parameter values, derivations, validation references and any scientific claim. These also need the project lead's explicit, recorded approval. An agent review verifies the work but never replaces that approval.
+  - If the tier is unclear, treat the PR as Tier 2. Claude and Codex agree on merge ownership before either one merges.
 
 ## Competition policy
 Respect the SEMI competition's originality requirements. Confirm the organizer's policy on AI-generated code and disclose assistance as required. Students must understand, verify and own all submitted work.
