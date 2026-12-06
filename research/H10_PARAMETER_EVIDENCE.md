@@ -10,7 +10,8 @@ These are F1 electrostatic inputs and uncalibrated F2 sensitivity inputs
 pending team selection and mentor review. Null entries need a model-specific
 input or evidence before use.
 The active Si and SiO₂ config rows remain unresolved. The proposed
-permittivities belong to the research overlay and have no runtime effect.
+permittivities belong to the research overlay and require human workstream
+approval before promotion into the executable configs.
 
 ## Paired geometry and dielectric
 
@@ -32,7 +33,7 @@ Keep measured architecture references separate.
   length, 60 nm contacted gate pitch and 50 nm n/p vertical separation.
   The first-party report gives no common datum for mapping 50 nm to our
   gate-envelope gap. A separate IEDM proceeding reports the bottom-p/top-n
-  backside-contact device at 60 nm gate pitch. [Demuynck et al., VLSI paper](https://doi.org/10.1109/VLSITechnologyandCir46783.2024.10631349) · [Imec dimension report](https://www.imec-int.com/en/press/imec-demonstrates-functional-monolithic-cfet-devices-stacked-bottom-and-top-contacts) · [Vandooren et al., IEDM abstract](https://doi.org/10.1109/IEDM50854.2024.10873520).
+  backside-contact device at 60 nm gate pitch. [Demuynck et al., VLSI paper](https://doi.org/10.1109/VLSITechnologyandCir46783.2024.10631349) · [Imec dimension report, paragraph beginning “At the 2024 VLSI Symposium,” accessed 2026-12-06](https://www.imec-int.com/en/press/imec-demonstrates-functional-monolithic-cfet-devices-stacked-bottom-and-top-contacts) · [Vandooren et al., IEDM abstract](https://doi.org/10.1109/IEDM50854.2024.10873520).
 
 For the proposed F1 scenario, assume 0.35 nm SiO₂ at each
 logic Si interface and an HfO₂ relative permittivity of 25. From
@@ -93,10 +94,12 @@ trapping or endurance for a nanosheet wall.
   oxide, 10 mV drain bias and inversion charge from integrated gate-to-channel
   capacitance (0.4–1.0 kHz). The overlay's constant-mobility sweeps probe
   transport sensitivity. Extracted values for VTrim remain unresolved.
-  [Agrawal et al., Fig. 6](https://doi.org/10.1109/IEDM50854.2024.10873367) · [Yeung et al., abstract and paper](https://research.ibm.com/publications/channel-geometry-impact-and-narrow-sheet-effect-of-stacked-nanosheet) · [Takagi et al., Sec. II, Eq. 2, Figs. 1–2](https://doi.org/10.1109/16.337449).
+  [Agrawal et al., Fig. 6c](https://doi.org/10.1109/IEDM50854.2024.10873367) · [Yeung et al., Abstract, third sentence](https://research.ibm.com/publications/channel-geometry-impact-and-narrow-sheet-effect-of-stacked-nanosheet) · [Takagi et al., Sec. II, Eq. 2, Figs. 1–2](https://doi.org/10.1109/16.337449).
 - Kola and Li report simulated pooled relative Vth deviations of 4.9% n
   and 6.1% p under simultaneous modeled sources. Here 6.1% is the
-  modeled relative pFET threshold standard deviation. Multiplying by their
+  modeled relative pFET threshold standard deviation. The identical
+  percentage in AGENTS.md concerns the separate, unreproduced VTrim
+  trim-leverage hypothesis. Multiplying the threshold deviations by their
   nominal 0.260 V magnitude gives approximate single-device scales of
   12.7 and 15.9 mV if the ensemble mean is close to nominal. Shahin et al.
   report 16 and 15 mV from work-function variability and random dopants
@@ -109,7 +112,7 @@ trapping or endurance for a nanosheet wall.
   a model form based on older planar pairs. A VTrim-ready matched dataset
   needs n/n and p/p pairs, layout and area, pair spacing, measurement
   conditions and enough samples to estimate covariance and tails.
-  [Kola and Li, Tables 1–2](https://doi.org/10.3390/nano15171306) · [Shahin et al., Sec. III A and Fig. 6](https://doi.org/10.1109/JXCDC.2025.3568622) · [Pelgrom et al., Sections III–VI](https://doi.org/10.1109/JSSC.1989.572629).
+  [Kola and Li, Tables 1–2](https://doi.org/10.3390/nano15171306) · [Shahin et al., Sec. III A and Fig. 6](https://doi.org/10.1109/JXCDC.2025.3568622) · [Pelgrom et al., p. 1434 Eq. (5) and p. 1437 Figs. 5a and 6a](https://ewh.ieee.org/r5/denver/sscs/References/1989_10_Pelgrom.pdf#page=2).
 
 ## Review and promotion
 
