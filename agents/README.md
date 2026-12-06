@@ -37,7 +37,7 @@ checks, renames, formatting and CSV/YAML hygiene.
 
 - **One role per session or task.** Pick the role that matches the task's *output*. Writing the Poisson solver is a modeler task. Wiring it into `vtrim run E01` is an engineer task. Running the mesh study is an experimenter task.
 - **Roles hand off through artifacts**, not chat: issues, PRs, manifests, docs. Every role file ends with "hands off to".
-- **Hard rules apply to every role.** See [`AGENTS.md`](../AGENTS.md) at the repo root. The short version: never invent data, citations, model cards or results; keep PRs small; respect the interface contracts; humans approve science.
+- **Hard rules apply to every role.** See [`AGENTS.md`](../AGENTS.md) at the repo root. The short version: never invent data, citations, model cards or results; keep PRs small; respect the interface contracts; humans approve science. Before implementing, consult [`docs/KNOWLEDGE_BASE.md`](../docs/KNOWLEDGE_BASE.md), the relevant ADRs, `docs/ASSUMPTIONS.md` and `docs/VALIDATION.md`; update the matching docs in the same PR.
 
 ## Using these with tools
 

@@ -5,7 +5,9 @@ These rules apply to every coding agent (Claude, Codex, others) and every human 
 ## Before you write anything
 1. Read [`briefs/00_project_overview.md`](briefs/00_project_overview.md), [`docs/PROJECT_SPEC.md`](docs/PROJECT_SPEC.md), [`docs/PHYSICS.md`](docs/PHYSICS.md), [`docs/INTERFACES.md`](docs/INTERFACES.md), and the issue's acceptance criteria.
 2. Pick your role from [`agents/`](agents/README.md) and follow its procedure.
-3. Do not expand scope without an architecture decision record in `docs/decisions/`.
+3. Read [`docs/KNOWLEDGE_BASE.md`](docs/KNOWLEDGE_BASE.md) (index and current status), the relevant ADRs in `docs/decisions/`, [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md) and [`docs/VALIDATION.md`](docs/VALIDATION.md) before implementing.
+4. Do not expand scope without an architecture decision record in `docs/decisions/`.
+5. Every significant implementation change updates the matching docs in the same PR (module status in the knowledge base, assumptions, validation gates, claims).
 
 ## Scientific integrity (non-negotiable)
 - **Never invent** data, parameter values, model cards, citations, DOIs, performance improvements or tool access.
