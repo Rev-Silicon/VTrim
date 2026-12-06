@@ -21,20 +21,38 @@ OUT_DIR=${OUT_DIR:-$HERE/build}
 WORK=${WORK:-$HOME/.cache/vtrim-osdi}
 mkdir -p "$OUT_DIR" "$WORK/bsimcmg"
 
-# 1. OpenVAF-Reloaded at the pinned commit.
-if [ ! -d "$WORK/OpenVAF-Reloaded" ]; then
-  git clone --depth 1 --branch "$OPENVAF_TAG" "$OPENVAF_REPO" "$WORK/OpenVAF-Reloaded"
-fi
-[ "$(git -C "$WORK/OpenVAF-Reloaded" rev-parse HEAD)" = "$OPENVAF_COMMIT" ] \
-  || { echo "OpenVAF commit mismatch" >&2; exit 1; }
-if [ ! -x "$WORK/OpenVAF-Reloaded/target/release/openvaf-r" ]; then
-  (cd "$WORK/OpenVAF-Reloaded" && git submodule update --init --depth 1 \
-    && LLVM_SYS_181_PREFIX=$LLVM_PREFIX PATH=$LLVM_PREFIX/bin:$PATH \
-       cargo build --release --locked -p openvaf-driver --features llvm18)
-fi
-OPENVAF=$WORK/OpenVAF-Reloaded/target/release/openvaf-r
+# 1. Toolchain: pinned versions, verified (no silent drift).
+RUSTC_PIN="rustc 1.100.1 (20ddd0171 2026-11-25)"
+CARGO_PIN="cargo 1.100.1 (3acc79c0c 2026-11-05)"
+LLVM_PIN=18.1.8
+[ "$(rustc --version)" = "$RUSTC_PIN" ] || { echo "need $RUSTC_PIN, have $(rustc --version)" >&2; exit 1; }
+[ "$(cargo --version)" = "$CARGO_PIN" ] || { echo "need $CARGO_PIN, have $(cargo --version)" >&2; exit 1; }
+[ "$("$LLVM_PREFIX/bin/llvm-config" --version)" = "$LLVM_PIN" ]   || { echo "need LLVM $LLVM_PIN at $LLVM_PREFIX" >&2; exit 1; }
+STAMP="$OPENVAF_COMMIT|$RUSTC_PIN|$CARGO_PIN|llvm $LLVM_PIN"
 
-# 2. BSIM-CMG 111.0.0 Verilog-A (ECL-2.0), pinned sha256.
+# 2. OpenVAF-Reloaded: a clean checkout of the pinned commit, else re-clone (dirty caches are not trusted).
+SRC=$WORK/OpenVAF-Reloaded
+if [ -d "$SRC/.git" ]; then
+  if [ "$(git -C "$SRC" rev-parse HEAD)" != "$OPENVAF_COMMIT" ] || [ -n "$(git -C "$SRC" status --porcelain)" ]; then
+    echo "cache at $SRC is not a clean checkout of $OPENVAF_COMMIT; re-cloning" >&2
+    rm -rf "$SRC"
+  fi
+fi
+if [ ! -d "$SRC/.git" ]; then
+  git clone --depth 1 --branch "$OPENVAF_TAG" "$OPENVAF_REPO" "$SRC"
+  git -C "$SRC" submodule update --init --depth 1
+fi
+[ "$(git -C "$SRC" rev-parse HEAD)" = "$OPENVAF_COMMIT" ] || { echo "OpenVAF commit mismatch" >&2; exit 1; }
+# Build products are git-ignored, so status is checked again after the build.
+OPENVAF=$SRC/target/release/openvaf-r
+if [ ! -x "$OPENVAF" ] || [ "$(cat "$SRC/target/.vtrim_stamp" 2>/dev/null)" != "$STAMP" ]; then
+  (cd "$SRC" && LLVM_SYS_181_PREFIX=$LLVM_PREFIX PATH=$LLVM_PREFIX/bin:$PATH      cargo build --release --locked -p openvaf-driver --features llvm18)
+  echo "$STAMP" > "$SRC/target/.vtrim_stamp"
+fi
+[ -z "$(git -C "$SRC" status --porcelain)" ] || { echo "OpenVAF tree dirty after build" >&2; exit 1; }
+sha256sum "$OPENVAF"
+
+# 3. BSIM-CMG 111.0.0 Verilog-A (ECL-2.0), pinned sha256.
 while read -r sha name; do
   [ -f "$WORK/bsimcmg/$name" ] || curl -sfL "$RAW/$name" -o "$WORK/bsimcmg/$name"
   echo "$sha  $WORK/bsimcmg/$name" | sha256sum -c --quiet - \
@@ -51,7 +69,7 @@ f2b734b3da20d86bd50d2f1c6d99b30c6af7d7634952cf0fd6d95d05ac449b2d bsimcmg_variabl
 b7c08127d3ae1bb645499d75d557443d3f9320da684862d4eb5c97d01eaf20e8 LICENSE.txt
 SUMS
 
-# 3. Compile.
+# 4. Compile.
 "$OPENVAF" "$WORK/bsimcmg/bsimcmg.va" -o "$OUT_DIR/bsimcmg.osdi"
 sha256sum "$OUT_DIR/bsimcmg.osdi"
 echo "built $OUT_DIR/bsimcmg.osdi"

@@ -22,7 +22,8 @@ or the `.osdi`; they are fetched by script and `tcad/compact/build/` is git-igno
 1. The prebuilt release `openvaf-r-v24.0.2mob-linux-x86_64.tar.gz` (sha256
    `b12b7b1726d103e18c2588c3a1f91f8475cf03df8a3bde14d919797d221e3110`) does **not** run on 22.04: it needs
    glibc 2.39 and `libLLVM.so.18.1`. So it was built from source.
-2. Prerequisites: rustup (minimal profile), LLVM 18 from apt.llvm.org (`llvm-18 llvm-18-dev libclang-18-dev
+2. Pinned toolchain (checked by the script, which refuses to build on any other version): `rustc 1.100.1 (20ddd0171 2026-11-25)`, `cargo 1.100.1 (3acc79c0c 2026-11-05)`, LLVM 18.1.8 at `/usr/lib/llvm-18`. The `openvaf-r` binary built here has sha256 `8e624b24ba43a8401da4684d86a345362ef05ecbc4ed8c264c2adab941a41d2a`; a re-run of the script reproduced the same `bsimcmg.osdi` hash. The script re-clones a cache that is dirty or not at the pinned commit, and rebuilds when the build stamp (commit + toolchain) differs.
+   Prerequisites: rustup (minimal profile), LLVM 18 from apt.llvm.org (`llvm-18 llvm-18-dev libclang-18-dev
    clang-18 lld-18 libpolly-18-dev`, installed as root from the signed apt.llvm.org jammy repo), zlib, zstd.
 3. `cargo build --release --locked -p openvaf-driver --features llvm18` with `LLVM_SYS_181_PREFIX=/usr/lib/llvm-18`
    took about one minute.
@@ -48,6 +49,12 @@ All four sweeps (81 points each) converged with no NaN. Conventions: Id is curre
 `-i(Vd)`; NMOS Id > 0 and Vth > 0, PMOS Id < 0 and Vth < 0, as required (Vth_p < 0). These numbers show only
 that the toolchain works and signs are right.
 
+Each sweep runs through `vtrim.circuit.ngspice.run_deck` in a fresh child run directory (cwd set, fixed
+file names, the `.osdi` staged as `bsimcmg.osdi`). A run passes only with exactly 81 finite points, the
+expected signed gate vector and finite non-zero gm. Launch errors, timeouts, nonconvergence, truncated or
+non-finite data give `status: failed` with null values; the JSON is strict (no NaN). Mock regression tests
+cover stale output, truncation, non-finite values, a launch error and a timeout. Scope: default parameters only.
+
 ## Limitations
 
 - Default BSIM-CMG parameters are generic placeholders (30 nm gate length, 1 nm EOT class defaults); the
@@ -55,8 +62,6 @@ that the toolchain works and signs are right.
 - Max-gm Vth is a crude extraction. Self-heating, noise and gate resistance are off (defaults).
 - `t` node is tied to ground only because ngspice requires all five nodes to be connected.
 - The `.osdi` is built with a GPL-3.0 compiler from source; the .osdi hash is machine-specific.
-- The pre-existing test `test_doctor_requires_ngspice_only_when_requested` fails on main in this WSL
-  environment (ngspice found via a path the monkeypatch does not hide); unrelated to this work.
 
 ## Still needed for real use
 
