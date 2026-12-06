@@ -97,7 +97,7 @@ Priority: **P1** blocks a gate or a model, **P2** affects a figure or claim, **P
 | H-07 | **Resolved by [ADR 0003](../docs/decisions/0003-interface-v0.1-signoff.md) (accepted 2026-12-04).** Accept or reject the proposed contract changes: 8 FE mismatches in FERROELECTRIC §13; `Observation.reason`, new `StopReason` values, `Stimulus.noise_seed`, `CircuitConfig.simulator_options` and named `CompactParams.fitted` keys in METHODOLOGY §0; `LocalField` ∂E/∂P. | orchestrator + integration owner | ADR 0002 sign-off |
 | H-08 | Design choices: n/p tier order, trim segmentation, and confirming the StrongARM topology. | team / mentor | G2 |
 | H-09 | Compute platform (ADR 0004 U1): what Cybertron is (OS, admin/package rights, scheduler), and whether a dedicated workstation is planned. Nothing may be installed on external machines without explicit authorization. | team | before E08 at scale (late Dec) |
-| H-10 | Device configs: all 54 values in `configs/devices/*.yaml` are `classification: unresolved`. Which sourced registry rows (`research/parameter_registry.csv`) populate B0/B1/V1/V2, and who approves them? Without this, E08 can only report assumed scenarios. | mentor / researcher | before G3 (Jan 3) |
+| H-10 | All 54 device and 10 material entries have been audited. Which of the [proposed sources and sensitivity ranges](H10_PARAMETER_EVIDENCE.md) will the team approve for B0/B1/B2/V1/V2? Wall kinetics and measured pair-mismatch evidence are pending. | mentor / researcher | before G3 (Jan 3) |
 
 ## Answers
 

@@ -1,0 +1,361 @@
+{
+  "status": "proposed",
+  "model_level": "F1 electrostatics / uncalibrated F2 sensitivity inputs",
+  "approval": "pending",
+  "note": "Research overlay in SI. Values are review proposals. Each range is an assumed sweep unless explicitly identified as reported uncertainty. Null is unresolved.",
+  "applies_to": [
+    "B0",
+    "B1",
+    "B2",
+    "V1",
+    "V2"
+  ],
+  "common_device_parameters": {
+    "channel_width": {
+      "value": 1.6e-8,
+      "unit": "m",
+      "classification": "assumed",
+      "range": [
+        1.5e-8,
+        4.5e-8
+      ],
+      "evidence": [
+        "cfet.channel_width.kola2025",
+        "nanosheet.width_min.loubet2017",
+        "nanosheet.width_max.loubet2017"
+      ],
+      "note": "Nominal follows the Kola simulation; Loubet width endpoints are layout examples for a separate GAA reference."
+    },
+    "channel_thickness": {
+      "value": 5e-9,
+      "unit": "m",
+      "classification": "assumed",
+      "range": [
+        4e-9,
+        8e-9
+      ],
+      "evidence": [
+        "cfet.channel_thickness.kola2025",
+        "nanosheet.thickness.loubet2017"
+      ],
+      "note": "Thickness sweep tests charge-centroid and confinement sensitivity; resolve the selected thickness experimentally."
+    },
+    "sheet_count": {
+      "value": 1,
+      "unit": "1",
+      "classification": "assumed",
+      "range": [
+        1,
+        3
+      ],
+      "evidence": [
+        "nanosheet.count.loubet2017"
+      ],
+      "note": "One per tier is the current transverse geometry. Three is a separate multi-sheet sensitivity case."
+    },
+    "sheet_pitch": {
+      "value": null,
+      "unit": "m",
+      "classification": "unresolved",
+      "range": [
+        1.3e-8,
+        2e-8
+      ],
+      "evidence": [
+        "nanosheet.pitch.loubet2017"
+      ],
+      "note": "Unused for one sheet. For a three-sheet proposal start at 15 nm center pitch and enforce metal/dielectric clearance."
+    },
+    "channel_length": {
+      "value": 1.6e-8,
+      "unit": "m",
+      "classification": "assumed",
+      "range": [
+        1.2e-8,
+        2.4e-8
+      ],
+      "evidence": [
+        "cfet.channel_length.kola2025",
+        "cfet.channel_length.imec2024",
+        "nanosheet.channel_length.loubet2017"
+      ],
+      "note": "Transport-only physical gate length; long-channel verification uses a separate fixture."
+    },
+    "logic_dielectric_eot": {
+      "value": 6.6e-10,
+      "unit": "m",
+      "classification": "assumed",
+      "range": [
+        6.6e-10,
+        1.2e-9
+      ],
+      "evidence": [
+        "cfet.logic_eot.kola2025"
+      ],
+      "note": "Oxide-only equivalent thickness for this model; vary physical thickness simultaneously."
+    },
+    "logic_dielectric_physical_thickness": {
+      "value": 2.337179487179487e-9,
+      "unit": "m",
+      "classification": "derived",
+      "range": null,
+      "evidence": [
+        "cfet.logic_eot.kola2025",
+        "hfo2.relative_permittivity.gaskins2017"
+      ],
+      "note": "Sum of assumed 0.35 nm SiO2 and the HfO2 thickness calculated from EOT. Recompute for every sweep."
+    },
+    "inter_tier_spacing": {
+      "value": 2.5674358974358973e-8,
+      "unit": "m",
+      "classification": "derived",
+      "range": null,
+      "evidence": [],
+      "note": "Center-to-center convention for one sheet per tier in this proposal. Add sheet thickness, two gate envelopes, and the envelope gap."
+    },
+    "isolation_thickness": {
+      "value": 1e-8,
+      "unit": "m",
+      "classification": "assumed",
+      "range": [
+        5e-9,
+        2e-8
+      ],
+      "evidence": [
+        "cfet.vertical_separation.imec2024"
+      ],
+      "note": "Gate-envelope gap defined for the rectangular model. The imec channel-to-channel vertical separation is a different observable."
+    }
+  },
+  "trim_parameters": {
+    "applies_to": [
+      "B2",
+      "V1",
+      "V2"
+    ],
+    "defaults": {
+      "hzo_thickness": {
+        "value": 1e-8,
+        "unit": "m",
+        "classification": "assumed",
+        "range": [
+          8e-9,
+          1.2e-8
+        ],
+        "evidence": [
+          "hzo.thickness_nominal.tin_mfm"
+        ],
+        "note": "V1/V2 copy the nominal TiN MFM thickness as a scenario; B2 uses the same wall footprint with a nonpolar layer."
+      },
+      "trim_logic_separation_dielectric": {
+        "value": 2e-9,
+        "unit": "m",
+        "classification": "assumed",
+        "range": [
+          1e-9,
+          4e-9
+        ],
+        "evidence": [],
+        "note": "Scenario interprets this as channel-to-film dielectric in current cross-section. A separate trim-to-logic lateral spacer is a distinct dimension."
+      },
+      "trim_electrode_work_function": {
+        "value": 4.15,
+        "unit": "V",
+        "classification": "assumed",
+        "range": [
+          4,
+          4.8
+        ],
+        "evidence": [
+          "trim.tin_hzo_effective_work_function.src1"
+        ],
+        "note": "Use only with a consistent effective work-function/reference model. For B2 a nonpolar interface requires its own flat-band calibration."
+      }
+    },
+    "b2_overrides": {
+      "trim_electrode_work_function": {
+        "value": null,
+        "unit": "V",
+        "classification": "unresolved",
+        "range": [
+          4,
+          4.8
+        ],
+        "evidence": [
+          "trim.tin_hzo_effective_work_function.src1"
+        ],
+        "note": "Nonpolar material and barrier stack must be chosen. Sweep an effective offset independently of the TiN/HZO value."
+      }
+    }
+  },
+  "materials": {
+    "hfo2.relative_permittivity": {
+      "value": 25,
+      "unit": "1",
+      "classification": "assumed",
+      "range": [
+        16,
+        26
+      ],
+      "evidence": [
+        "hfo2.relative_permittivity.gaskins2017"
+      ],
+      "note": "Use alongside explicit SiO2 thickness; ultrathin effective values are process dependent."
+    },
+    "si.relative_permittivity": {
+      "value": 11.7,
+      "unit": "1",
+      "classification": "literature",
+      "range": [
+        11.5,
+        11.9
+      ],
+      "evidence": [
+        "si.relative_permittivity.dunlap1953"
+      ],
+      "note": "Bulk lattice reference, reported as 11.7 ± 0.2. Treat mobile-carrier response separately."
+    },
+    "sio2.relative_permittivity": {
+      "value": 3.9,
+      "unit": "1",
+      "classification": "literature",
+      "range": [
+        3.8,
+        4
+      ],
+      "evidence": [
+        "sio2.relative_permittivity.gaskins2017"
+      ],
+      "note": "Thermal oxide comparator. Isolation chemistry requires independent evidence."
+    },
+    "hzo.relative_permittivity": {
+      "value": 30,
+      "unit": "1",
+      "classification": "assumed",
+      "range": [
+        20,
+        40
+      ],
+      "evidence": [
+        "hzo.relative_permittivity.src1"
+      ],
+      "note": "Use as a background capacitance sensitivity; 30 is a literature input to an MFM voltage-divider calculation."
+    },
+    "hzo.remanent_polarization": {
+      "value": 0.14,
+      "unit": "C/m^2",
+      "classification": "assumed",
+      "range": [
+        0,
+        0.14
+      ],
+      "evidence": [
+        "hzo.remanent_polarization.src1"
+      ],
+      "note": "MFM half-loop swing after wake-up, under a symmetric remanence approximation. Probe zero to the MFM magnitude for each retained-state sign."
+    },
+    "hzo.coercive_field_positive": {
+      "value": null,
+      "unit": "V/m",
+      "classification": "unresolved",
+      "range": [
+        80000000,
+        200000000
+      ],
+      "evidence": [
+        "hzo.coercive_field_positive.tin_mfm"
+      ],
+      "note": "Use only in an assumed loop-width sensitivity until wall data exists; preserve branch asymmetry."
+    },
+    "hzo.coercive_field_negative": {
+      "value": null,
+      "unit": "V/m",
+      "classification": "unresolved",
+      "range": [
+        -200000000,
+        -80000000
+      ],
+      "evidence": [
+        "hzo.coercive_field_negative.tin_mfm"
+      ],
+      "note": "Signed negative branch, linked to positive branch via loop width and imprint."
+    },
+    "hzo.saturation_polarization": {
+      "value": null,
+      "unit": "C/m^2",
+      "classification": "unresolved",
+      "range": [
+        0.14,
+        0.27
+      ],
+      "evidence": [
+        "hzo.saturation_polarization.src1",
+        "hzo.remanent_polarization.src1"
+      ],
+      "note": "Assumed switching amplitude sweep anchored by TiN remanence and W NLS amplitude. Keep the two capacitor profiles independent."
+    },
+    "hzo.switching_time_constant": {
+      "value": null,
+      "unit": "s",
+      "classification": "unresolved",
+      "range": null,
+      "evidence": [
+        "hzo.switching_time_constant.src1"
+      ],
+      "note": "NLS tau-infinity is a fit for W/HZO/W; sweep field and pulse duration together in that profile. Obtain a same-stack kinetic fit."
+    },
+    "hzo.thickness_nominal": {
+      "value": 1e-8,
+      "unit": "m",
+      "classification": "assumed",
+      "range": [
+        8e-9,
+        1.2e-8
+      ],
+      "evidence": [
+        "hzo.thickness_nominal.tin_mfm"
+      ],
+      "note": "Tie to the proposed V1/V2 wall thickness. Thickness sweep requires rechecking switching and depolarization."
+    }
+  },
+  "supplemental_model_inputs": {
+    "logic_interfacial_sio2_m": 3.5e-10,
+    "logic_gate_metal_envelope_m": 3e-9,
+    "upper_tier_candidate": "n",
+    "b1_wall": "Use V1 film, spacer and outer envelope dimensions with the B1 passive fill; document this translation explicitly.",
+    "transport_mu_n_m2_per_Vs": {
+      "classification": "assumed",
+      "range": [
+        0.01,
+        0.06
+      ]
+    },
+    "transport_mu_p_m2_per_Vs": {
+      "classification": "assumed",
+      "range": [
+        0.005,
+        0.025
+      ]
+    },
+    "sigma_pair_V": {
+      "classification": "assumed",
+      "values": [
+        0,
+        0.01,
+        0.02,
+        0.04
+      ]
+    },
+    "alternate_w_hzo_nls": {
+      "classification": "literature",
+      "scope": "W/HZO(8 nm)/W capacitor fit",
+      "registry_ids": [
+        "hzo.saturation_polarization.src1",
+        "hzo.switching_time_constant.src1",
+        "hzo.nls_activation_field.src1",
+        "hzo.nls_field_exponent.src1",
+        "hzo.nls_stretch_exponent.src1"
+      ]
+    }
+  }
+}
