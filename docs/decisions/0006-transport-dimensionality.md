@@ -43,7 +43,7 @@ Drift-diffusion (S3 in `ELECTROSTATICS.md` section 3.4) on a z-y cut through the
 
 **Route O is not an independent test.** If the z-y model receives the shift as a gate offset, the extracted `dVth_direct` returns the injected offset (to within extraction error), so a K-to-Vth "agreement" is circular. Route O shows only that the offset propagates through the transport model (Codex research note, local branch `docs/kpsi-threshold-mapping`, unmerged, and Codex research note, local branch `docs/h08-device-evidence`, unmerged, make the same distinction). **Precondition for any F2 mapping agreement:** the trim film or fixed polarization charge is drawn in the transport geometry (route P). Without it the agreement record is capped at F1 (ADR 0005 M6) and may be reported only as "offset propagation".
 
-**Lateral wall.** The lateral wall lies in x (the sheet width direction). A z-y cut through the sheet centre therefore cannot contain it. For the lateral-wall variants (B1, V1, V2) an independent K-to-Vth test needs a 3D pilot (small extruded device with finite coverage and source/drain access) or a separately verified transverse-to-transport coupling. A z-y cut can independently test the K mapping only for charged interfaces it actually contains (for example a top or bottom film). Until then, route O results for the lateral wall are labelled "offset propagation only".
+**Lateral wall.** The lateral wall lies in x (the sheet width direction). A z-y cut through the sheet centre therefore cannot contain it. For the lateral-wall variants (B1, V1, V2) an independent K-to-Vth test needs a 3D pilot (small extruded device with finite coverage and source/drain access) or a separately verified transverse-to-transport coupling. A z-y cut can independently test the K mapping only for charged interfaces it actually contains (for example a top or bottom film). **A route P pass in z-y validates the mapping method for that top or bottom film geometry. It does not validate the B1, V1 or V2 lateral-wall design**, because an F2 K-to-Vth claim transfers only to the geometry that was tested. The wall variants stay "offset propagation only" until the 3D pilot (or a separately verified coupling) passes.
 
 | Aspect | Captured | Lost or approximated |
 |---|---|---|
@@ -117,14 +117,14 @@ Each item below is a candidate for the researcher role to read; none was fetched
 
 | | Id-Vg | DIBL / SS | Wall coverage along z | Corners | Independent K-to-Vth check | Effort | Risk |
 |---|---|---|---|---|---|---|---|
-| (a) 2D z-y + transverse K | Yes | Yes (center cut) | Top/bottom film only; lateral wall not in the cut | No | Only with route P; lateral wall needs 3D pilot | Moderate | Medium |
+| (a) 2D z-y + transverse K | Yes | Yes (center cut) | Top/bottom film only; lateral wall not in the cut | No | Method check only, top/bottom film, route P; wall variants offset propagation only until 3D pilot passes | Moderate | Medium |
 | (b) reduced order | Yes | Assumed via scale length | No | No | Weak (circular) | Low-moderate | Medium (claims) |
 | (c) full 3D | Yes | Yes | Yes | Yes | Yes (reference) | High | High |
 | (d) literature variants | Varies | Varies | No | No | No | Varies | Unverified |
 
 ## Recommendation
 
-**Adopt (a) as the F2 baseline: a 2D longitudinal z-y DEVSIM nanosheet model, one-way coupled to the transverse F1 solve (route P where the interface is in the cut, route O otherwise, never both), with (b)'s analytic long-channel closed forms used as its unit-test oracle, and a small 3D run (c) as an optional reference if the pilot shows it is feasible.** Rationale: (a) is the cheapest option that yields a real Id-Vg with a source-to-drain direction and an independent route to check the K-to-Vth mapping; (b) alone is partly circular; (c) is the best physics but its schedule risk to 24 Jan 2027 is high and unmeasured.
+**Adopt (a) as the F2 baseline: a 2D longitudinal z-y DEVSIM nanosheet model, one-way coupled to the transverse F1 solve (route P where the interface is in the cut, route O otherwise, never both), with (b)'s analytic long-channel closed forms used as its unit-test oracle, and a small 3D run (c) as an optional reference if the pilot shows it is feasible.** Rationale: (a) is the cheapest option that yields a real Id-Vg with a source-to-drain direction and an independent route to check the K-to-Vth mapping method on interfaces inside the cut (not the lateral-wall design); (b) alone is partly circular; (c) is the best physics but its schedule risk to 24 Jan 2027 is high and unmeasured.
 
 The label stays **F2_transport** (ADR 0005 section 6), classical, 2D, within simulated assumptions, with no experimental validation claim.
 
@@ -141,21 +141,26 @@ The label stays **F2_transport** (ADR 0005 section 6), classical, 2D, within sim
 
 ### Go/no-go checkpoint (proposed)
 
-**Proposed date: 2026-12-27.** This is a proposal for the owner to confirm or move, not an agreed date. Rationale: it lies inside the existing roadmap, before G3 on 3 Jan 2027 and well before the 24 Jan 2027 deadline, leaving the fallback a full cycle. The criteria below are what it is judged on (all thresholds from config, none stated here):
+**Proposed date: 2026-12-27.** This is a proposal for the owner to confirm or move, not an agreed date. Rationale: it lies inside the existing roadmap, before G3 on 3 Jan 2027 (the roadmap's Coupling and calibration phase runs 2026-12-20 to 2027-01-03) and well before the 24 Jan 2027 deadline. Checkpoint criteria carry their own labels **G1 to G5** to keep them apart from the acceptance criteria 1 to 8 above. All thresholds come from config; none is stated here.
 
-1. A z-y mesh builds and the nominal (P = 0) Id-Vg converges for B0 at one L, status OK, backend id and version recorded.
-2. Acceptance criteria 1 (analytic long-channel) and 2 (zero-P and sign) pass.
-3. Route P is demonstrated for at least one interface inside the cut, and the 3D pilot is judged feasible or infeasible with measured mesh size and run time (no number is stated here because none was measured).
-4. The tolerance config (I0, `W_eff` normalization, mapping tolerance, linear range) is committed and hashed before any mapping-agreement run (ADR 0005 M6).
-5. The remaining effort fits before G3 with the fallback still available.
+- **G1** A z-y mesh builds and the nominal (P = 0) Id-Vg converges for B0 at one L, status OK, backend id and version recorded.
+- **G2** Acceptance criteria 1 (analytic long-channel) and 2 (zero-P and sign) pass.
+- **G3** Route P is demonstrated for at least one interface inside the cut, and the 3D pilot is judged feasible or infeasible with measured mesh size and run time (no number stated here; none was measured).
+- **G4** The tolerance config (I0, `W_eff` normalization, mapping tolerance, linear range) is committed, with the commit SHA recorded, before any mapping-agreement run (ADR 0005 M6).
+- **G5** The remaining work fits before the 3 Jan 2027 gate, measured as: the engineer's estimated remaining effort in person-days (listed per task, recorded at the checkpoint) is at most the person-days available (people assigned times days from the checkpoint to 3 Jan 2027, net of known absences), with the contingency factor fixed by the owner at the checkpoint. The estimate and the days remaining are both written into the checkpoint record; the figures are not stated here because none exists yet.
 
-A no-go on 1 to 4 selects the fallback. A go on 1 and 2 with route P unavailable (for example the lateral wall without a 3D pilot) allows F2 transport results but not an F2 K-to-Vth claim for that variant.
+**What each failure selects (exact):**
+
+| Failure | Consequence |
+|---|---|
+| G1, G2, G5, or acceptance criterion 1, 2 or 4 (mesh convergence), or the model cannot be built by the date | **Fallback to the F0 surrogate chain** (below): no valid F2 transport exists. |
+| G3 (route P unavailable or not demonstrated), G4, or acceptance criterion 3 fails | **No fallback of the transport.** F2 transport results (Id-Vg, SS, DIBL as simulated, classical 2D) stand if G1 and G2 pass. Only the **K-to-Vth mapping claim** is dropped or capped at F1 (ADR 0005 M6); any surrogate that uses the mapping is labelled an **unvalidated mapping**; wall variants remain "offset propagation only". |
 
 ### Fallback
 
-If any of criteria 1, 3 or 4 fails, or the z-y model cannot be built by the go/no-go date:
+Selected only by the first row above.
 
-1. Fall back to **(b)** as an F0/F1-informed surrogate chain: `dVth = -dpsi/alpha_g` driving the level-1 card (current E06 route), labeled F0 with the explicit statement that no transport was simulated and Vth is a potential proxy. A mapping that failed criterion 3, or was never tested, is labeled an **unvalidated mapping** in every figure and table where it is used as the fallback surrogate.
+1. Fall back to **(b)** as an F0/F1-informed surrogate chain: `dVth = -dpsi/alpha_g` driving the level-1 card (current E06 route), labeled F0 with the explicit statement that no transport was simulated and Vth is a potential proxy. The mapping is untested here, so it is labeled an **unvalidated mapping** in every figure and table.
 2. Keep (c) as a post-deadline item, documented as "not run".
 3. Do not claim F2, I-V, SS or DIBL in the submission.
 
@@ -165,11 +170,11 @@ If any of criteria 1, 3 or 4 fails, or the z-y model cannot be built by the go/n
 2. Confirm or move the proposed go/no-go date for the z-y model and for the optional 3D pilot (section above).
 3. Set the criterion current I0 and the Vth tolerance (H-series open question; `COMPACT_MODEL.md` section 5 states I0 is unresolved).
 4. Decide whether the trim film is drawn in the z-y plane (route P, needed for any F2 K-to-Vth agreement; the lateral wall cannot be drawn there) or kept purely as the transverse offset (route O, offset propagation only).
-5. Confirm the proposed go/no-go date (2026-12-27) or set another.
+5. Confirm the proposed go/no-go date (2026-12-27), the G1 to G5 criteria and the G5 contingency factor, or set others.
 
 ## Consequences
 
-- F2 gets a defined geometry and an independent test of the K-to-Vth mapping.
+- F2 gets a defined geometry and an independent test of the K-to-Vth mapping method for a top or bottom film inside the cut. The lateral-wall variants get no such test from z-y; their K-to-Vth claim waits for the 3D pilot.
 - The submission can state exactly where the one-way coupling is an assumption.
 - Cost: a new mesh builder (z-y), a DEVSIM backend (optional, `unavailable` when missing), and a pilot study to measure 3D feasibility.
 - Not decided here: the exact doping, mobility and contact models for the z-y device; these are parameters that must be sourced, not invented.
@@ -185,3 +190,8 @@ Status stays **Proposed**; only the project lead can approve. Changes after inde
 - Added a proposed go/no-go date (2026-12-27, before G3 on 3 Jan 2027) and the criteria it is judged on; the F2 tolerance config is hashed before runs (ADR 0005 M6).
 - Quantum-confinement limit is a flag on F2 results (ADR 0005 M8), not only a note.
 - Literature: Yan/Ourmazd/Lee attribution marked doubtful; Gmsh and DEVSIM DOIs marked UNVERIFIED with what was checked; a mapping that fails criterion 3 is labelled an "unvalidated mapping" when used as the fallback surrogate.
+
+Second re-review fixes (2026-12-05, same day):
+
+- Transfer of the K-to-Vth claim: a route P pass in z-y validates the mapping method for a top or bottom film only, not the B1, V1 or V2 lateral-wall design; wall variants stay "offset propagation only" until the 3D pilot passes. Recommendation, comparison table and Consequences reworded so they cannot be over-read.
+- Go/no-go: checkpoint criteria relabelled G1 to G5; a table states exactly which failures select the F0 fallback. Route P unavailable, a missed G4 or failed acceptance criterion 3 drops only the mapping claim; valid F2 transport stands and the surrogate is labelled "unvalidated mapping". G5 is now measurable (estimated person-days against person-days available before 3 Jan 2027).
