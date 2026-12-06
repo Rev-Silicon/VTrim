@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-PYTHON_DIRS = ("src", "tests", "apps", "scripts")
+PYTHON_DIRS = ("src", "tests", "apps", "scripts", "tcad")
 CHECKS = (
     ("ruff", "check", *PYTHON_DIRS),
     ("ruff", "format", "--check", *PYTHON_DIRS),

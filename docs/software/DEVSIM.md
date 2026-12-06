@@ -18,7 +18,12 @@
 ## What was reproduced
 `tcad/devsim/examples/cap1d_reference.py` reproduces the official `examples/capacitance/cap1d.py` (commit 438ccb280aec7308522cc0e4b01de3c3033bd78b), wrapped as `capacitance_1d()`. The analytic check is the parallel-plate capacitance C = eps*A/d (eps = 3.9 * 8.85e-14 F/cm, d = 1 cm, A = 1 cm^2). Tolerance, fixed before the first run: relative error < 1e-6 (the solver converges to 1e-10 and the 1D linear problem is exact).
 
-Result (CI run 47602202815, Linux ubuntu-26.04, devsim 2.12.0): simulated C = 3.4515e-13 F/cm^2 (3.451499999999999e-13) vs analytic 3.4515e-13 F/cm^2, relative error 2.9e-16 (tolerance 1e-6). Contact charges +3.4515e-13 and -3.4515e-13 C/cm^2, as expected for a closed capacitor. Not run on Windows (see install notes).
+Result (CI run 47602296570, Linux ubuntu-26.04, devsim 2.12.0): simulated C = 3.4515e-13 F/cm^2 (3.451499999999999e-13) vs analytic 3.4515e-13 F/cm^2, relative error 2.9e-16 (tolerance 1e-6). Contact charges +3.4515e-13 and -3.4515e-13 C/cm^2, as expected for a closed capacitor. Not run on Windows (see install notes).
+
+This 1D case is a code, plumbing, units and contact-charge-sign check, not a discriminating benchmark. Linear elements reproduce a linear potential exactly, so 2.9e-16 is expected. Treat it as a plumbing check, not a benchmark.
+
+## Lint and type scope
+`scripts/check.py` runs ruff (check and format) on `tcad/` as well as `src`, `tests`, `apps` and `scripts`. mypy stays scoped to the `vtrim` package and does not cover `tcad/`.
 
 ## What DEVSIM provides vs what VTrim must write
 | DEVSIM provides | VTrim must write |

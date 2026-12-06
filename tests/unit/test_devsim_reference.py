@@ -1,8 +1,10 @@
 """DEVSIM and Gmsh verification against analytic capacitances (F0 numerics check, not physics).
 
 Tolerances were fixed before the first run: 1e-6 relative for the exact 1D linear problem
-(solver relative_error is 1e-10), 1e-3 for the 2D gmsh stack (finite-volume discretisation on an
-unstructured mesh). Skipped when devsim/gmsh are not importable
+(solver relative_error is 1e-10), 1e-3 for the 2D gmsh stack. The 1e-3 value was set before the
+runs and is not derived from a discretisation-error estimate; the observed 3.2e-5 residual is
+attributed to unstructured-mesh finite-volume discretisation, which is not demonstrated (a
+mesh-refinement study is planned, Phase 2, WSL). Skipped when devsim/gmsh are not importable
 (VTRIM_REQUIRE_TCAD=1 fails instead).
 """
 
@@ -56,3 +58,4 @@ def test_gmsh_stack_matches_series_capacitor(tmp_path: Path) -> None:
     r = _load("devsim/gmsh_stack_capacitance.py", "stack_cap").stack_capacitance(msh, **geo)
     print(r)
     assert r["rel_error"] < TOL_2D
+    assert r["gate_charge_C_per_cm"] == pytest.approx(-r["body_charge_C_per_cm"], rel=TOL_2D)

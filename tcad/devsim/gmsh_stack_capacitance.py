@@ -1,3 +1,7 @@
+# Adapted from DEVSIM's gmsh example (examples/mobility/gmsh_mos2d_create.py):
+# Copyright 2013 DEVSIM LLC (original example)
+#
+# SPDX-License-Identifier: Apache-2.0
 """Poisson/Laplace capacitance of the gmsh oxide-on-silicon stack, solved in DEVSIM.
 
 Imports the mesh with create_gmsh_mesh / add_gmsh_region / add_gmsh_contact / add_gmsh_interface
