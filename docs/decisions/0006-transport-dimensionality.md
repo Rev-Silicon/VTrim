@@ -1,6 +1,6 @@
 # ADR 0006: Transport dimensionality for F2 (transverse cross-section versus longitudinal and 3D)
 
-- **Status:** proposed: requires project-lead approval
+- **Status:** accepted, option (a) (project lead, 2026-12-05). The go/no-go checkpoint (2026-12-27) and the F0 fallback apply as written.
 - **Date:** 2026-12-05
 - **Decision owner:** project lead (contract owner; interim, H-05)
 - **Related:** [ADR 0003](0003-interface-v0.1-signoff.md) (A4, A14), [ADR 0004](0004-execution-environment.md), [ADR 0005](0005-contract-v0.2-proposal.md), `docs/physics/ELECTROSTATICS.md` (sections 1, 3.4, 9, 13), `docs/physics/COMPACT_MODEL.md` (sections 5, 6, 10)
@@ -170,7 +170,7 @@ Selected only by the first row above.
 2. Confirm or move the proposed go/no-go date for the z-y model and for the optional 3D pilot (section above).
 3. Set the criterion current I0 and the Vth tolerance (H-series open question; `COMPACT_MODEL.md` section 5 states I0 is unresolved).
 4. Decide whether the trim film is drawn in the z-y plane (route P, needed for any F2 K-to-Vth agreement; the lateral wall cannot be drawn there) or kept purely as the transverse offset (route O, offset propagation only).
-5. Confirm the proposed go/no-go date (2026-12-27), the G1 to G5 criteria and the G5 contingency factor, or set others.
+5. ~~Confirm the proposed go/no-go date~~ The date (2026-12-27) and criteria G1 to G5 were accepted with this ADR on 2026-12-05. The G5 contingency factor is still open.
 
 ## Consequences
 
@@ -181,7 +181,7 @@ Selected only by the first row above.
 
 ## Review changes (2026-12-05)
 
-Status stays **Proposed**; only the project lead can approve. Changes after independent review:
+Reviewed before acceptance (the project lead accepted on 2026-12-05). Changes after independent review:
 
 - Circularity: option (a) now separates route P (trim charge drawn in the transport geometry) from route O (gate offset). Route P is a precondition for any F2 mapping agreement; route O shows only that the offset propagates. "Never both" rule added. The lateral wall (in x) is outside a sheet-centre z-y cut and needs a 3D pilot or a separately verified coupling.
 - Expected mismatch stated: transverse F1 has no free carriers, z-y does, so K and `alpha_g` change in different ratios; the bias point and `trim_read_condition` are fixed in the record; the comparison uses the same gate set (top and bottom), not the four-sided `alpha_g`.

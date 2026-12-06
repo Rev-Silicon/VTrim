@@ -141,7 +141,7 @@ Cutting any of these removes the claim that depends on it. Do not skip silently.
 A credible negative or conditional result beats an unsupported positive one.
 
 ## Critical fallbacks
-- **Transport/TCAD not working by Dec 20:** ship validated electrostatics plus a separately labeled compact sensitivity sweep.
+- **Transport/TCAD not working by the ADR 0006 go/no-go (2026-12-27):** take the labelled F0 reduced-order fallback in [ADR 0006](decisions/0006-transport-dimensionality.md); ship validated electrostatics plus a separately labelled compact sensitivity sweep.
 - **Independent trimming ill-conditioned:** investigate shared-wall or single-branch compensation rather than forcing perfect correction.
 - **Circuit runs slow:** smaller paired samples, with confidence intervals and runtime reported.
 - Under no circumstances are fabricated fill-in results acceptable.

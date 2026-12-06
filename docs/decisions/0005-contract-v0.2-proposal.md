@@ -1,6 +1,6 @@
 # ADR 0005: Contract v0.2 proposal: transport, I-V, threshold extraction, compact v0.2, backend registry
 
-- **Status:** proposed: requires project-lead approval
+- **Status:** accepted as the direction for contract v0.2 (project lead, 2026-12-05). Each implementing PR that changes `src/vtrim/core/interfaces.py`, `schemas/` or RunManifest still needs project-lead approval of its interface diff and a migration note in `docs/INTERFACES.md`.
 - **Date:** 2026-12-05
 - **Decision owner:** project lead (contract owner; interim, H-05)
 - **Amends (if accepted):** [ADR 0003](0003-interface-v0.1-signoff.md) A4 (free charge, deferred to v0.2), A7 (CompactParams)
@@ -315,7 +315,7 @@ Each PR is single-scope, snapshot-checked, independently reviewed. **v0.1.1 cons
 
 ## Review changes (2026-12-05)
 
-Status stays **Proposed**; only the project lead can approve. Changes after independent review:
+Reviewed before acceptance (the project lead accepted on 2026-12-05). Changes after independent review:
 
 - Section 7: `dVg,eq` renamed `dVth`; `dVth = -dpsi/alpha_g`, `Vg_eff = Vg - dVth`; `psi` defined as electrostatic potential. Open question 5 answered: same form for n and p, `sign_applied = +1` required, otherwise `metric_changed`; separate n and p tests (M7).
 - Sections 3 and 7: no F1 to F2 upgrade on `agreement.passed` alone (M6). Records carry `tolerance_config_hash`, `preregistered` and a `deviation` for post-run changes; I0 and `W_eff` normalization frozen before runs (X6, M5).
