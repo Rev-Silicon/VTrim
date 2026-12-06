@@ -167,7 +167,7 @@
           4.8
         ],
         "evidence": [
-          "trim.tin_hzo_effective_work_function.src1"
+          "trim.tin_hzo_effective_work_function.baumgarten2024"
         ],
         "note": "Use only with a consistent effective work-function/reference model. For B2 a nonpolar interface requires its own flat-band calibration."
       }
@@ -182,7 +182,7 @@
           4.8
         ],
         "evidence": [
-          "trim.tin_hzo_effective_work_function.src1"
+          "trim.tin_hzo_effective_work_function.baumgarten2024"
         ],
         "note": "Nonpolar material and barrier stack must be chosen. Sweep an effective offset independently of the TiN/HZO value."
       }

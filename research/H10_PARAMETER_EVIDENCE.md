@@ -9,6 +9,8 @@ expresses the same proposal in SI with shared geometry and variant overrides.
 These are F1 electrostatic inputs and uncalibrated F2 sensitivity inputs
 pending team selection and mentor review. Null entries need a model-specific
 input or evidence before use.
+The active Si and SiO₂ config rows remain unresolved. The proposed
+permittivities belong to the research overlay and have no runtime effect.
 
 ## Paired geometry and dielectric
 
@@ -56,6 +58,12 @@ handoff. The device YAML has no B1-specific thickness keys. Confirm which
 physical dielectric the trim separation refers to before applying it to
 logic-edge stress. The current wall inserts SiO₂ between the channel and FE.
 
+For the TiN capacitor, Fig. 4d gives the graph-read total coercive width
+$W\simeq 2.47$ MV/cm and inner field $E_i\simeq 0.265$ MV/cm.
+Its definitions give $E_c^+=W/2+E_i$ and $E_c^-=-W/2+E_i$.
+The resulting estimates are \(+1.50\) and \(-0.97\) MV/cm.
+[Retention Improvement, Fig. 4d](https://doi.org/10.1021/acsomega.2c06237).
+
 ## HZO profile choices
 
 | Reference profile | Values and operating conditions | Applicability and uncertainty |
@@ -85,9 +93,10 @@ trapping or endurance for a nanosheet wall.
   oxide, 10 mV drain bias and inversion charge from integrated gate-to-channel
   capacitance (0.4–1.0 kHz). The overlay's constant-mobility sweeps probe
   transport sensitivity. Extracted values for VTrim remain unresolved.
-  [Agrawal et al. Fig. 6](https://doi.org/10.1109/IEDM50854.2024.10873367) · [Yeung et al.](https://doi.org/10.1109/IEDM.2018.8614608) · [Takagi et al. Figs. 1–2](https://doi.org/10.1109/16.337449).
+  [Agrawal et al., Fig. 6](https://doi.org/10.1109/IEDM50854.2024.10873367) · [Yeung et al., abstract and paper](https://research.ibm.com/publications/channel-geometry-impact-and-narrow-sheet-effect-of-stacked-nanosheet) · [Takagi et al., Sec. II, Eq. 2, Figs. 1–2](https://doi.org/10.1109/16.337449).
 - Kola and Li report simulated pooled relative Vth deviations of 4.9% n
-  and 6.1% p under simultaneous modeled sources. Multiplying by their
+  and 6.1% p under simultaneous modeled sources. Here 6.1% is the
+  modeled relative pFET threshold standard deviation. Multiplying by their
   nominal 0.260 V magnitude gives approximate single-device scales of
   12.7 and 15.9 mV if the ensemble mean is close to nominal. Shahin et al.
   report 16 and 15 mV from work-function variability and random dopants
