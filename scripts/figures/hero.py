@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import common as c
-from matplotlib.patches import FancyBboxPatch
+from matplotlib.patches import Rectangle
 
 
 def build() -> None:
@@ -18,18 +18,17 @@ def build() -> None:
     # threshold-correction region on each tier: channel edge plus the wall
     for t in ("n", "p"):
         y0 = tiers[t]["y0"]
+        # outline-only dashed box on the channel edge facing the HZO wall (no fill)
         ax.add_patch(
-            FancyBboxPatch(
-                (c.W - 3.2, y0 - 0.5),
-                3.2 + c.SEP + c.FILM + 0.7,
-                c.T + 1.0,
-                boxstyle="round,pad=0.0,rounding_size=0.6",
-                fc=c.COL["highlight"],
-                alpha=0.28,
+            Rectangle(
+                (c.W - 2.6, y0 - 0.35),
+                2.6,
+                c.T + 0.7,
+                fill=False,
                 ec="#b38f00",
-                lw=1.2,
-                ls="--",
-                zorder=5,
+                lw=1.8,
+                ls=(0, (4, 2.5)),
+                zorder=12,
             )
         )
         # polarization arrow inside the HZO film (toward the channel; sign is programmable)
@@ -109,10 +108,10 @@ def build() -> None:
     c.label(
         ax,
         (21.0, -4.5),
-        "Threshold-correction region\n(channel edge facing the HZO wall)",
+        "Threshold-correction region (dashed outline)\n(channel edge facing the HZO wall)",
         weight="bold",
         color="#7a6200",
-        to=(c.W + 1.0, p["y0"] - 0.5),
+        to=(c.W, p["y0"] - 0.35),
     )
     ax.text(
         -29.5, 25.2, "VTrim V1: separate n and p trim electrodes", fontsize=13, fontweight="bold"
@@ -138,7 +137,6 @@ def build() -> None:
 
     c.draw_sd_inset(ax, 38.0, -12.0)
     items = list(c.DEVICE_LEGEND)
-    items.append(("Threshold-correction region", c.COL["highlight"], None))
     items.append(("P and field arrows", c.COL["arrow"], None))
     c.legend(ax, items, loc="lower left", anchor=(0.0, 0.0), ncol=2, fs=7.5, title=c.COLOR_NOTE)
     c.add_caption(fig, c.caption_for("device"))

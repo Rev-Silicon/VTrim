@@ -129,8 +129,8 @@ def build() -> None:
     )
     c.label(ax, (-5.5, 23.2), "Gate dielectric", ha="right", to=pt(n_diel, 0.2, 1.0, 0.5))
     c.label(ax, (-5.5, 12.0), "Inter-tier isolation", ha="right", to=pt(iso, 0.1, 0.5, 0.0))
-    c.label(ax, (16.0, 27.2), "SiO2 separation", to=pt(n_sep, 0.5, 1.0, 0.5))
-    c.label(ax, (16.0, 25.6), "HZO wall: P (red arrow)", to=pt(n_hzo, 0.5, 1.0, 0.7))
+    c.label(ax, (16.0, 27.2), "SiO2 separation", to=pt(n_sep, 0.5, 0.5, 0.0), lz=95)
+    c.label(ax, (16.0, 25.6), "HZO wall: P (red arrow)", to=pt(n_hzo, 0.5, 1.0, 0.6), lz=95)
     c.label(ax, (16.0, 24.0), "Trim electrode", to=pt(n_trim, 0.5, 1.0, 0.8))
     ax.text(-23.5, 27.8, "VTrim V1: conceptual exploded view", fontsize=13, fontweight="bold")
     ax.text(
@@ -147,10 +147,10 @@ def build() -> None:
         a0 = proj(3.0, yc, 16.6)
         a1 = proj(3.0, yc, 0.0)
         c.arrow(ax, a0, a1, color=c.COL["text"], lw=1.4, ms=10, z=96)
-    sx, sy = proj(3.0, y_n + 0.8, 17.6)
+    sx, sy = proj(6.6, y_n + 0.8, 17.0)
     ax.text(sx, sy + 0.2, "S", fontsize=10, fontweight="bold", zorder=96)
-    dx, dy = proj(3.0, y_n + 0.8, -0.8)
-    ax.text(dx - 0.2, dy, "D", fontsize=10, fontweight="bold", ha="right", zorder=96)
+    dx, dy = proj(-0.5, y_n + 0.8, -0.2)
+    ax.text(dx, dy, "D", fontsize=10, fontweight="bold", ha="right", zorder=96)
     bn = next(q for q in parts if q.name == "n-channel")
     bp = next(q for q in parts if q.name == "p-channel")
     c.label(
@@ -158,7 +158,7 @@ def build() -> None:
         (-5.5, 17.6),
         "n-channel nanosheet (one per tier)",
         ha="right",
-        to=pt(bn, 0.1, 0.5, 0.0),
+        to=pt(bn, 0.3, 1.0, 0.1),
         color=c.COL["nmos"],
         weight="bold",
     )

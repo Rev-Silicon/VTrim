@@ -150,6 +150,21 @@ def comparison() -> None:
             va="center",
             ha="left",
         )
+        if v == "B1":
+            wx, wy, ww, _ = info["tiers"]["n"]["wall"]["passive"]
+            lx, ly = x + 8.0, -5.0
+            ax.text(
+                lx,
+                ly,
+                "Passive SiO2 wall (hatched):\nno ferroelectric, no trim",
+                fontsize=8,
+                va="center",
+                ha="center",
+            )
+            wy0 = info["tiers"]["p"]["wall"]["passive"][1]
+            ax.plot(
+                [lx + 3.0, wx + ww / 2], [ly + 0.9, wy0], color=c.COL["muted"], lw=0.7, zorder=8
+            )
         if v == "V1":
             ax.text(x, 19.3, "separate n and p trim electrodes", fontsize=8.5, va="center")
             for t in ("n", "p"):

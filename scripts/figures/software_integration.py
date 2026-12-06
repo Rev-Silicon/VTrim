@@ -23,7 +23,8 @@ def build() -> None:
     ax.text(
         0.0,
         16.2,
-        "Solid: implemented today.  Dashed: planned.  Optional components are shaded.",
+        "Solid: implemented today (literature rows, registry and configs exist; links between "
+        "them are not yet automated).  Dashed: planned.  Optional components are shaded.",
         fontsize=8.5,
         color=c.COL["muted"],
         va="center",
@@ -32,8 +33,8 @@ def build() -> None:
     # row 1
     y1 = 14.3
     c.box(ax, 2.5, y1, BW, BH, "Literature\n(sourced values)")
-    c.box(ax, 7.5, y1, BW, BH, "Parameter registry")
-    c.box(ax, 12.5, y1, BW, BH, "Versioned config")
+    c.box(ax, 7.5, y1, BW, BH, "Parameter registry", planned=False, fc="#eef4ff")
+    c.box(ax, 12.5, y1, BW, BH, "Versioned config", planned=False, fc="#eef4ff")
     c.box(ax, 17.5, y1, BW, BH, "Gmsh geometry\nand mesh")
     for x0 in (2.5, 7.5, 12.5):
         c.poly_arrow(ax, [(x0 + BW / 2, y1), (x0 + 5 - BW / 2, y1)])
@@ -51,18 +52,18 @@ def build() -> None:
     c.poly_arrow(
         ax,
         [
-            (12.5 - 1.0, y1 - BH / 2),
-            (12.5 - 1.0, 13.0),
-            (7.5 + 0.6, 13.0),
+            (12.5 - 0.6, y1 - BH / 2),
+            (12.5 - 0.6, 12.7),
+            (7.5 + 0.6, 12.7),
             (7.5 + 0.6, y2 + BH / 2),
         ],
     )
     c.poly_arrow(
         ax,
         [
-            (12.5 - 1.6, y1 - BH / 2),
-            (12.5 - 1.6, 12.85),
-            (2.5 + 0.6, 12.85),
+            (12.5 - 1.5, y1 - BH / 2),
+            (12.5 - 1.5, 13.25),
+            (2.5 + 0.6, 13.25),
             (2.5 + 0.6, y2 + BH / 2),
         ],
     )

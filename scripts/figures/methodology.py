@@ -89,7 +89,7 @@ def coupling() -> None:
         "3  Channel potential shift",
     ]
     for x, hd in zip(xs, heads, strict=True):
-        ax.text(x, 9.4, hd, fontsize=9.5, fontweight="bold", va="center")
+        ax.text(x, 9.9, hd, fontsize=9.5, fontweight="bold", va="center")
         s = stack(ax, x, 1.5, ly=(-2.0 if x == xs[2] else 0.0))
         hz = s["hzo"]
         if x == xs[0]:
@@ -126,13 +126,23 @@ def coupling() -> None:
             charges(ax, hz)
             for yy in (3.8, 4.8, 5.8):
                 c.arrow(ax, (hz[0] - 0.1, yy), (x + 2.2, yy), lw=1.4, ms=9, ls="--")
-            c.arrow(ax, (x + 2.5, 8.0), (x + 2.5, 9.0), lw=2.6, ms=13)
-            ax.text(x + 3.2, 8.5, "Δψ: channel potential shift", fontsize=8.5, va="center")
+            c.arrow(ax, (x + 2.5, 7.9), (x + 2.5, 9.1), lw=2.6, ms=13, style="<|-|>")
+            ax.text(
+                x + 3.2,
+                8.55,
+                "Δψ: channel potential shift\n"
+                "(sign set by P orientation;\n"
+                "convention under investigation)",
+                fontsize=7.5,
+                va="center",
+            )
             ax.text(
                 x,
                 -0.5,
                 "Field from the bound charge reaches the channel:\n"
-                "Δψ = K_ψ · ΔP  (K_ψ from electrostatics).",
+                "Δψ = K_ψ · ΔP  (K_ψ: potential per unit P,\n"
+                "from electrostatics). Distinct from the K of\n"
+                "assumption A-010, which maps ΔP to ΔVth.",
                 fontsize=8.5,
                 va="top",
             )
@@ -157,13 +167,36 @@ def coupling() -> None:
     c.save(fig, "methodology/polarization_channel_coupling")
 
 
-def ticks(ax: Axes, x: float, y: float, off: float, w: float = 8.0) -> None:
+def ticks(ax: Axes, x: float, y: float, off: float, w: float = 8.0, band: float = 0.0) -> None:
+    if band:
+        c.rect(
+            ax,
+            x + w / 2 - band,
+            y - 0.8,
+            2 * band,
+            1.6,
+            "#f7d9a8",
+            z=2,
+            ec="#c9892b",
+            lw=0.8,
+            ls="--",
+        )
+        ax.text(
+            x + w / 2 + band + 0.8,
+            y - 0.35,
+            "residual" + chr(10) + "(not quantified)",
+            ha="left",
+            va="top",
+            fontsize=7.5,
+            color="#8a5a12",
+            style="italic",
+        )
     ax.plot([x, x + w], [y, y], color=c.COL["muted"], lw=1.0, zorder=3)
     ax.plot([x + w / 2, x + w / 2], [y - 0.5, y + 0.5], color=c.COL["text"], lw=2.0, zorder=3)
-    ax.text(x + w / 2, y - 0.9, "target Vth", ha="center", va="top", fontsize=8)
+    ax.text(x + w / 2, y - 1.0, "target Vth", ha="center", va="top", fontsize=8)
     xd = x + w / 2 + off
     ax.plot([xd, xd], [y - 0.5, y + 0.5], color=c.COL["pmos"], lw=2.6, zorder=3)
-    ax.text(xd, y + 0.9, "device Vth", ha="center", va="bottom", fontsize=8, color=c.COL["pmos"])
+    ax.text(xd, y + 1.05, "device Vth", ha="center", va="bottom", fontsize=8, color=c.COL["pmos"])
     if abs(off) > 0.05:
         c.arrow(ax, (xd, y + 0.05), (x + w / 2, y + 0.05), lw=1.4, ms=9)
 
@@ -216,7 +249,7 @@ def vth_mechanism() -> None:
     )
     ax.text(
         34.2,
-        6.6,
+        7.3,
         "ΔVth_trim ≈ −Δψ / α_g",
         fontsize=11.5,
         ha="center",
@@ -225,13 +258,20 @@ def vth_mechanism() -> None:
     )
     ax.text(
         28.5,
-        2.9,
+        2.5,
         "Under investigation; sign\nconvention to be established.\n"
         "α_g: gate control of the channel.",
         fontsize=8.5,
         va="center",
     )
-    ticks(ax, 43.5, 5.6, 0.0)
+    # qualitative chain: potential shift -> threshold shift (no values)
+    c.rect(ax, 29.0, 3.8, 2.4, 1.6, "#ffffff", ec="#555555", lw=1.0)
+    ax.text(30.2, 4.6, "Δψ", ha="center", va="center", fontsize=10, zorder=11)
+    c.arrow(ax, (31.6, 4.6), (36.2, 4.6), color=c.COL["text"], lw=1.6, ms=11)
+    ax.text(33.9, 4.85, "1/α_g (sign TBD)", ha="center", va="bottom", fontsize=7)
+    c.rect(ax, 36.4, 3.8, 3.9, 1.6, "#ffffff", ec="#555555", lw=1.0)
+    ax.text(38.35, 4.6, "ΔVth_trim", ha="center", va="center", fontsize=9, zorder=11)
+    ticks(ax, 43.5, 5.6, 0.5, band=1.1)
     ax.text(
         42.5,
         2.9,

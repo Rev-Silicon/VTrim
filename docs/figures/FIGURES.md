@@ -21,3 +21,11 @@ Notes on content:
 - Software integration: solid outlines and links mark what exists today (F1 electrostatic solver, Preisach model and the polarization input to the solver, ngspice with synthetic level-1 cards, E06 run lifecycle and manifests). Dashed marks planned work. Gmsh, DEVSIM, FerroX, BSIM-CMG and OpenVAF are not integrated.
 - Vth correction: the relation `delta_Vth_trim = -delta_psi / alpha_g` is shown as a conceptual mapping under investigation; the sign convention is to be established.
 - StrongARM: device names MN0 to MP10 follow `src/vtrim/circuit/netlist.py`; the topology is `assumed` (H-08), and which devices are trimmed is unresolved.
+
+- Hero: the threshold-correction region is an outline-only dashed box on the channel edge facing the HZO wall (no fill), so all fills render at their legend colors.
+- Software integration: Literature, Parameter registry and Versioned config are solid because `research/parameter_registry.csv` (28 literature rows, each with a DOI) and `configs/` exist; the links between them are not automated and stay dashed.
+- Polarization coupling: the quantity is drawn as delta_psi = K_psi * delta_P, matching `src/vtrim/electrostatics/coupling.py` (K_psi in V m^2/C, potential per unit P). It is distinct from the K of assumption A-010, which maps delta_P to delta_Vth. The delta_psi arrow is double-headed because the sign convention is under investigation.
+- Vth correction: panel 4 shows a qualitative, unquantified residual band; panel 3 adds a qualitative delta_psi to delta_Vth_trim chain with no values.
+- StrongARM: trim walls are attached to the MN1/MN2 channels, all text is at least 11 pt. The drawn topology was checked against the netlist table in `src/vtrim/circuit/netlist.py` and matches (drain, gate, source of MN0-MN4 and MP5-MP10).
+- Comparison: the hatched B1 wall is labelled as a passive SiO2 wall.
+- SVG and PDF output is deterministic: fixed `svg.hashsalt`, no embedded dates.

@@ -13,6 +13,7 @@ from typing import Any
 import matplotlib
 
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "vtrim-figures-v1"  # deterministic SVG ids
 
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.axes import Axes  # noqa: E402
@@ -68,14 +69,14 @@ def new_fig(w: float, h: float) -> tuple[Figure, Axes]:
     return fig, ax
 
 
-def add_caption(fig: Figure, text: str) -> None:
+def add_caption(fig: Figure, text: str, fs: float = 8) -> None:
     fig.text(
         0.5,
         0.012,
         text,
         ha="center",
         va="bottom",
-        fontsize=8,
+        fontsize=fs,
         color=COL["muted"],
         style="italic",
         wrap=True,
@@ -166,6 +167,7 @@ def label(
     color: str = "",
     weight: str = "normal",
     z: int = 10,
+    lz: int = 8,
 ) -> None:
     ax.text(
         xy[0],
@@ -179,7 +181,7 @@ def label(
         zorder=z,
     )
     if to is not None:
-        ax.add_line(Line2D([xy[0], to[0]], [xy[1], to[1]], color=COL["muted"], lw=0.7, zorder=8))
+        ax.add_line(Line2D([xy[0], to[0]], [xy[1], to[1]], color=COL["muted"], lw=0.7, zorder=lz))
 
 
 # Cross-section drawing units (arbitrary, not to scale).
