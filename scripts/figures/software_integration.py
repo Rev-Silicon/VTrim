@@ -9,7 +9,7 @@ OPT = "#f3f3f3"
 
 
 def build() -> None:
-    fig, ax = c.new_fig(14, 8.6)
+    fig, ax = c.new_fig(14, 7.95)
     ax.set_xlim(-0.2, 24.2)
     ax.set_ylim(-0.8, 17.4)
     ax.text(
@@ -132,10 +132,10 @@ def build() -> None:
         anchor=(0.0, 0.43),
         fs=8,
     )
-    c.poly_arrow(ax, [(0.2, 8.6), (1.6, 8.6)], planned=False)
-    ax.text(1.9, 8.6, "Link implemented today", fontsize=8, va="center")
-    c.poly_arrow(ax, [(0.2, 8.05), (1.6, 8.05)])
-    ax.text(1.9, 8.05, "Link planned", fontsize=8, va="center")
+    c.poly_arrow(ax, [(0.2, 7.95), (1.6, 7.95)], planned=False)
+    ax.text(1.9, 7.95, "Link implemented today", fontsize=8, va="center")
+    c.poly_arrow(ax, [(0.2, 7.45), (1.6, 7.45)])
+    ax.text(1.9, 7.45, "Link planned", fontsize=8, va="center")
     c.add_caption(fig, c.caption_for("arch"))
     c.save(fig, "architecture/software_integration")
 
