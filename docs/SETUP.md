@@ -90,29 +90,63 @@ For circuit work that must match the reference, use WSL2 or Ubuntu.
 
 ### WSL2 on Windows
 
-1. In an elevated PowerShell: `wsl --install -d Ubuntu-26.04` (or install Ubuntu 26.04 from the
-   Microsoft Store), reboot if asked, and create the Linux user. If the name is not listed, run
-   `wsl --list --online` and pick the matching Ubuntu release.
-2. Inside the Ubuntu shell:
+These are the steps that were run to build the development environment on Ubuntu 22.04
+(WSL2). They are verified by hand on one machine and are not tested by CI. See
+`docs/setup/WSL2_ENVIRONMENT_REPORT.md` for versions and results. This is a development and
+verification environment, not a production one.
+
+1. Install a distribution (`wsl --install -d Ubuntu-22.04`, or 26.04 if available) and create
+   the Linux user.
+2. System packages (needs root; `libopenblas-dev` and `liblapack-dev` are required by the devsim
+   wheel, the Gmsh libraries by the gmsh wheel):
 
    ```bash
    sudo apt update
-   sudo apt install -y git ngspice
-   ngspice --version          # reference is 45.2
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   exec $SHELL -l             # pick up uv on PATH
+   sudo apt install -y build-essential pkg-config bison flex autoconf automake libtool \
+     libreadline-dev curl ca-certificates git libopenblas-dev liblapack-dev \
+     libglu1-mesa libxcursor1 libxft2 libxinerama1 libxrender1 libgl1
    ```
 
-3. Clone **into the Linux filesystem** (for example `~/src/VTrim`), not under `/mnt/c`:
+3. ngspice 45.2: Ubuntu 26.04 has it in apt (`sudo apt install ngspice`). On 22.04 build it from
+   source with OSDI, see [`software/NGSPICE.md`](software/NGSPICE.md).
+4. uv, pinned. Download the installer, read it, then run it:
 
    ```bash
-   git clone <repository-url> ~/src/VTrim && cd ~/src/VTrim
-   bash scripts/bootstrap.sh
+   curl -LsSf https://astral.sh/uv/0.11.28/install.sh -o /tmp/uv-install.sh && less /tmp/uv-install.sh
+   sh /tmp/uv-install.sh && export PATH=$HOME/.local/bin:$PATH
+   ```
+
+5. Clone **into the Linux filesystem**, not under `/mnt/c` (a clone from a local Windows
+   checkout keeps its unpushed branches: `git clone /mnt/c/<path>/VTrim ~/vtrim`, then
+   `git remote rename origin win`):
+
+   ```bash
+   cd ~/vtrim
+   uv python install 3.12
+   uv sync --locked --extra tcad --extra mesh
+   ```
+
+6. Machine configuration and BLAS threads:
+
+   ```bash
+   mkdir -p ~/.config/vtrim ~/vtrim-results
+   printf 'ngspice = "%s"\nresults_dir = "%s"\n' \
+     "$HOME/.local/opt/ngspice-45.2/bin/ngspice" "$HOME/vtrim-results" > ~/.config/vtrim/machine.toml
+   echo 'export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell' >> ~/.bashrc
+   ```
+
+7. Verify:
+
+   ```bash
+   uv run vtrim doctor --functional --require-ngspice
+   uv run python scripts/check.py
+   VTRIM_REQUIRE_NGSPICE=1 uv run pytest -q -m needs_ngspice
+   uv run pytest -q tests/regression
    ```
 
 Performance: file access across `/mnt/c` is much slower than the Linux filesystem, and a `.venv`
 created on Windows cannot be used from Linux. Keep the checkout, `.venv` and results inside
-WSL, and recreate `.venv` there. This path is not tested by CI.
+WSL.
 
 ### Native Ubuntu
 
@@ -243,6 +277,18 @@ An ngspice version that differs from the reference recorded in `tests/snapshots/
 is a warning: ngspice results are then "not comparable" with the reference snapshots. It is not
 a failure. `--require-ngspice` turns a missing ngspice into an error; CI and the container job
 use it. Any failed check gives a non-zero exit code.
+
+`vtrim doctor --functional` goes one step further: it runs a tiny real job for each optional
+backend, in a subprocess with a 60 s timeout, and reports each as
+- `ok`: the job ran and matched its check (devsim: 1D parallel-plate capacitance against
+  eps/d; gmsh: initialize, mesh a unit square, finalize; ngspice: a one-resistor `.op`, plus
+  whether OSDI is compiled in);
+- `unavailable`: not installed or not configured;
+- `broken`: installed but failing, with the reason (for example the `RuntimeError` that the
+  devsim wheel raises at import on Windows when it finds no BLAS/LAPACK).
+
+A `broken` backend makes `doctor --functional` exit non-zero; `unavailable` does not. Without
+`--functional`, `doctor` is unchanged and spawns nothing.
 
 ## Tool map
 
