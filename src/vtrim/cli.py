@@ -8,6 +8,7 @@ import json
 import platform
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from vtrim import __version__
@@ -20,7 +21,7 @@ from vtrim.execution.config import ENV_VARS, ExecutionConfigError, ResolvedConfi
 from vtrim.execution.environment import capture_environment, python_ok
 from vtrim.execution.executor import JobSpec, select_executor
 from vtrim.execution.loading import config_sha256
-from vtrim.execution.probes import run_probes
+from vtrim.execution.probes import ProbeResult, run_probes
 from vtrim.execution.rundir import RunDirectory
 from vtrim.execution.runtime import simulator_runtime
 from vtrim.execution.seeds import sample_seed
@@ -76,6 +77,19 @@ def _reference_ngspice(path: Path = SNAPSHOT_MANIFEST) -> str | None:
     return v if isinstance(v, str) and v != "unknown" else None
 
 
+def functional_ok(found: Sequence[ProbeResult], *, require_ngspice: bool) -> bool:
+    """Exit status of `doctor --functional`: any broken probe fails the command.
+
+    With --require-ngspice, the ngspice probe must also be ``ok``: a configured binary that
+    cannot start reports ``unavailable`` and must not pass.
+    """
+    if any(p.status == "broken" for p in found):
+        return False
+    if require_ngspice:
+        return any(p.name == "ngspice" and p.status == "ok" for p in found)
+    return True
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     try:
         cfg = _resolve(args)
@@ -128,9 +142,10 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         ok = False
     if args.functional:
         print("functional probes (tiny real jobs in subprocesses):")
-        for probe in run_probes(cfg.ngspice_path):
+        probe_results = run_probes(cfg.ngspice_path)
+        for probe in probe_results:
             print(probe.line())
-            ok &= probe.status != "broken"
+        ok &= functional_ok(probe_results, require_ngspice=args.require_ngspice)
     return 0 if ok else 1
 
 

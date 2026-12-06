@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -99,12 +100,14 @@ finally:
 print("VTRIM_PROBE_JSON " + json.dumps({"version": str(version), "nodes": nodes}))
 """
 
+# pre_osdi names a relative file: run_deck runs ngspice with cwd set to a fresh, empty
+# per-probe temp dir, so the file cannot exist and no real OSDI module can be loaded.
 _NGSPICE_DECK = """vtrim doctor probe
 V1 1 0 1
 R1 1 0 1k
 .control
 set filetype=ascii
-pre_osdi /vtrim-doctor-nonexistent.osdi
+pre_osdi vtrim-probe-absent.osdi
 op
 write out.raw v(1)
 .endc
@@ -153,6 +156,11 @@ def _subprocess_probe(
 
 def _interpret_devsim(data: dict[str, Any]) -> tuple[str, str]:
     c_sim, c_an = float(data["c_sim"]), float(data["c_analytic"])
+    if not (math.isfinite(c_sim) and math.isfinite(c_an) and c_an > 0.0):
+        return (
+            "broken",
+            f"non-finite or non-positive capacitance (sim {c_sim!r}, analytic {c_an!r})",
+        )
     rel = abs(c_sim - c_an) / c_an
     detail = f"devsim {data['version']}, 1D capacitor C rel. error vs analytic {rel:.2e}"
     return ("ok" if rel < 1e-6 else "broken"), detail
@@ -205,7 +213,7 @@ def probe_ngspice(
         err = run.logs.get("error") or run.logs.get("stderr", "").strip()[-200:]
         return ProbeResult("ngspice", "broken", f"status {run.status.value}: {err}")
     v = run.vectors.get("v(1)")
-    if v is None or len(v) != 1 or abs(float(v[0]) - 1.0) > 1e-9:
+    if v is None or len(v) != 1 or not math.isfinite(float(v[0])) or abs(float(v[0]) - 1.0) > 1e-9:
         return ProbeResult("ngspice", "broken", "operating point of a 1 V source is wrong")
     text = run.logs.get("stdout", "") + run.logs.get("log", "") + run.logs.get("stderr", "")
     if "Error opening osdi lib" in text:
