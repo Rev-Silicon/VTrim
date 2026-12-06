@@ -87,7 +87,8 @@ def save(fig: Figure, rel: str) -> None:
     base = FIG_ROOT / rel
     base.parent.mkdir(parents=True, exist_ok=True)
     for ext in ("svg", "png", "pdf"):
-        fig.savefig(base.with_suffix(f".{ext}"), dpi=200, facecolor="white")
+        meta = {"svg": {"Date": None}, "pdf": {"CreationDate": None}, "png": None}[ext]
+        fig.savefig(base.with_suffix(f".{ext}"), dpi=200, facecolor="white", metadata=meta)
     plt.close(fig)
     print(f"wrote {base}.{{svg,png,pdf}}")
 
