@@ -194,8 +194,11 @@ def probe_ngspice(
         return ProbeResult("ngspice", "unavailable", "not configured")
     run_it = deck_runner or (lambda deck, d, rt: run_deck(deck, d, rt))
     runtime = SimulatorRuntime(executable=executable, timeout_s=timeout_s)
-    with tempfile.TemporaryDirectory(prefix="vtrim-probe-") as tmp:
-        run = run_it(_NGSPICE_DECK, Path(tmp), runtime)
+    try:
+        with tempfile.TemporaryDirectory(prefix="vtrim-probe-") as tmp:
+            run = run_it(_NGSPICE_DECK, Path(tmp), runtime)
+    except Exception as exc:  # noqa: BLE001 - a probe must report, never raise
+        return ProbeResult("ngspice", "broken", f"probe raised {type(exc).__name__}: {exc}")
     if run.status is SimStatus.UNAVAILABLE:
         return ProbeResult("ngspice", "unavailable", run.logs.get("error", "cannot start"))
     if run.status is not SimStatus.OK:
@@ -204,9 +207,9 @@ def probe_ngspice(
     v = run.vectors.get("v(1)")
     if v is None or len(v) != 1 or abs(float(v[0]) - 1.0) > 1e-9:
         return ProbeResult("ngspice", "broken", "operating point of a 1 V source is wrong")
-    text = run.logs.get("stdout", "") + run.logs.get("log", "")
+    text = run.logs.get("stdout", "") + run.logs.get("log", "") + run.logs.get("stderr", "")
     if "Error opening osdi lib" in text:
-        osdi = "OSDI available (pre_osdi command present)"
+        osdi = "pre_osdi command present (OSDI loading compiled in; no model tested)"
     elif "no such command" in text:
         osdi = "OSDI NOT available (pre_osdi command missing)"
     else:

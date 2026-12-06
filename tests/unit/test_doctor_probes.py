@@ -101,7 +101,7 @@ def test_ngspice_not_configured_is_unavailable() -> None:
 def test_ngspice_with_osdi() -> None:
     stdout = 'Error opening osdi lib "/x.osdi": No such file or directory!\n'
     r = probe_ngspice(Path("ng"), deck_runner=_deck_runner(SimStatus.OK, stdout))
-    assert r.status == "ok" and "OSDI available" in r.detail
+    assert r.status == "ok" and "pre_osdi command present" in r.detail
 
 
 def test_ngspice_without_osdi() -> None:

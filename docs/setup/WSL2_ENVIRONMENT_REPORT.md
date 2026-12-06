@@ -65,8 +65,8 @@ comparison passed (below).
 `~/.config/vtrim/machine.toml`:
 
 ```toml
-ngspice = "/home/pranav/.local/opt/ngspice-45.2/bin/ngspice"
-results_dir = "/home/pranav/vtrim-results"
+ngspice = "$HOME/.local/opt/ngspice-45.2/bin/ngspice"
+results_dir = "$HOME/vtrim-results"
 ```
 
 `~/.bashrc`: `export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell`.
@@ -94,7 +94,7 @@ git worktree add ~/vtrim-tcad win/feat/tcad-devsim-gmsh
 
 **`vtrim doctor --require-ngspice`**: exit 0. Checks `[ok]` for python 3.12.13, numpy, scipy,
 pydantic, yaml, jsonschema, matplotlib, devsim, gmsh, schemas/, netlists/, ngspice
-(`/home/pranav/.local/opt/ngspice-45.2/bin/ngspice`); `[unavailable] streamlit (optional)`;
+(`$HOME/.local/opt/ngspice-45.2/bin/ngspice`); `[unavailable] streamlit (optional)`;
 `[ok] ngspice version matches reference 45.2`.
 
 **`scripts/check.py`**: ruff check, ruff format and mypy passed (69 files). **pytest FAILED, exit 1**:
@@ -102,7 +102,7 @@ pydantic, yaml, jsonschema, matplotlib, devsim, gmsh, schemas/, netlists/, ngspi
 ```
 FAILED tests/unit/test_interfaces_and_cli.py::test_doctor_requires_ngspice_only_when_requested
 1 failed, 448 passed, 9 skipped, 1 xfailed in 27.72s
-E   assert '[unavailable] ngspice' in 'vtrim 0.1.0 | python 3.12.13 | Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35\nenvironment:\n  os: Linu...ce (circuit backend) /home/pranav/.local/opt/ngspice-45.2/bin/ngspice\n  [ok] ngspice version matches reference 45.2\n'
+E   assert '[unavailable] ngspice' in <doctor output>   (the output listed the ngspice path from machine.toml)
 ```
 
 Cause: the test monkeypatches `shutil.which` to return `None` but not the machine file, so a
@@ -121,7 +121,7 @@ SA_RECOVERY dVth=0.02 MN1 -> (0.020019531250000007, 9.765624999999965e-05, <SimS
 
 **`pytest -q tests/regression`**: `33 passed in 0.84s`. No warnings and no failures were printed.
 
-**`vtrim run E06`**: exit 0, `E06: status=passed manifest=/home/pranav/vtrim-results/E06-20261206T032817Z-206acf/manifest.json`.
+**`vtrim run E06`**: exit 0, `E06: status=passed manifest=$HOME/vtrim-results/E06-20261206T032817Z-206acf/manifest.json`.
 Manifest `status: passed`, `is_fixture: true` (F0 fixture). Metrics:
 
 ```
@@ -160,6 +160,8 @@ functional probes (tiny real jobs in subprocesses):
   [ok] gmsh functional: gmsh 4.15.2, 2D mesh with 98 nodes
   [ok] ngspice functional: .op solved; OSDI available (pre_osdi command present)
 ```
+
+After review, the ngspice probe label was reworded to "pre_osdi command present (OSDI loading compiled in; no model tested)". The output above is the run as recorded, before that change.
 
 **OSDI**: compiled in (configure: `OSDI features included`; `pre_osdi` exists and fails only on
 the missing file). No `.osdi` model library (for example BSIM-CMG) was built or loaded, so
