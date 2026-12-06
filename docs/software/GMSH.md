@@ -1,0 +1,19 @@
+# Gmsh
+
+| Item | Value |
+|---|---|
+| Package | `gmsh` (PyPI official Python API), extra `mesh` (`uv sync --locked --extra mesh`) |
+| Version | 4.15.2 (Windows 11, Python 3.12.13, in `uv.lock`) |
+| License | GPL-2.0-or-later. Used only as a separate, optional pip tool that VTrim imports lazily; VTrim does not vendor or redistribute it. **Open question for the mentor:** whether importing it from VTrim code raises any licensing concern for the submission or later release. |
+| Code | `tcad/gmsh/oxide_on_silicon.py` (mesh), `tcad/devsim/gmsh_stack_capacitance.py` (DEVSIM solve) |
+
+## Install and OS notes
+`uv sync --locked --extra tcad --extra mesh`. On Windows the wheel imports and meshes without extra setup. On Linux the wheel needs `libglu1-mesa` and `libxcursor1` (installed with `apt-get` in the CI `tcad` job only; nothing else was added).
+Meshes are written as MSH 2.2 ASCII (`Mesh.MshFileVersion = 2.2`), which DEVSIM's reader accepts. Lengths are in cm (DEVSIM convention).
+
+## What was verified
+A 2D stack (width 1e-5 cm, silicon 1e-6 cm, oxide 2e-7 cm) with physical groups `silicon`, `oxide`, `body_contact`, `gate_contact`, `si_ox_interface` is imported via `create_gmsh_mesh`, `add_gmsh_region`, `add_gmsh_contact` and `add_gmsh_interface` (API as in the official `examples/mobility/gmsh_mos2d_create.py`). Both layers are undoped dielectrics (eps_r 11.7 and 3.9), so the analytic value is the series capacitor C = W / (t_ox/eps_ox + t_si/eps_si) per cm depth. Tolerance, fixed before the first run: relative error < 1e-3 (unstructured-mesh finite-volume discretisation).
+
+RESULTS_PLACEHOLDER
+
+This is a numerics check of the import path and the interface condition, not a CFET model, and carries no physics-fidelity claim beyond F0.
