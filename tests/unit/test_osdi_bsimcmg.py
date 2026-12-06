@@ -45,7 +45,7 @@ def _raw(vg: np.ndarray, cur: np.ndarray) -> str:
     )
     return (
         f"No. Variables: 2\nNo. Points: {vg.size}\nVariables:\n"
-        "\t0\tv-sweep\tvoltage\n\t1\tvd#branch\tcurrent\nValues:\n" + rows
+        "\t0\tv(v-sweep)\tvoltage\n\t1\ti(vd)\tcurrent\nValues:\n" + rows
     )
 
 
@@ -82,16 +82,25 @@ def test_good_mock_data_passes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, 
     assert res["status"] == "passed", res["reason"]
     assert res["n_points"] == 81
     assert res["id_sign_at_vg_end"] == pol and res["vth_gmmax_V"] * pol > 0
-    assert (tmp_path / "w orkdir" / f"{'n' if pol > 0 else 'p'}_0.05" / "bsimcmg.osdi").is_file()
+    staged = list((tmp_path / "w orkdir").glob("*/bsimcmg.osdi"))
+    assert len(staged) == 1 and staged[0].read_bytes() == b"fake"
 
 
 def test_stale_output_is_not_accepted(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    stale = tmp_path / "work" / "n_0.05"
+    work = tmp_path / "work"
+    stale = work / "n_0.05"
     stale.mkdir(parents=True)
-    (stale / "out.raw").write_text(_raw(*_curve(1)))
+    raw = _raw(*_curve(1))
+    (stale / "out.raw").write_text(raw)
+    (stale / "keep.txt").write_text("existing user data")
     _patch_run(monkeypatch, raw=None)  # exit 0, writes nothing
-    res = rpc.run_one(RUNTIME, _osdi(tmp_path), tmp_path / "work", 1, 0.05)
-    assert res["status"] == "failed" and res["n_points"] is None
+    osdi = _osdi(tmp_path)
+    for _ in range(2):
+        res = rpc.run_one(RUNTIME, osdi, work, 1, 0.05)
+        assert res["status"] == "failed" and res["n_points"] is None
+    assert (stale / "out.raw").read_text() == raw
+    assert (stale / "keep.txt").read_text() == "existing user data"
+    assert len(list(work.glob("bsimcmg_n_0.05_*/deck.cir"))) == 2
 
 
 def test_truncated_output_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -115,6 +124,75 @@ def test_wrong_gate_vector_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     vg, cur = _curve(-1)  # PMOS sweep where NMOS was expected
     _patch_run(monkeypatch, _raw(vg, cur))
     assert rpc.run_one(RUNTIME, _osdi(tmp_path), tmp_path / "w", 1, 0.05)["status"] == "failed"
+
+
+@pytest.mark.parametrize(
+    ("original", "replacement", "reason"),
+    [
+        ("v(v-sweep)", "v(other)", "expected rawfile axis"),
+        ("i(vd)", "v(channel)", "expected rawfile axis"),
+        ("\t1\ti(vd)\tcurrent", "1", "malformed rawfile variable declaration"),
+    ],
+)
+def test_bad_rawfile_variables_fail(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    original: str,
+    replacement: str,
+    reason: str,
+) -> None:
+    _patch_run(monkeypatch, _raw(*_curve(1)).replace(original, replacement))
+    res = rpc.run_one(RUNTIME, _osdi(tmp_path), tmp_path / "w", 1, 0.05)
+    assert res["status"] == "failed" and res["n_points"] is None
+    assert reason in str(res["reason"])
+    json.dumps(res, allow_nan=False)
+
+
+@pytest.mark.parametrize("pol", [1, -1])
+@pytest.mark.parametrize("zero_endpoint", [True, False])
+def test_invalid_endpoint_current_fails(pol: int, zero_endpoint: bool) -> None:
+    vg, cur = _curve(pol)
+    if zero_endpoint:
+        cur[-1] = 0.0
+    else:
+        cur = -cur
+    res = rpc.analyze("fixture", pol, vg, cur)
+    assert res["status"] == "failed" and res["id_sign_at_vg_end"] is None
+    assert "drain endpoint current" in str(res["reason"])
+
+
+@pytest.mark.parametrize("pol", [1, -1])
+def test_threshold_with_wrong_polarity_fails(pol: int) -> None:
+    vg, _ = _curve(pol)
+    # The endpoint current has the expected sign but the linear intercept does not.
+    cur = -(vg + 0.1 * pol) * 1e-6
+    res = rpc.analyze("fixture", pol, vg, cur)
+    assert res["status"] == "failed" and res["vth_gmmax_V"] is None
+    assert "Vth must be finite, nonzero and match" in str(res["reason"])
+
+
+def test_zero_threshold_fails() -> None:
+    vg, _ = _curve(1)
+    cur = -np.ones_like(vg)
+    cur[0] = 0.0
+    res = rpc.analyze("fixture", 1, vg, cur)
+    assert res["status"] == "failed" and res["vth_gmmax_V"] is None
+    assert "Vth must be finite, nonzero and match" in str(res["reason"])
+
+
+def test_missing_model_fails(tmp_path: Path) -> None:
+    res = rpc.run_one(RUNTIME, tmp_path / "missing.osdi", tmp_path / "w", 1, 0.05)
+    assert res["status"] == "failed" and res["n_points"] is None
+    assert "cannot stage osdi" in str(res["reason"])
+
+
+def test_file_as_work_directory_fails(tmp_path: Path) -> None:
+    work = tmp_path / "w"
+    work.write_text("existing user data")
+    res = rpc.run_one(RUNTIME, _osdi(tmp_path), work, 1, 0.05)
+    assert res["status"] == "failed" and res["n_points"] is None
+    assert "cannot create run directory" in str(res["reason"])
+    assert work.read_text() == "existing user data"
 
 
 def test_zero_gm_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

@@ -18,11 +18,12 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from typing import Literal, TypedDict
 
 import numpy as np
 
 from vtrim.circuit.ngspice import SimulatorRuntime, run_deck
-from vtrim.core.interfaces import SimStatus
+from vtrim.core.interfaces import FloatArray, SimStatus
 
 LABEL = "F0 plumbing check, default BSIM-CMG parameters, not a calibrated device"
 VG_MAX = 0.8  # nominal sweep range for the check, not a design value
@@ -31,6 +32,8 @@ N_POINTS = 81
 VDS_LOW, VDS_HIGH = 0.05, 0.8
 TIMEOUT_S = 120.0
 OSDI_NAME = "bsimcmg.osdi"
+SWEEP_VECTOR = "v(v-sweep)"
+DRAIN_VECTOR = "i(vd)"
 
 DECK = """* {label}
 .model m bsimcmg_va TYPE={mtype}
@@ -49,7 +52,26 @@ quit
 """
 
 
-def _failed(tag: str, reason: str) -> dict[str, object]:
+class SweepResult(TypedDict):
+    status: Literal["failed", "passed"]
+    tag: str
+    reason: str | None
+    n_points: int | None
+    vgs_V: list[float] | None
+    id_A_at_vg_start: float | None
+    id_A_at_vg_end: float | None
+    id_sign_at_vg_end: int | None
+    vth_gmmax_V: float | None
+
+
+class PlumbingResult(TypedDict):
+    label: str
+    is_fixture: bool
+    fidelity: Literal["F0"]
+    runs: list[SweepResult]
+
+
+def _failed(tag: str, reason: str) -> SweepResult:
     return {
         "status": "failed",
         "tag": tag,
@@ -63,9 +85,7 @@ def _failed(tag: str, reason: str) -> dict[str, object]:
     }
 
 
-def analyze(
-    tag: str, polarity: int, vg: np.ndarray, id_into_vd_plus: np.ndarray
-) -> dict[str, object]:
+def analyze(tag: str, polarity: int, vg: FloatArray, id_into_vd_plus: FloatArray) -> SweepResult:
     """Validate strictly and extract summary values; any violation -> failed."""
     if vg.shape != (N_POINTS,) or id_into_vd_plus.shape != (N_POINTS,):
         return _failed(tag, f"expected {N_POINTS} points, got {vg.size}/{id_into_vd_plus.size}")
@@ -78,14 +98,14 @@ def analyze(
     gm = np.diff(idrain) / np.diff(vg)
     if not np.isfinite(gm).all() or not np.any(gm != 0.0):
         return _failed(tag, "gm not finite or identically zero")
+    if polarity * idrain[-1] <= 0.0:
+        return _failed(tag, "drain endpoint current must be nonzero and match the device polarity")
     k = int(np.argmax(np.abs(gm)))
-    if gm[k] == 0.0 or not math.isfinite(gm[k]):
-        return _failed(tag, "max gm is zero")
     vg_mid = 0.5 * (vg[k] + vg[k + 1])
     id_mid = 0.5 * (idrain[k] + idrain[k + 1])
     vth = float(vg_mid - id_mid / gm[k])  # linear extrapolation at max gm
-    if not math.isfinite(vth):
-        return _failed(tag, "non-finite Vth")
+    if not math.isfinite(vth) or polarity * vth <= 0.0:
+        return _failed(tag, "Vth must be finite, nonzero and match the device polarity")
     return {
         "status": "passed",
         "tag": tag,
@@ -94,19 +114,21 @@ def analyze(
         "vgs_V": [float(vg[0]), float(vg[-1])],
         "id_A_at_vg_start": float(idrain[0]),
         "id_A_at_vg_end": float(idrain[-1]),
-        "id_sign_at_vg_end": 1 if idrain[-1] > 0 else -1,
+        "id_sign_at_vg_end": polarity,
         "vth_gmmax_V": vth,
     }
 
 
 def run_one(
-    runtime: SimulatorRuntime, osdi: Path, work: Path, polarity: int, vds_mag: float
-) -> dict[str, object]:
+    runtime: SimulatorRuntime, osdi: Path, work: Path | None, polarity: int, vds_mag: float
+) -> SweepResult:
     tag = f"{'n' if polarity > 0 else 'p'}_{vds_mag}"
-    run_dir = work / tag
-    if run_dir.exists():
-        shutil.rmtree(run_dir)  # always a fresh child directory
-    run_dir.mkdir(parents=True)
+    try:
+        if work is not None:
+            work.mkdir(parents=True, exist_ok=True)
+        run_dir = Path(tempfile.mkdtemp(prefix=f"bsimcmg_{tag}_", dir=work))
+    except OSError as exc:
+        return _failed(tag, f"cannot create run directory: {exc}")
     try:
         shutil.copyfile(osdi, run_dir / OSDI_NAME)
     except OSError as exc:
@@ -119,17 +141,18 @@ def run_one(
         vgend=polarity * VG_MAX,
         vgstep=polarity * VG_STEP,
     )
-    res = run_deck(deck, run_dir, runtime)
+    try:
+        res = run_deck(deck, run_dir, runtime)
+    except OSError as exc:
+        return _failed(tag, f"cannot access sweep files: {exc}")
     if res.status is not SimStatus.OK:
         return _failed(tag, f"ngspice status {res.status.value}: {res.logs.get('error', '')}")
-    axis = res.axis
-    others = [v for k, v in res.vectors.items() if k != res.axis_name]
-    if axis is None or len(others) != 1:
-        return _failed(tag, "rawfile does not contain exactly one sweep axis and one current")
-    return analyze(tag, polarity, np.asarray(axis, dtype=float), np.asarray(others[0], dtype=float))
+    if res.axis_name != SWEEP_VECTOR or set(res.vectors) != {SWEEP_VECTOR, DRAIN_VECTOR}:
+        return _failed(tag, f"expected rawfile axis {SWEEP_VECTOR} and current {DRAIN_VECTOR}")
+    return analyze(tag, polarity, res.vectors[SWEEP_VECTOR], res.vectors[DRAIN_VECTOR])
 
 
-def run_all(runtime: SimulatorRuntime, osdi: Path, work: Path) -> dict[str, object]:
+def run_all(runtime: SimulatorRuntime, osdi: Path, work: Path | None) -> PlumbingResult:
     runs = [
         run_one(runtime, osdi, work, pol, vds) for pol in (+1, -1) for vds in (VDS_LOW, VDS_HIGH)
     ]
@@ -143,12 +166,10 @@ def main() -> int:
     ap.add_argument("--workdir", type=Path, default=None)
     a = ap.parse_args()
     exe = shutil.which(a.ngspice)
-    runtime = SimulatorRuntime(Path(exe) if exe else None, TIMEOUT_S)
-    work = (a.workdir or Path(tempfile.mkdtemp(prefix="bsimcmg_plumbing_"))).resolve()
-    work.mkdir(parents=True, exist_ok=True)
-    res = run_all(runtime, a.osdi.resolve(), work)
+    runtime = SimulatorRuntime(Path(exe).absolute() if exe else None, TIMEOUT_S)
+    res = run_all(runtime, a.osdi, a.workdir)
     print(json.dumps(res, indent=2, allow_nan=False))
-    return 0 if all(r["status"] == "passed" for r in res["runs"]) else 1  # type: ignore[attr-defined]
+    return 0 if all(r["status"] == "passed" for r in res["runs"]) else 1
 
 
 if __name__ == "__main__":

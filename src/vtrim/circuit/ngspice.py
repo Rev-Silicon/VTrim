@@ -74,7 +74,10 @@ def parse_ascii_raw(text: str) -> tuple[str, dict[str, FloatArray]]:
         elif s.startswith("Variables:"):
             in_vars = True
         elif in_vars and s:
-            names.append(s.split()[1].lower())
+            fields = s.split()
+            if len(fields) < 2:
+                raise ValueError("malformed rawfile variable declaration")
+            names.append(fields[1].lower())
     if not nvars or not npts or len(names) != nvars:
         raise ValueError("malformed rawfile header")
     tokens = body.split()

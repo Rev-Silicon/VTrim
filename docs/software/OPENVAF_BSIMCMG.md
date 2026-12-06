@@ -11,30 +11,47 @@ Results below use the model's built-in default parameters; no model card was inv
 | BSIM-CMG Verilog-A | 111.0.0 (header: "released by Harshit Agarwal on 09/12/2019"), CMC release 2019-09-12 | `integration_tests/BSIMCMG/` of the OpenVAF-Reloaded commit above (copy shipped for testing); not fetched from bsim.berkeley.edu | Educational Community License 2.0 (`LICENSE.txt` in that directory, sha256 `b7c08127...f8c`, and the `.va` header). Copyright 2019 University of California. |
 | ngspice | 45.2 (source build, OSDI enabled) | see `NGSPICE.md` | not re-assessed here |
 
-Per-file sha256 of the BSIM-CMG sources are pinned in `tcad/compact/fetch_build_bsimcmg_osdi.sh`.
-Compiled output on this machine: `bsimcmg.osdi` sha256
-`5decb4cc23d08b0ec65411957977ee54e6891075f209a0038e3d6fbb18016afa` (733504 bytes; not reproducible-build
-verified, rebuild may differ). ECL-2.0 allows redistribution, but the repo does not carry the Verilog-A
-or the `.osdi`; they are fetched by script and `tcad/compact/build/` is git-ignored.
+Per-file SHA-256 values for BSIM-CMG are pinned in `tcad/compact/fetch_build_bsimcmg_osdi.sh`.
+An independent rebuild from a fresh checkout and empty Cargo cache on Ubuntu 22.04.5 WSL2 reproduced
+the handed-off `bsimcmg.osdi` byte for byte (733,504 bytes, SHA-256
+`5decb4cc23d08b0ec65411957977ee54e6891075f209a0038e3d6fbb18016afa`). The rebuilt
+`openvaf-r` binary had its own local SHA-256
+`3ee8a09860161f30cb024b3893343dc8db77033084d675b641689f739788051f`.
+The Verilog-A and compiled model are local build inputs and outputs. The default output directory
+`tcad/compact/build/` is git-ignored.
 
 ## Build steps (Ubuntu 22.04 WSL2)
 
 1. The prebuilt release `openvaf-r-v24.0.2mob-linux-x86_64.tar.gz` (sha256
    `b12b7b1726d103e18c2588c3a1f91f8475cf03df8a3bde14d919797d221e3110`) does **not** run on 22.04: it needs
    glibc 2.39 and `libLLVM.so.18.1`. So it was built from source.
-2. Pinned toolchain (checked by the script, which refuses to build on any other version): `rustc 1.100.1 (20ddd0171 2026-11-25)`, `cargo 1.100.1 (3acc79c0c 2026-11-05)`, LLVM 18.1.8 at `/usr/lib/llvm-18`. The `openvaf-r` binary built here has sha256 `8e624b24ba43a8401da4684d86a345362ef05ecbc4ed8c264c2adab941a41d2a`; a re-run of the script reproduced the same `bsimcmg.osdi` hash. The script re-clones a cache that is dirty or not at the pinned commit, and rebuilds when the build stamp (commit + toolchain) differs.
+2. The script checks `rustc 1.100.1 (20ddd0171 2026-11-25)`, `cargo 1.100.1 (3acc79c0c 2026-11-05)`,
+   and LLVM 18.1.8 at `/usr/lib/llvm-18`.
    Prerequisites: rustup (minimal profile), LLVM 18 from apt.llvm.org (`llvm-18 llvm-18-dev libclang-18-dev
    clang-18 lld-18 libpolly-18-dev`, installed as root from the signed apt.llvm.org jammy repo), zlib, zstd.
 3. `cargo build --release --locked -p openvaf-driver --features llvm18` with `LLVM_SYS_181_PREFIX=/usr/lib/llvm-18`
    took about one minute.
 4. `openvaf-r bsimcmg.va -o bsimcmg.osdi` took about 6 s.
 
-All of this is scripted in `tcad/compact/fetch_build_bsimcmg_osdi.sh` (manual use only; not run in CI).
+Run the build from the repository root.
+
+```bash
+bash tcad/compact/fetch_build_bsimcmg_osdi.sh
+```
+
+The script reuses the pinned, clean source checkout in `WORK` (default `$HOME/.cache/vtrim-osdi`).
+It preserves a dirty checkout and prints a command using a fresh directory. Each invocation builds
+the compiler in a fresh Cargo target directory under `WORK` and publishes the model only after
+compilation succeeds. Compiler build directories remain in `WORK`. The build is manual.
 
 ## Plumbing check
 
-`python tcad/compact/run_plumbing_check.py --osdi tcad/compact/build/bsimcmg.osdi --ngspice $(which ngspice)`
-loads the model with `pre_osdi`, module `bsimcmg_va` (terminals d g s e t; t tied to ground via 1 kohm), sets only
+```bash
+uv run --locked python tcad/compact/run_plumbing_check.py --osdi tcad/compact/build/bsimcmg.osdi
+```
+
+The check finds ngspice on `PATH` by default. It loads the model with `pre_osdi`,
+module `bsimcmg_va` (terminals d g s e t with t tied to ground via 1 kohm), sets only
 `TYPE=+1/-1`, and runs Id-Vg at |Vds| = 0.05 V and 0.8 V (|Vg| 0 to 0.8 V, 10 mV steps; the range is a
 nominal sweep, not a design value). OSDI 0.5 descriptors, as emitted by this OpenVAF version, loaded in ngspice 45.2.
 
@@ -49,11 +66,12 @@ All four sweeps (81 points each) converged with no NaN. Conventions: Id is curre
 `-i(Vd)`; NMOS Id > 0 and Vth > 0, PMOS Id < 0 and Vth < 0, as required (Vth_p < 0). These numbers show only
 that the toolchain works and signs are right.
 
-Each sweep runs through `vtrim.circuit.ngspice.run_deck` in a fresh child run directory (cwd set, fixed
-file names, the `.osdi` staged as `bsimcmg.osdi`). A run passes only with exactly 81 finite points, the
-expected signed gate vector and finite non-zero gm. Launch errors, timeouts, nonconvergence, truncated or
-non-finite data give `status: failed` with null values; the JSON is strict (no NaN). Mock regression tests
-cover stale output, truncation, non-finite values, a launch error and a timeout. Scope: default parameters only.
+Each sweep runs through `vtrim.circuit.ngspice.run_deck` in a unique child of `--workdir`, or in the
+system temporary directory when that option is omitted. The runner stages `bsimcmg.osdi` and leaves
+existing directories intact. A run passes with exactly 81 finite points, the `v(v-sweep)` and
+`i(vd)` vectors, the expected gate voltages, finite nonzero gm, and correctly signed nonzero endpoint
+drain current and threshold voltage. Missing inputs, launch errors, timeouts, nonconvergence and
+invalid sweep data return `status: failed` with null measurements in strict JSON.
 
 ## Limitations
 
@@ -61,7 +79,7 @@ cover stale output, truncation, non-finite values, a launch error and a timeout.
   device is not any real technology. No VTrim trim/ferroelectric physics is included.
 - Max-gm Vth is a crude extraction. Self-heating, noise and gate resistance are off (defaults).
 - `t` node is tied to ground only because ngspice requires all five nodes to be connected.
-- The `.osdi` is built with a GPL-3.0 compiler from source; the .osdi hash is machine-specific.
+- The recorded OSDI byte comparison covers the stated WSL2 toolchain.
 
 ## Still needed for real use
 
