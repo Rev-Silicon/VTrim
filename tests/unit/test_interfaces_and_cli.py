@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from vtrim.cli import main
@@ -40,8 +42,13 @@ def test_cli_list_and_doctor(capsys) -> None:  # type: ignore[no-untyped-def]
 
 
 def test_doctor_requires_ngspice_only_when_requested(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    # hermetic: a developer machine.toml that sets ngspice must not leak into this test
+    empty = tmp_path / "machine.toml"
+    empty.write_text("", encoding="utf-8")
+    monkeypatch.setenv("VTRIM_CONFIG", str(empty))
+    monkeypatch.delenv("VTRIM_NGSPICE", raising=False)
     monkeypatch.setattr("vtrim.execution.config.shutil.which", lambda _: None)
     assert main(["doctor"]) == 0
     assert "[unavailable] ngspice" in capsys.readouterr().out
