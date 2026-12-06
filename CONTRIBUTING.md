@@ -11,7 +11,7 @@ development checks as CI.
 2. **Branch** from `main`: `feat/E0X-topic`, `fix/E0X-topic`, `docs/topic`.
 3. **Small PR** (≈ ≤ 400 lines) with tests. Fill in the PR template: run command, manifest, limitations.
 4. **CI green** (ruff, mypy strict, pytest, schema validation).
-5. **Review.** At least one human reviewer. Physics PRs need the workstream owner. Interface changes need the integration owner.
+5. **Review.** Follow the [merge approval rules in AGENTS.md](AGENTS.md#git-workflow). Physics PRs need the workstream owner. Interface changes need the integration owner.
 6. **Squash-merge** to `main`. Tag milestones at each gate (`g1-scaffold`, `g2-baselines`, …).
 
 ## Workstream owners
