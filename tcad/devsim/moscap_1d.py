@@ -55,6 +55,25 @@ class MosCap1D:
 
     def __init__(self, params: Any, mesh_scale: float = 1.0) -> None:
         import devsim as d
+
+        self.p, self._d = params, d
+        tag = f"{next(_counter)}_{uuid.uuid4().hex[:8]}"
+        self._mesh, self.device = f"mos_mesh_{tag}", f"mos_dev_{tag}"
+        try:
+            self._build(mesh_scale)
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self) -> None:
+        """Delete this fixture's device and mesh, even after a partial build."""
+        d = self._d
+        if self.device in d.get_device_list():
+            d.delete_device(device=self.device)
+        if self._mesh in d.get_mesh_list():
+            d.delete_mesh(mesh=self._mesh)
+
+    def _build(self, mesh_scale: float) -> None:
         from devsim.python_packages.model_create import (
             CreateContactNodeModel,
             CreateContinuousInterfaceModel,
@@ -65,10 +84,7 @@ class MosCap1D:
             CreateSolution,
         )
 
-        self.p, self._d = params, d
-        p = params
-        tag = f"{next(_counter)}_{uuid.uuid4().hex[:8]}"
-        mesh, self.device = f"mos_mesh_{tag}", f"mos_dev_{tag}"
+        p, d, mesh = self.p, self._d, self._mesh
         t_ox, t_si = p.t_ox_m * M_TO_CM, p.t_si_m * M_TO_CM
         nm = 1.0e-7 * mesh_scale  # 1 nm in cm, scaled for refinement
         d.create_1d_mesh(mesh=mesh)
@@ -188,11 +204,12 @@ class MosCap1D:
         x = d.get_node_model_values(device=dev, region="silicon", name="x")
         psi = d.get_node_model_values(device=dev, region="silicon", name="Potential")
         i_s = min(range(len(x)), key=lambda i: abs(x[i] - self.x_int_cm))
+        i_body = max(range(len(x)), key=x.__getitem__)
         q_gate = d.get_contact_charge(device=dev, contact="gate", equation="PotentialEquation")
         return {
             "vg_V": vg,
             "ps_V": psi[i_s] - p.psi_bulk,
-            "psi_deep_minus_bulk_V": psi[-1] - p.psi_bulk,
+            "psi_body_contact_minus_bulk_V": psi[i_body] - p.psi_bulk,
             "q_gate_C_m2": q_gate * C_PER_M2_PER_C_PER_CM2,
             "n_nodes": float(len(x)),
         }
@@ -220,8 +237,15 @@ def study(params: Any, vgs: list[float], mesh_scale: float = 1.0) -> dict[str, A
     band bending equals -2 psi_bulk (2 phi_F, signed). Both are bracketed by the sweep and
     refined by bisection on DEVSIM solves to 1e-5 V.
     """
-    a, p = _ana, params
-    mos = MosCap1D(p, mesh_scale)
+    mos = MosCap1D(params, mesh_scale)
+    try:
+        return _study(mos, vgs)
+    finally:
+        mos.close()
+
+
+def _study(mos: MosCap1D, vgs: list[float]) -> dict[str, Any]:
+    a, p = _ana, mos.p
     order = sorted(vgs, key=lambda v: abs(v))
     pos = [v for v in order if v >= 0.0]
     neg = [v for v in order if v < 0.0]
