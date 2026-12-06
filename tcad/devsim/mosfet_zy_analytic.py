@@ -135,9 +135,7 @@ def _f_and_y_integrand(psi_c: float, v: float, p: MosfetParams, s: float, u: np.
     n_c = p.ni_m3 * math.exp((psi_c - v) / ut)
     p_c = p.ni_m3 * math.exp(-psi_c / ut)
     d = s * u * u
-    f = Q_C * (
-        ut * n_c * np.expm1(d / ut) + ut * p_c * np.expm1(-d / ut) - p.net_body_m3 * d
-    )
+    f = Q_C * (ut * n_c * np.expm1(d / ut) + ut * p_c * np.expm1(-d / ut) - p.net_body_m3 * d)
     eps_si = p.eps_r_si * EPS0_F_PER_M
     f = np.maximum(f, 1e-300)
     dpsi = np.sqrt(2.0 * f / eps_si)  # |dpsi/dy|
@@ -168,7 +166,9 @@ def _surface(psi_c: float, v: float, p: MosfetParams) -> tuple[float, float, flo
         # bracket edge, report the edge value (the outer root-finder never selects it)
         big_u = u_max
     else:
-        big_u = brentq(lambda uu: _y_of_u(psi_c, v, p, s, uu) - h, 1e-12, u_max, xtol=1e-16, rtol=1e-13)
+        big_u = brentq(
+            lambda uu: _y_of_u(psi_c, v, p, s, uu) - h, 1e-12, u_max, xtol=1e-16, rtol=1e-13
+        )
     u = big_u * _GL_X
     n_c, f, dpsi = _f_and_y_integrand(psi_c, v, p, s, u)
     d = s * u * u
@@ -185,7 +185,7 @@ def _gate_voltage(psi_c: float, v: float, p: MosfetParams) -> float:
 
 
 def inversion_charge(vg: float, v: float, p: MosfetParams) -> float:
-    """Qn (C per metre of width, electrons, positive number) at gate bias vg, channel potential v."""
+    """Qn (C per metre of width, electrons, positive) at gate bias vg, channel potential v."""
     vg_eff = vg - p.gate_shift_V
     psi_c = brentq(lambda pc: _gate_voltage(pc, v, p) - vg_eff, -1.5, 3.0, xtol=1e-14, rtol=1e-13)
     return _surface(psi_c, v, p)[2]

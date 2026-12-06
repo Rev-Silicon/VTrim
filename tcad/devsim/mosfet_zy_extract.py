@@ -86,7 +86,7 @@ def extract_vth_constant_current(
     l_g_m: float,
     cfg_hash: str = "",
 ) -> dict[str, Any]:
-    """Constant-current threshold with the ADR 0005 gap rules. Returns a ThresholdExtraction dict."""
+    """Constant-current threshold with the ADR 0005 gap rules (ThresholdExtraction dict)."""
     method = "constant_current"
     crit_per_m = criterion_current_A(i0_per_w_over_l_A, w_eff_m, l_g_m) / w_eff_m
     norm = {
