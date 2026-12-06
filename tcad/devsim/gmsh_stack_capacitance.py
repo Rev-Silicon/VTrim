@@ -14,6 +14,7 @@ capacitor: C = W / (t_ox/eps_ox + t_si/eps_si) per cm of depth (F/cm). Units: cm
 from __future__ import annotations
 
 import itertools
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +49,7 @@ def stack_capacitance(
         CreateSolution,
     )
 
-    n = next(_counter)
+    n = f"{next(_counter)}_{uuid.uuid4().hex[:8]}"  # unique even if this module is loaded twice
     mesh, device = f"stack_mesh_{n}", f"stack_dev_{n}"
     d.create_gmsh_mesh(file=str(msh_file), mesh=mesh)
     d.add_gmsh_region(mesh=mesh, gmsh_name="silicon", region="silicon", material="Silicon")
