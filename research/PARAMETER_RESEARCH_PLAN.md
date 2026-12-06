@@ -1,6 +1,6 @@
 # Parameter research plan
 
-> **Status: v0.1, 5 Dec 2026, planning only.** Task breakdown for the 64 unresolved values in `configs/**`. Contains no parameter values. Part of the [knowledge base](../docs/KNOWLEDGE_BASE.md). Execution of the [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) research is assigned to the Codex researcher role (`agents/researcher.md`); nothing here has been executed.
+> **Status: v0.1, 5 Dec 2026, planning only.** Task breakdown for the 64 unresolved values in `configs/**`. Contains no parameter values. Part of the [knowledge base](../docs/KNOWLEDGE_BASE.md). Proposed owner: Codex researcher role (local branch docs/h10-parameter-evidence in progress; owner decision pending) for the [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) research (`agents/researcher.md`); nothing here has been executed.
 
 ## 1. Recount (from `configs/**`, 5 Dec 2026)
 
@@ -20,7 +20,7 @@ Every `parameter_id` entry has `classification: unresolved`, `value: null`, `sou
 | `configs/materials/sio2.yaml` | 1 | relative_permittivity |
 | **Total** | **64** | 54 device + 10 material |
 
-H-10 in OPEN_QUESTIONS cites 54 (devices only). `configs/experiments/E01–E10.yaml` hold no parameter entries (E06 has `samples: null`, `success_thresholds: null`). `configs/circuits/` and `configs/calibration/` are empty.
+H-10 in OPEN_QUESTIONS cites 54 (devices only); the true count is 64 (54 device + 10 material). OPEN_QUESTIONS.md is owned by Codex and is not edited here; the correction is pending with that owner. `configs/experiments/E01–E10.yaml` hold no parameter entries (E06 has `samples: null`, `success_thresholds: null`). `configs/circuits/` and `configs/calibration/` are empty.
 
 The 28 rows in [parameter_registry.csv](parameter_registry.csv) are not wired into configs (H-10). Wiring them is a separate, human-approved step.
 

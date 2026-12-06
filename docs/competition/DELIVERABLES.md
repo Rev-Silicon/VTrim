@@ -5,7 +5,7 @@
 | Deliverable | Known requirement | Planned content | Evidence it rests on | Planned by | Owner |
 |---|---|---|---|---|---|
 | Simulation evidence | Required (briefs/00) | Results with fidelity labels, failures retained, limits next to results | Manifests; [CLAIMS_AND_EVIDENCE.md](../CLAIMS_AND_EVIDENCE.md) | G4 (Jan 13) | unassigned (H-05) |
-| Slides | 8 to 12, PDF | Arc: problem, idea, method, evidence, limits, impact; each slide mapped to rubric criteria | Claims ledger `submission/claims.md` | G6 start (Jan 18–22) | unassigned (H-05) |
+| Slides | 8 to 12, PDF | Arc: problem, idea, method, evidence, limits, impact; each slide mapped to rubric criteria | Claims ledger `submission/claims.md` (planned) | G6 start (Jan 18–22) | unassigned (H-05) |
 | Pitch | Recorded, at most 7 minutes | Script with timings and who presents what, so contributions are balanced | Same slides | G6 start | unassigned (H-05) |
 | Documented code | Required | Clean-checkout reproduction from `README.md` and [SETUP.md](../SETUP.md) | `uv run --locked python scripts/check.py`; release tag | G6 (Jan 21–24) | unassigned (H-05) |
 | Report (optional, supports evidence) | Not stated as required: unresolved | Figure captions give run id, config hash, fidelity and sample count | Manifests | G5 (Jan 18) | unassigned |

@@ -13,7 +13,7 @@
 | Scope | Simulation only; no fabricated device, production PDK, yield claim or patent-novelty proof | [PROJECT_SPEC.md](../PROJECT_SPEC.md) |
 | Originality and ownership | Work must be the team's own; students must understand, verify and own it; AI assistance is disclosed as the organizer requires | [AGENTS.md](../../AGENTS.md) |
 | Repository | Private pending team and IP review | [README.md](../../README.md) |
-| Licensing note | The competition guide reportedly licenses submissions to SEMI (to confirm) | OPEN_QUESTIONS H-04 |
+| Licensing note | The competition guide reportedly licenses submissions to SEMI (to confirm; sole source: OPEN_QUESTIONS H-04) | OPEN_QUESTIONS H-04 |
 
 ## Unresolved
 

@@ -93,6 +93,8 @@ B0, B1 and V1 meshes and a zero-polarization V1 field fixture are runnable. The 
 still needs sourced dimensions and permittivities, followed by a mesh and dimension study.
 See [setup and workflow](SETUP.md) for the fixture command and environment setup.
 
+The former "Suggested first issues (G1 → G2)" table was superseded by the status board above; it is in git history at f6d0e98.
+
 ## Forward plan (planning targets, not commitments)
 
 > Dates are targets from the 5 Dec 2026 audit. Windows overlap on purpose. Slippage is expected, and any slip is resolved with the deferral order and never-cut list below, not by skipping evidence. Items that need people (H-01 to H-10) can move any window.
