@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import sqlite3
+import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -58,9 +61,27 @@ def test_post_rejects_bad_input(tmp_path: Path, sender: str, to: str, subject: s
         bus.post(sender, to, subject, "", [], tmp_path)
 
 
-def test_concurrent_posts_keep_ids_and_messages(tmp_path: Path) -> None:
+def test_concurrent_cli_posts_keep_ids_and_messages(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VTRIM_AGENTBUS_DIR", str(tmp_path))
+
     def post_one(item: int) -> int:
-        return int(bus.post("codex", "claude", f"update {item}", "ΔVth", [], tmp_path)["id"])
+        argv = [
+            sys.executable,
+            str(_PATH),
+            "post",
+            "--from",
+            "codex",
+            "--to",
+            "claude",
+            "--subject",
+            f"update {item}",
+            "--body",
+            "ΔVth",
+        ]
+        result = subprocess.run(argv, capture_output=True, text=True, check=True, timeout=15)
+        return int(result.stdout.removeprefix("posted #"))
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         assert sorted(pool.map(post_one, range(18))) == list(range(1, 19))
@@ -69,6 +90,14 @@ def test_concurrent_posts_keep_ids_and_messages(tmp_path: Path) -> None:
     assert all(message["body"] == "ΔVth" for message in received)
     assert [message["id"] for message in bus.recent(tmp_path, 2)] == [17, 18]
     assert bus.recent(tmp_path, 0) == []
+
+
+def test_existing_unversioned_bus_keeps_messages(tmp_path: Path) -> None:
+    assert bus.post("claude", "codex", "existing", "", [], tmp_path)["id"] == 1
+    with contextlib.closing(sqlite3.connect(tmp_path / "bus.sqlite3")) as connection:
+        connection.execute("PRAGMA user_version=0")
+    assert bus.post("claude", "codex", "new", "", [], tmp_path)["id"] == 2
+    assert [message["subject"] for message in bus.recent(tmp_path, 2)] == ["existing", "new"]
 
 
 def test_wait_for_message_or_timeout(tmp_path: Path) -> None:

@@ -34,6 +34,8 @@ from pathlib import Path, PureWindowsPath
 from typing import TypedDict
 
 AGENTS = ("claude", "codex", "human")
+_LOCK_TIMEOUT_S = 10
+_SCHEMA_VERSION = 1
 
 
 class Message(TypedDict):
@@ -46,8 +48,8 @@ class Message(TypedDict):
     refs: list[str]
 
 
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS messages (
+_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY,
     ts TEXT NOT NULL,
     sender TEXT NOT NULL,
@@ -55,19 +57,19 @@ CREATE TABLE IF NOT EXISTS messages (
     subject TEXT NOT NULL,
     body TEXT NOT NULL,
     refs TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS cursors (
+)""",
+    """CREATE TABLE IF NOT EXISTS cursors (
     reader TEXT PRIMARY KEY,
     message_id INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS claims (
+)""",
+    """CREATE TABLE IF NOT EXISTS claims (
     path TEXT PRIMARY KEY,
     owner TEXT NOT NULL,
     branch TEXT NOT NULL,
     note TEXT NOT NULL,
     ts TEXT NOT NULL
-);
-"""
+)""",
+)
 _MESSAGE_COLUMNS = "id, ts, sender, recipient, subject, body, refs"
 
 
@@ -76,21 +78,47 @@ def bus_dir() -> Path:
     override = os.environ.get("VTRIM_AGENTBUS_DIR")
     if override:
         return Path(override).resolve()
-    result = subprocess.run(
-        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return Path(result.stdout.strip()) / "agentbus"
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except FileNotFoundError as error:
+        raise ValueError("Git is required unless VTRIM_AGENTBUS_DIR is set") from error
+    except subprocess.CalledProcessError as error:
+        raise ValueError("Run AgentBus from a Git worktree or set VTRIM_AGENTBUS_DIR") from error
+    return Path(result.stdout.strip()).resolve() / "agentbus"
+
+
+def _schema_version(connection: sqlite3.Connection) -> int:
+    return int(connection.execute("PRAGMA user_version").fetchone()[0])
+
+
+def _initialize(connection: sqlite3.Connection) -> None:
+    version = _schema_version(connection)
+    if version == _SCHEMA_VERSION:
+        return
+    with connection:
+        connection.execute("BEGIN IMMEDIATE")
+        version = _schema_version(connection)
+        if version == 0:
+            for statement in _SCHEMA:
+                connection.execute(statement)
+            connection.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
+        elif version != _SCHEMA_VERSION:
+            raise ValueError(f"Unsupported AgentBus schema version: {version}")
 
 
 @contextlib.contextmanager
 def _database(root: Path, *, write: bool = False) -> Iterator[sqlite3.Connection]:
     root.mkdir(parents=True, exist_ok=True)
-    with contextlib.closing(sqlite3.connect(root / "bus.sqlite3", timeout=10)) as connection:
+    with contextlib.closing(
+        sqlite3.connect(root / "bus.sqlite3", timeout=_LOCK_TIMEOUT_S)
+    ) as connection:
         connection.row_factory = sqlite3.Row
-        connection.executescript(_SCHEMA)
+        _initialize(connection)
         with connection:
             if write:
                 connection.execute("BEGIN IMMEDIATE")
@@ -159,9 +187,13 @@ def wait_inbox(reader: str, root: Path, *, mark_read: bool, seconds: float) -> l
     """Poll for a bounded interval, releasing the database between reads."""
     if not math.isfinite(seconds) or not 0 <= seconds <= 60:
         raise ValueError("wait must be between 0 and 60 seconds")
+    if seconds == 0:
+        return inbox(reader, root, mark_read=mark_read)
     deadline = time.monotonic() + seconds
     while True:
-        messages = inbox(reader, root, mark_read=mark_read)
+        messages = inbox(reader, root, mark_read=False)
+        if messages and mark_read:
+            messages = inbox(reader, root, mark_read=True)
         remaining = deadline - time.monotonic()
         if messages or remaining <= 0:
             return messages
@@ -292,4 +324,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, sqlite3.Error) as error:
+        sys.exit(f"agentbus: {error}")
