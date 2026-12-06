@@ -1,6 +1,10 @@
 # H-08 device choices for review
 
 Recommendations for the next simulations. Human approval is pending.
+The H-08 owners select the tier order, wall segmentation, and physical
+latch mapping. The integration owner selects the transport geometry and
+verification route. Pulse, dielectric-stress and read conditions need
+separate review against the chosen material stack.
 
 | Choice | Proposal and verification |
 | --- | --- |
@@ -47,7 +51,8 @@ tracked. Approve pulse and dielectric stress limits from relevant data.
 For the first transport reads, compare a grounded trim reference, a
 defined finite clamp and a floating trim with a known isolation history.
 Use signed drain bias magnitudes 25–50 mV as an assumed low-drain test,
-followed by the selected circuit bias. Record the FE state before and
+followed by the selected circuit bias. This interval is applied to
+$|V_{DS}|$ to probe low-field conductance. Record the FE state before and
 after read, cumulative duration, leakage availability, and the temperature
 and stress conditions. Measure retained shift for both states. The
 [dual-port FDSOI results](https://doi.org/10.1021/acsami.3c07827) show the
@@ -76,5 +81,7 @@ relevant charged interfaces. For a lateral one-face wall, benchmark the
 approximation in a small extruded 3D device with finite coverage and source
 and drain access. Check zero polarization, both signs, and selected drain
 biases. An imposed gate-offset test yields circuit/transport propagation
-evidence. Threshold prediction for the lateral wall requires comparison
-against independently imposed FE charge. [DEVSIM](https://doi.org/10.21105/joss.03898).
+evidence because its shift is an input to that calculation. Threshold
+prediction for the lateral wall requires comparison against independently
+imposed FE charge. [ADR 0006 transport routes](../docs/decisions/0006-transport-dimensionality.md) ·
+[DEVSIM](https://doi.org/10.21105/joss.03898).
