@@ -6,12 +6,12 @@ latch mapping. The integration owner selects the transport geometry and
 verification route. Pulse, dielectric-stress and read conditions need
 separate review against the chosen material stack.
 
-| Choice | Proposal and verification |
-| --- | --- |
-| Tier order | Use n-over-p for the first paired case. TSMC at 48 nm pitch and imec at 60 nm pitch give precedent. Imec's bottom-PMOS demonstrator adds direct backside contact and compares backside dielectric isolation with an offset spacer. Compare p-over-n with controlled boundary reflection, then restore the physical substrate, contacts and routing to measure asymmetry. The hybrid-channel SiCN isolation work demonstrates tier-specific orientation. [TSMC](https://doi.org/10.1109/IEDM45741.2023.10413672) · [Imec 2024](https://doi.org/10.1109/IEDM50854.2024.10873520) · [Imec 2025](https://doi.org/10.1109/IEDM50572.2025.11353866) |
-| Wall geometry | Start with one facing wall and two independently contacted tier segments. Keep B0 four-sided, B1 passive with matched V1 footprint, B2 nonpolar and biased with its own dielectric/flat-band reference, and V2 with shared trim. Simulate segment gap, spacer, face overlap and finite wall length. Specify the radius used to evaluate edge fields. A continuous FE across a metal break may still couple domains. The forksheet result demonstrates a lateral insulating wall with dual work functions at 17 nm n/p spacing. [Mertens et al.](https://ieeexplore.ieee.org/document/9508730/) |
-| Segmentation gate | Compare gate capacitance, both coupling singular values, off-diagonals, available program states and inhibit disturb. A shared electrode controls one local direction and can suffice if it aligns with circuit offset sensitivity. Compare V1 and V2 at equal pulse and area budgets. |
-| StrongARM topology | Retain Razavi Fig. 1(b)'s 11-MOS topology for circuit review. The repo already has the clocked differential NMOS pair, tail, two regeneration pairs, and four PMOS reset devices for both intermediate and output nodes. The input pair gives direct early offset leverage. Regeneration, precharge, delay and kickback still depend on the other pairs. Compare E06 signed per-device offset sensitivities at fixed common mode, load and decision timing. A physical CFET pairing may be possible in complementary branches sharing a gate. The two NMOS inputs have distinct gate nets and need separate sites. Require a node-to-tier/routing/program-access map before any physical claim. [Repo instance map](../src/vtrim/circuit/netlist.py) · [Razavi Fig. 1(b)](https://doi.org/10.1109/MSSC.2015.2418155) · [Kobayashi et al.](https://globals.ieice.org/en_transactions/electronics/10.1587/e76-c_5_863/_p) |
+| Choice | Proposal and verification | Human confirmation |
+| --- | --- | --- |
+| Tier order | Use n-over-p for the first paired case. TSMC at 48 nm gate pitch and imec at 60 nm gate pitch give precedent. Imec's bottom-PMOS demonstrator adds direct backside contact and compares backside dielectric isolation with an offset spacer. Compare p-over-n with controlled boundary reflection, then restore the physical substrate, contacts and routing to measure asymmetry. The hybrid-channel SiCN isolation work demonstrates tier-specific orientation. [TSMC, abstract and Fig. 3](https://doi.org/10.1109/IEDM45741.2023.10413672) · [Imec 2024, IEDM paper 2-7 abstract](https://ieee-iedm.org/wp-content/uploads/2026/05/IEDM2024Archive.pdf#page=35) · [Imec 2025, SiCN and channel orientation, Figs. 6–7](https://www.imec-int.com/en/articles/performance-boosters-scale-monolithic-cfet-across-multiple-logic-technology-nodes) | Pending |
+| Wall geometry | Start with one facing wall and two independently contacted tier segments. Keep B0 four-sided, B1 passive with matched V1 footprint, B2 nonpolar and biased with its own dielectric/flat-band reference, and V2 with shared trim. Simulate segment gap, spacer, face overlap and finite wall length. Specify the radius used to evaluate edge fields. A continuous FE across a metal break may still couple domains. The forksheet result demonstrates a lateral insulating wall with dual work functions at 17 nm n/p spacing. [Mertens et al., paper title and abstract](https://ieeexplore.ieee.org/document/9508730/) · [Imec, replacement metal gate paragraph and TEM](https://www.imec-int.com/en/press/imec-reports-first-electrical-demonstration-integrated-forksheet-devices-extend-nanosheets) | Pending |
+| Segmentation gate | Compare gate capacitance, both coupling singular values, off-diagonals, available program states and inhibit disturb. A shared electrode controls one local direction and can suffice if it aligns with circuit offset sensitivity. Compare V1 and V2 at equal pulse and area budgets. | Pending |
+| StrongARM topology | Retain Razavi Fig. 1(b)'s 11-MOS topology for circuit review. The repo already has the clocked differential NMOS pair, tail, two regeneration pairs, and four PMOS reset devices for both intermediate and output nodes. The input pair gives direct early offset leverage. Regeneration, precharge, delay and kickback still depend on the other pairs. Compare E06 signed per-device offset sensitivities at fixed common mode, load and decision timing. A physical CFET pairing may be possible in complementary branches sharing a gate. The two NMOS inputs have distinct gate nets and need separate sites. Require a node-to-tier/routing/program-access map before any physical claim. [Repo instance map](../src/vtrim/circuit/netlist.py) · [Razavi Fig. 1(b)](https://doi.org/10.1109/MSSC.2015.2418155) · [Kobayashi et al.](https://globals.ieice.org/en_transactions/electronics/10.1587/e76-c_5_863/_p) | Pending |
 
 A separate measured p-over-n inverter uses a top SiGe nanosheet pFET and
 bottom Si nanosheet nFET. The demonstration establishes feasibility for that
@@ -52,8 +52,9 @@ For the first transport reads, compare a grounded trim reference, a
 defined finite clamp and a floating trim with a known isolation history.
 Use signed drain bias magnitudes 25–50 mV as an assumed low-drain test,
 followed by the selected circuit bias. This interval is applied to
-$|V_{DS}|$ to probe low-field conductance. Record the FE state before and
-after read, cumulative duration, leakage availability, and the temperature
+$|V_{DS}|$ to probe low-field conductance. The separate 10–50 mV VTrim
+trim-shift range in AGENTS.md remains an unreproduced hypothesis. Record
+the FE state before and after read, cumulative duration, leakage availability, and the temperature
 and stress conditions. Measure retained shift for both states. The
 [dual-port FDSOI results](https://doi.org/10.1021/acsami.3c07827) show the
 importance of read-path and bias selection.
@@ -70,8 +71,8 @@ Schrödinger–Poisson or a calibrated density-gradient correction. Include
 finite barriers, carrier centroid, orientation and hole band mixing. Use
 consistent correction in both reference and trimmed states. A common
 subband offset may cancel in the difference while a polarization-driven
-centroid change can survive. [Conduction masses](https://doi.org/10.1063/5.0267140) ·
-[RibbonFET Figs. 4–6](https://doi.org/10.1109/IEDM50854.2024.10873367).
+centroid change can survive. [Conduction masses, Sec. I](https://doi.org/10.1063/5.0267140) ·
+[Agrawal et al., Fig. 6a–b and Fig. 6 discussion](https://doi.org/10.1109/IEDM50854.2024.10873367).
 
 Use transverse F1 electrostatics for wall coupling and screening. Use an
 explicit source–gate–drain longitudinal F2 reference with source/drain
@@ -80,8 +81,10 @@ checks. A 2D cut can check polarization directly where it represents the
 relevant charged interfaces. For a lateral one-face wall, benchmark the
 approximation in a small extruded 3D device with finite coverage and source
 and drain access. Check zero polarization, both signs, and selected drain
-biases. An imposed gate-offset test yields circuit/transport propagation
-evidence because its shift is an input to that calculation. Threshold
-prediction for the lateral wall requires comparison against independently
-imposed FE charge. [ADR 0006 transport routes](../docs/decisions/0006-transport-dimensionality.md) ·
+biases. Route O applies the proposed shift as a gate offset and tests its
+propagation. Comparing the extracted shift to the same injected shift is
+circular as a test of the polarization mapping. Route P imposes FE charge
+in the transport geometry and calculates the shift independently. For the
+lateral wall, the independent check needs the 3D pilot or a separately
+verified coupling. [ADR 0006 transport routes](../docs/decisions/0006-transport-dimensionality.md) ·
 [DEVSIM](https://doi.org/10.21105/joss.03898).
