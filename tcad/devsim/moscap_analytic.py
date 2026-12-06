@@ -103,7 +103,9 @@ def _g(u: float, p0: float, n0: float) -> float:
     """p0(e^-u + u - 1) + n0(e^u - u - 1), stable near u = 0."""
 
     def red(x: float) -> float:  # e^x - 1 - x
-        return x * x * (0.5 + x / 6 + x * x / 24) if abs(x) < 1e-4 else math.expm1(x) - x
+        if abs(x) < 1e-4:
+            return x * x * (0.5 + x / 6 + x * x / 24)
+        return math.expm1(x) - x if x < 700.0 else math.inf  # inf only seen in bisection probes
 
     return p0 * red(-u) + n0 * red(u)
 
