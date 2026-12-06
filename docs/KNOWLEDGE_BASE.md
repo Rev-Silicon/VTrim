@@ -1,0 +1,267 @@
+# VTrim knowledge base
+
+> **Status: v0.1, 5 Dec 2026. Index and source of truth for agents and contributors.** It points to the detailed docs and does not replace them. When this page and a linked doc disagree, the linked doc wins; fix this page in the same PR.
+
+**Honest summary (audit of 2026-12-05).** No VTrim scientific result exists. Every artifact is a synthetic fixture. All 64 values in `configs/**` are `classification: unresolved`. Nothing here is experimental validation.
+
+## 1. Motivation and hypotheses
+
+A CFET stacks an nFET on a pFET. Nominally identical devices differ in threshold voltage (Vth), which shows up as input-referred offset in a clocked sense amplifier. VTrim asks whether a retained HZO polarization on a separate trim electrode can shift Vth after fabrication and reduce that offset. A null or negative answer is a valid outcome. Plain-language version: [briefs/00](../briefs/00_project_overview.md). Spec summary: [PROJECT_SPEC.md](PROJECT_SPEC.md).
+
+| ID | Hypothesis (from [PROJECT_SPEC.md](PROJECT_SPEC.md)) | Experiments |
+|---|---|---|
+| H1 | Retained polarization gives a useful, controllable channel potential and Vth shift after screening and reduced logic-gate coverage | E01–E03 |
+| H2 | The shift reduces sense-amp input-referred offset under a bounded pulse budget | E05–E08 |
+| H3 | The reduction survives read bias and modeled drift with acceptable delay, leakage and routing overhead | E09–E10 |
+
+Out of scope: fabricated CFET, production PDK, full-chip AI tuning, quantitative yield claims, patent-novelty proof.
+
+## 2. Device concept, variants and baselines
+
+A thin HZO layer and a separate trim electrode sit on one face of each nanosheet, next to the logic gate. A programming pulse sets the polarization. The retained polarization changes the channel potential and so the threshold. The logic gate covers three sides instead of four.
+
+| ID | Device | Role | Config |
+|---|---|---|---|
+| B0 | Conventional four-sided gate, no trim | Reference | `configs/devices/B0.yaml` |
+| B1 | Three-sided gate with passive wall | Isolates the cost of losing one gate face | `B1.yaml` |
+| B2 | Three-sided gate with biased, non-ferroelectric trim | Volatile alternative, needs constant bias | `B2.yaml` |
+| V1 | Ferroelectric wall, separate n and p trim electrodes | The VTrim proposal | `V1.yaml` |
+| V2 | Ferroelectric wall, one shared electrode | Simpler wiring, less control | `V2.yaml` |
+| UB | Ideal correction | Upper bound only, not physical | `UB.yaml` |
+
+B0 vs B1 separates the geometry penalty. V1 vs B1 isolates the retained-polarization benefit. All variants are compared on identical mismatch samples. The n/p tier order and trim segmentation are unresolved (H-08).
+
+## 3. Operating principle
+
+1. **Program.** A pulse on the trim electrode sets HZO polarization P (F0 Preisach relay model: [physics/FERROELECTRIC.md](physics/FERROELECTRIC.md)).
+2. **Couple.** Electrostatics gives a coupling matrix K from each trim electrode to the n and p channel potentials (F1 solver: [physics/ELECTROSTATICS.md](physics/ELECTROSTATICS.md)). K is a channel-potential leverage, not a threshold shift.
+3. **Map.** A compact model turns the potential change into a signed ΔVth (Vth_p < 0). Today this is a labeled pure-Vth-shift surrogate (A-058). **The K to ΔVth mapping is not built** and is not validated against DEVSIM ([physics/COMPACT_MODEL.md](physics/COMPACT_MODEL.md)).
+4. **Measure.** ngspice simulates the sense amplifier and measures offset.
+5. **Verify and repeat.** A controller that sees observations only chooses the next pulse; the dashed feedback edge in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## 4. Implementation status per module
+
+All outputs are synthetic fixtures unless stated otherwise. Fidelity labels are defined in section 5.
+
+| Module | State | Fidelity | Evidence in repo |
+|---|---|---|---|
+| `core` (contracts, provenance, manifests) | Built. Contract v0.1.1; RunManifest 0.2.0 | n/a | `tests/unit/test_contract_v01.py`, `test_core.py` |
+| `device` (geometry, mesh) | Region-tagged B0/B1/V1 meshes; no sourced dimensions; `materials.py` is a stub | n/a | `tests/unit/test_device_mesh.py` |
+| `electrostatics` F1 finite-volume solver (`backends/f1_fv.py`, `poisson.py`) | Built. Solves Poisson with prescribed bound (polarization) and free charge sources, not self-consistent with the ferroelectric; no mobile carriers (A-002, A-048) | F1 | `tests/physics/test_parallel_plates.py`, `test_polarization.py` |
+| `electrostatics/coupling*.py` (K, mesh study) | K extraction built. Mesh convergence observed on the synthetic V1 fixture only. Not mapped to ΔVth (`coupling.py:3-9`) | F1 | `tests/physics/test_coupling.py` |
+| `electrostatics/backends/{devsim_solver,tcad_import,scipy_solver}.py` | Stubs. DEVSIM and Gmsh are optional extras, not installed | none | none |
+| `ferroelectric` (Preisach relay) | Built, unfitted, no real HZO parameters. `nls_deterministic` is implemented but non-accumulating (each pulse evaluated from age zero; `preisach.py` docstring). Accumulation, `nls_stochastic` and depolarization deferred. `landau.py` stub | F0 | `tests/physics/test_ferroelectric.py` |
+| `compact` | Stubs; level-1 DC sweep only for E04 | F0 | none |
+| `circuit` (ngspice runner, inverter, StrongARM) | Built. Real ngspice 45.2 in CI; level-1 cards are synthetic. Topology and sizing assumed (A-059, H-08) | F0 | `tests/unit/test_strongarm.py`, `test_ngspice_circuit.py` |
+| `calibration` | Stubs (E07 unbuilt) | none | none |
+| `reliability` (retention, endurance, variability) | Stubs (E09 unbuilt) | none | none |
+| `analysis` | Stubs. Matplotlib is declared but unused | none | none |
+| `experiments` | Registry and `e06.py` built; `runner.py`, `monte_carlo.py`, `baselines.py`, `sensitivity.py` are stubs | F0 | `tests/unit/test_e06_run.py` |
+| `execution` (L3: config, executor, run directory, seeds) | Built; serial only (`ProcessExecutor` deferred) | n/a | `tests/unit/test_execution_run.py` |
+| `apps/demo` | Streamlit placeholder | n/a | none |
+
+Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. E07–E10 are unbuilt.
+
+## 5. Fidelity classes and the evidence ladder
+
+**Fidelity** (enum `Fidelity` in `src/vtrim/core/results.py`). A pipeline result carries the lowest fidelity of any stage that produced it.
+
+| Class | Meaning | Reached by VTrim? |
+|---|---|---|
+| F0 surrogate | Analytical or surrogate; scenario and sensitivity only | yes (relay model, level-1 circuits) |
+| F1 electrostatic | Field and coupling, not transistor I-V | yes (fixture geometry) |
+| F2 transport | Device characteristics within simulated assumptions (DEVSIM) | no |
+| F3 calibrated | Fit to external evidence, with uncertainty | no |
+| F4 experimental | Measurements of a real device | not planned |
+
+**Evidence ladder.** These are different things. Never conflate a lower rung with a higher one. A rung does not imply the ones above it.
+
+| # | Rung | What it shows | VTrim today |
+|---|---|---|---|
+| 1 | Unit-tested | Code does what its author intended | many modules |
+| 2 | Synthetic fixture | Pipeline runs end to end on invented inputs | all artifacts |
+| 3 | Numerical verification | Solver is correct vs analytic or manufactured solutions; grid convergence | F1 solver on 1D-exact cases; K mesh convergence on the V1 fixture only |
+| 4 | Cross-simulator agreement | Independent tools agree on the same problem | none (DEVSIM absent) |
+| 5 | Literature validation | Model reproduces published data within stated uncertainty | none |
+| 6 | Experimental validation | Agreement with measurements of a real device | none, and out of scope |
+
+What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVIDENCE.md).
+
+## 6. Assumptions, risks and open questions
+
+- **Assumptions:** [ASSUMPTIONS.md](ASSUMPTIONS.md) (IDs are permanent). Highest-severity ones:
+  - channel treated as a dielectric with no screening (A-003, A-048);
+  - all terminals grounded at read; no floating-trim case (Q-DEV-03);
+  - trim acts as a pure Vth shift (A-058);
+  - level-1 synthetic ngspice cards (A-059 and the circuit rows);
+  - A_VT for CFET nanosheets unknown (A-036);
+  - n/p stacking order and topology unresolved (H-08).
+- **Ranked risks:** [SCIENTIFIC_RISKS.md](SCIENTIFIC_RISKS.md).
+- **Limitations and claim boundaries:** [LIMITATIONS.md](LIMITATIONS.md).
+- **Open questions** (Q-, and H- for items that need a person): [research/OPEN_QUESTIONS.md](../research/OPEN_QUESTIONS.md).
+- **Parameters:** [research/parameter_registry.csv](../research/parameter_registry.csv) has 28 rows. They are **not wired into `configs/`** (H-10). Task breakdown: PARAMETER_RESEARCH_PLAN (added in the roadmap PR).
+
+### Experiment dependencies
+
+| Exp | Needs | Blocked by |
+|---|---|---|
+| E01 electrostatics | sourced geometry and permittivities | H-10, Q-DEV-02, Q-FE-02 |
+| E02 FE model | sourced HZO parameters | H-10, Q-FE-05 |
+| E03 coupling | E01, E02, K to ΔVth mapping | mapping unscheduled; DEVSIM reference (not installed) |
+| E04–E05 transistor, inverter | model cards | Q-CIR-02, Q-CIR-03 (level-1 synthetic today) |
+| E06 sense amp | topology | H-08 |
+| E07 calibration | E03 mapping, E06 | H-08, H-10 |
+| E08 paired Monte Carlo | E07, A_VT scenario | A-036, Q-DEV-01 |
+| E09 reliability | retention scenarios | Q-FE-07 |
+| E10 baselines | E08, E09 | H-06 (thresholds) |
+
+## 7. Software architecture and stack
+
+- Packages, data flow, import rules: [ARCHITECTURE.md](ARCHITECTURE.md). Contracts: [INTERFACES.md](INTERFACES.md).
+- **ADR 0004 layers:** L0 contracts (`core`); L1 scientific models (pure computation); L2 simulation adapters (ngspice, DEVSIM, TCAD, via an injected `SimulatorRuntime`); L3 execution infrastructure (config, executors, run directories, manifests, CLI).
+- Tools and their priority and status: [SOFTWARE_STACK.md](SOFTWARE_STACK.md).
+
+### Three-layer software stack (master plan)
+
+| Layer | Purpose |
+|---|---|
+| A Scientific engines | Solve physics and circuits: electrostatics, ferroelectric state, transport, compact models, ngspice |
+| B Analysis and reproducibility | Optimization, sensitivity, statistics, validation, configuration, provenance |
+| C Visualization and presentation | Figures, interactive dashboard, diagrams, animation |
+
+### Integration pipeline
+
+*Proposed, not all connections exist.* Dashed edges are not built today.
+
+```mermaid
+flowchart TD
+  CFG["configs, registry<br/>(unresolved values)"] --> MESH["mesh<br/>(built; Gmsh optional, absent)"]
+  MESH --> F1["F1 finite-volume solver<br/>(built)"]
+  MESH -.-> DS["DEVSIM reference MOSFET<br/>(not installed)"]
+  F1 --> K["coupling matrix K<br/>(built, fixture)"]
+  DS -.-> MAP["K to dVth mapping<br/>(not built)"]
+  K -.-> MAP
+  FE["Preisach FE state<br/>(F0, unfitted)"] --> K
+  MAP -.-> CM["compact model / BSIM-CMG<br/>(not built)"]
+  CM -.-> NG["ngspice sense amp<br/>(built, level-1 synthetic)"]
+  NG --> E06["E06 offset search<br/>(F0 fixture)"]
+  E06 -.-> CAL["E07 calibration to E10 baselines<br/>(unbuilt)"]
+  CAL -.-> SA["SALib sensitivity<br/>(absent)"]
+  CAL -.-> VIZ["figures, dashboard<br/>(placeholder)"]
+```
+
+## 8. Development priorities and principles
+
+Priorities, in order: **physical accuracy, scientific validity, numerical verification, reproducibility, circuit demo, visualization.** When they conflict, the earlier one wins.
+
+- **No dependency on commercial tools or on faculty.** The default path is open-source and CPU-only. Mentor input is welcome and tracked as H- items, but no result may be recorded as mentor-approved without an actual approval.
+- **A tool enters the critical path only for a scientific capability the existing stack lacks** ([SOFTWARE_STACK.md](SOFTWARE_STACK.md)).
+- **A credible negative or conditional result beats an unsupported positive one.**
+- Missing or failed results are `null` with a status. Fixtures are labeled. Exploratory numbers (6.1% trim leverage, 7.3% gate-control loss, 10–50 mV target) are unreproduced hypotheses (A-042).
+
+### Experiment goals
+
+| Exp | Goal | State |
+|---|---|---|
+| E01 | Electrostatic field and capacitance on CFET cross-sections, with mesh study | F1 solver and fixtures; sourced geometry pending |
+| E02 | Ferroelectric state from pulse history | F0 relay model |
+| E03 | Coupling matrix K and its mapping to ΔVth | K on fixture; mapping not built |
+| E04 | Transistor characteristics with trim shift | level-1 DC sweep |
+| E05 | Inverter reference circuit | real ngspice, synthetic cards |
+| E06 | StrongARM offset measurement | F0 fixture |
+| E07 | Closed-loop calibration under a pulse budget | unbuilt |
+| E08 | Paired Monte Carlo across variants | unbuilt |
+| E09 | Retention, drift and read-disturb scenarios | unbuilt |
+| E10 | Baseline comparison (B0/B1/B2/V1/V2/UB) and overhead | unbuilt |
+
+Definitions of each experiment's acceptance gates: [VALIDATION.md §5](VALIDATION.md), design: [METHODOLOGY.md](METHODOLOGY.md).
+
+### Validation framework
+
+Code verification (analytic and manufactured solutions), solution verification (Grid Convergence Index), tiered tests with markers, regression snapshots, paired statistics with bootstrapped confidence intervals, and the claim to evidence to manifest rule. Details: [VALIDATION.md](VALIDATION.md) (§3 MMS, §4 GCI, §5 gate catalogue, §9 statistics, §10 traceability).
+
+### Scope-reduction policy
+
+Under schedule pressure, cut in the order given in [ROADMAP.md](ROADMAP.md) (deferral order). **Never cut:**
+
+1. parameter provenance;
+2. the DEVSIM reference transistor;
+3. numerical convergence;
+4. screening investigations;
+5. a defensible coupling-to-threshold mapping;
+6. honest circuit-model limitations;
+7. the baseline comparisons needed for the central claim;
+8. reproducibility and scientific transparency.
+
+If an item on this list cannot be done, the corresponding claim is dropped or downgraded in [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVIDENCE.md). The item is not silently skipped.
+
+## 9. Setup, references, diagrams and figures
+
+- Setup (Windows, WSL2, Linux, container): [SETUP.md](SETUP.md). Check command: `uv run --locked python scripts/check.py`.
+- References: [REFERENCES.md](REFERENCES.md), [research/references.bib](../research/references.bib). Prior art: [PRIOR_ART.md](PRIOR_ART.md). Industry: [INDUSTRY_RELEVANCE.md](INDUSTRY_RELEVANCE.md). Process: [PROCESS_INTEGRATION.md](PROCESS_INTEGRATION.md).
+- Mermaid diagrams live inline in [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and this page.
+- **Figures** are owned by another workstream. The registry is `docs/figures/FIGURES.md`. Paths below are **planned** until the files exist; check the registry before linking to them from other docs.
+
+| Figure | Planned path | State |
+|---|---|---|
+| Device hero | `docs/figures/device/vtrim_cfet_hero.svg` | planned |
+| Conventional CFET cross-section | `docs/figures/device/conventional_cfet_xsec.svg` | planned |
+| VTrim CFET cross-section | `docs/figures/device/vtrim_cfet_xsec.svg` | planned |
+| CFET comparison | `docs/figures/device/cfet_comparison.svg` | planned |
+| Exploded view | `docs/figures/device/vtrim_exploded.svg` | planned |
+| Polarization to channel coupling | `docs/figures/methodology/polarization_channel_coupling.svg` | planned |
+| Vth correction mechanism | `docs/figures/methodology/vth_correction_mechanism.svg` | planned |
+| StrongARM baseline vs VTrim | `docs/figures/methodology/strongarm_baseline_vs_vtrim.svg` | planned |
+| Software integration | `docs/figures/architecture/software_integration.svg` | planned |
+| Registry | `docs/figures/FIGURES.md` | planned |
+
+Any figure that shows a result must carry the run id, config hash, fidelity level and sample count. Schematics must be labeled as illustrations.
+
+## 10. Decision records
+
+| ADR | Topic | Status (as written in the file) |
+|---|---|---|
+| [0001](decisions/0001-monorepo-scaffold.md) | Python monorepo, typed contracts, open-source default path | proposed (adopt at G1) |
+| [0002](decisions/0002-interface-v0.1-freeze.md) | Pre-freeze corrections to interfaces v0.1 | proposed; amended by 0003 |
+| [0003](decisions/0003-interface-v0.1-signoff.md) | Sign-off of interfaces v0.1 (adapter architecture) | accepted by project lead, 2026-12-04 |
+| [0004](decisions/0004-execution-environment.md) | Execution environment and layers L0–L3 | proposed, rev. 2; direction approved by project lead 2026-12-04 |
+| 0005 | Contract v0.2 | planned, in another workstream |
+| 0006 | Transport dimensionality (transverse vs longitudinal) | planned, in another workstream |
+
+## 11. Human approval gates
+
+- **Contract changes** (`src/vtrim/core/interfaces.py`, `schemas/`) need project-lead approval and a migration note in [INTERFACES.md](INTERFACES.md). Other PRs merge after independent review and green CI.
+- **Mentor items** need a person: H-01 to H-10 in [OPEN_QUESTIONS.md](../research/OPEN_QUESTIONS.md). Mentor approval of a parameter, threshold or topology is recorded only after it is actually given. Draft questions: `docs/competition/MENTOR_QUESTIONS.md` (roadmap PR).
+- Human reviewers verify equations, provenance and reproducibility. No agent-only approval ([AGENTS.md](../AGENTS.md)).
+
+## 12. Competition milestones
+
+| Gate | Date | Exit criteria (abridged) | Status |
+|---|---|---|---|
+| G0 | Dec 8 | Participation, abstract, team, mentor and AI/IP policy clarified | open (H-01, H-02, H-03) |
+| G1 | Dec 12 | Scaffold, interfaces, schemas, fixtures, registry, tool check | contract frozen; owners pending (H-05) |
+| G2 | Dec 20 | Solver benchmark, FE unit tests, reference inverter and sense amp | built; waits on H-08 |
+| G3 | Jan 3 | Coupling sensitivity, compact mapping, pulse controller | not started |
+| G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, baselines | not started |
+| G5 | Jan 18 | Demo on verified artifacts, claims mapped to evidence, mentor review | not started |
+| G6 | Jan 21–24 | Freeze, clean-checkout rerun, pitch, slides, submit | not started |
+
+Full criteria: [ROADMAP.md](ROADMAP.md). Submission is due 24 Jan 2027. The Stage 1 deadline discrepancy is open (H-03).
+
+## 13. Current blockers
+
+| Blocker | Effect | Id |
+|---|---|---|
+| Stage-1 abstract not recovered | May override spec terminology and scope | H-01 |
+| Submission channel and AI policy unknown | Disclosure text cannot be final | H-02 |
+| Deadline discrepancy | Planning date uncertain | H-03 |
+| Workstream owners unnamed | CODEOWNERS empty | H-05 |
+| Topology, tier order, trim segmentation | G2 and E06 final form | H-08 |
+| Compute platform | Where long runs happen | H-09 |
+| Device configs unresolved; registry not wired | E01–E03, E08 stay scenario-only | H-10 |
+| No DEVSIM reference transistor | K to ΔVth mapping cannot be checked | not installed; see [SOFTWARE_STACK.md](SOFTWARE_STACK.md) |
+| K to ΔVth mapping unscheduled before this plan | E07 cannot start | [ROADMAP.md](ROADMAP.md) |
+
+## 14. Rule for contributors
+
+Before implementing, read this page, the relevant ADRs, [ASSUMPTIONS.md](ASSUMPTIONS.md) and [VALIDATION.md](VALIDATION.md). Any significant implementation change updates the matching docs in the same PR, including section 4 here when module status changes ([AGENTS.md](../AGENTS.md)).
