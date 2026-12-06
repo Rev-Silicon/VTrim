@@ -35,6 +35,6 @@ C/Cox is 0.947 at Vg = -1.5 V and 0.965 at +2.0 V (it approaches but stays below
 ## Limitations
 - 1D, equilibrium (quasi-static) only: no source/drain, so no Id, subthreshold swing or DIBL; no high-frequency or transient response (the HF Cmin is the analytic depletion value, not simulated).
 - Boltzmann statistics, no Fermi-Dirac degeneracy; full ionisation; no bandgap narrowing.
-- No quantum confinement or inversion-layer charge centroid shift (classical charge sits at the interface), which is significant for thin 5 nm class bodies; no polysilicon depletion; no interface traps or oxide charge; semi-infinite-like 1 um body.
+- The 1 um body represents bulk silicon. The model uses classical Boltzmann carrier densities and omits quantum confinement, polysilicon depletion, interface traps, and oxide charge.
 - Work function, ni, affinity, gap, doping and thicknesses are assumed values, not measured or literature results, so Vfb and Vth here are numerical test numbers only.
 - Agreement with analytic theory verifies the solver, equations and boundary conditions in this limit; it does not validate any VTrim device model.
