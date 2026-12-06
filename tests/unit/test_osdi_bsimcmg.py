@@ -148,6 +148,22 @@ def test_bad_rawfile_variables_fail(
     json.dumps(res, allow_nan=False)
 
 
+def test_duplicate_rawfile_variable_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    vg, cur = _curve(1)
+    rows = "".join(
+        f"{i}\t{float(v)!r}\n\t{float(c)!r}\n\t{float(c)!r}\n"
+        for i, (v, c) in enumerate(zip(vg, cur, strict=True))
+    )
+    raw = (
+        f"No. Variables: 3\nNo. Points: {vg.size}\nVariables:\n"
+        "\t0\tv(v-sweep)\tvoltage\n\t1\ti(vd)\tcurrent\n\t2\ti(VD)\tcurrent\nValues:\n" + rows
+    )
+    _patch_run(monkeypatch, raw)
+    res = rpc.run_one(RUNTIME, _osdi(tmp_path), tmp_path / "w", 1, 0.05)
+    assert res["status"] == "failed" and res["n_points"] is None
+    assert "duplicate variable names" in str(res["reason"])
+
+
 @pytest.mark.parametrize("pol", [1, -1])
 @pytest.mark.parametrize("zero_endpoint", [True, False])
 def test_invalid_endpoint_current_fails(pol: int, zero_endpoint: bool) -> None:

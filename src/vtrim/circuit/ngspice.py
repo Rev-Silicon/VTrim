@@ -80,6 +80,8 @@ def parse_ascii_raw(text: str) -> tuple[str, dict[str, FloatArray]]:
             names.append(fields[1].lower())
     if not nvars or not npts or len(names) != nvars:
         raise ValueError("malformed rawfile header")
+    if len(set(names)) != nvars:
+        raise ValueError("rawfile has duplicate variable names")
     tokens = body.split()
     if len(tokens) != npts * (nvars + 1):
         raise ValueError(f"rawfile has {len(tokens)} tokens, expected {npts * (nvars + 1)}")
