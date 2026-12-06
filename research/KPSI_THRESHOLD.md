@@ -106,10 +106,13 @@ calls for direct extraction.
 **F0 manufactured example.** At 300 K, two equal-prefactor paths start at
 injection potentials +15 and −15 mV. Polarization adds +12 and −12 mV.
 The area-mean shift is zero. For electrons, the log-sum-exp change is
-$U_T\ln[\cosh(27\,\mathrm{mV}/U_T)/\cosh(15\,\mathrm{mV}/U_T)]\simeq7.9$ mV.
+$U_T\ln[\cosh(27\,\mathrm{mV}/U_T)/\cosh(15\,\mathrm{mV}/U_T)]\simeq8.0$ mV.
 A spatially uniform gate lever of 0.70 gives a constant-current shift of
 about −11.4 mV. The other path dominates for holes and the same log-cosh
 increase of current magnitude gives +11.4 mV for PMOS in this fixture.
+The two paths move in opposite directions. A rigid positive shift of
+both paths would increase electron current and decrease hole current,
+and gate compensation would be negative for both signed thresholds.
 
 **F1 linear fixture.** For $\alpha_g=(0.70,0.60)$ and
 $K_\psi=\begin{bmatrix}0.40&0.06\\0.08&0.30\end{bmatrix}$ V·m²/C,
@@ -122,7 +125,7 @@ The n-side input alone gives a −2.67 mV p-side shift.
 - **Grounded or biased.** Specify the absolute trim voltage and source
   reference. A finite clamp changes screening, logic gain, local HZO field and
   potentially the retained state. Document duration and prior bias. The
-  [dual-port FDSOI experiment](https://arxiv.org/abs/2305.01484) provides
+  [dual-port FDSOI experiment](https://doi.org/10.1021/acsami.3c07827) provides
   evidence for separate read and program electrodes in a different stack.
 - **Floating.** Enforce an equipotential and conserved total free conductor
   charge $Q_f$ across all metal faces, including parasitics. Initialize $Q_f$
@@ -174,7 +177,9 @@ depolarization field $(D-P)/\epsilon_f$ and the FE kinetics separately.
    propagates through the model. A longitudinal cut can supply an independent
    test if it contains the relevant charged interfaces and source/drain
    access. A lateral wall outside that cut calls for a 3D pilot or separately
-   verified cross-sectional-to-transport coupling.
+   verified cross-sectional-to-transport coupling. See
+   [ADR 0006, transport dimensionality](../docs/decisions/0006-transport-dimensionality.md)
+   for the longitudinal and explicit-charge routes.
 4. Extract the signed constant-current threshold with the same reference
    perimeter and fixed target for all variants. Compare the direct shift with
    each metric at low and operating drain bias, with body bias and temperature
