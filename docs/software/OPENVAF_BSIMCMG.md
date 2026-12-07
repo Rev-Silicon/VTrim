@@ -42,7 +42,14 @@ bash tcad/compact/fetch_build_bsimcmg_osdi.sh
 The script reuses the pinned, clean source checkout in `WORK` (default `$HOME/.cache/vtrim-osdi`).
 It preserves a dirty checkout and prints a command using a fresh directory. Each invocation builds
 the compiler in a fresh Cargo target directory under `WORK` and publishes the model only after
-compilation succeeds. Compiler build directories remain in `WORK`. The build is manual.
+compilation succeeds. The script removes its temporary target and staging directories on exit.
+It preserves the source cache and any previous model when a build fails. The build is manual.
+
+The December 7, 2026 check on Ubuntu 22.04.5 WSL2 used paths with spaces for both `WORK`
+and `OUT_DIR`. Cargo built OpenVAF in 1 minute 43 seconds. OpenVAF reported
+`Finished building bsimcmg.va in 5.55s` and reproduced the OSDI SHA-256 above.
+The script removed its target and staging directories. A separate invocation with an empty
+offline Cargo cache failed and preserved both the previous model and an older target directory.
 
 ## Plumbing check
 
@@ -55,7 +62,21 @@ module `bsimcmg_va` (terminals d g s e t with t tied to ground via 1 kohm), sets
 `TYPE=+1/-1`, and runs Id-Vg at |Vds| = 0.05 V and 0.8 V (|Vg| 0 to 0.8 V, 10 mV steps; the range is a
 nominal sweep, not a design value). OSDI 0.5 descriptors, as emitted by this OpenVAF version, loaded in ngspice 45.2.
 
-| Device | Vds (V) | Id at Vg=0 | Id at |Vg|=0.8 V | Vth (max-gm extrapolation) |
+The ngspice 45.2 rawfile from the 0.05 V NMOS sweep contains these variable declarations
+(columns shown with spaces). The real-model test checks the same declarations in all four sweeps.
+
+```text
+Plotname: DC transfer characteristic
+Flags: real
+No. Variables: 2
+No. Points: 81
+Variables:
+    0  v(v-sweep)  voltage
+    1  i(vd)      current
+Values:
+```
+
+| Device | Vds (V) | Id at Vg=0 | Id at 0.8 V gate magnitude | Vth (max-gm extrapolation) |
 |---|---|---|---|---|
 | NMOS | 0.05 | 6.4e-14 A | +1.01e-5 A | +0.48 V |
 | NMOS | 0.8 | 1.1e-13 A | +2.80e-5 A | +0.57 V |
