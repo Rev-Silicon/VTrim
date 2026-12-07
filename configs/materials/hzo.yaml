@@ -1,4 +1,4 @@
-# H-10 values: lead-approved 2026-12-06 (PR #28). Record DOI + table/figure + sample conditions before changing classification.
+# H-10 values:. Record DOI + table/figure + sample conditions before changing classification.
 schema_version: 0.1.0
 material_id: hzo
 description: Hf0.5Zr0.5O2 ferroelectric trim layer
@@ -9,14 +9,14 @@ parameters:
   classification: assumed
   source: 'registry: hzo.relative_permittivity.src1 (doi:10.1021/acsomega.2c06237; Section 3 (Eq. 1 discussion): HZO dielectric constant ~30 (TiO2 ~42))'
   uncertainty: null
-  applicability: 'Use as a background capacitance sensitivity; 30 is a literature input to an MFM voltage-divider calculation. sweep 20 to 40 1 (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Use as a background capacitance sensitivity; 30 is a literature input to an MFM voltage-divider calculation. sweep 20 to 40 1 (assumed sweep)'
 - parameter_id: hzo.remanent_polarization
   value: 0.14
   unit: C/m^2
   classification: assumed
   source: 'registry: hzo.remanent_polarization.src1 (doi:10.1021/acsomega.2c06237; Fig. 4b and Section 3 text: woken-up 2Pr ~28 uC/cm^2)'
   uncertainty: null
-  applicability: 'MFM half-loop swing after wake-up, under a symmetric remanence approximation. Probe zero to the MFM magnitude for each retained-state sign. sweep 0 to 0.14 C/m^2 (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'MFM half-loop swing after wake-up, under a symmetric remanence approximation. Probe zero to the MFM magnitude for each retained-state sign. sweep 0 to 0.14 C/m^2 (assumed sweep)'
 - parameter_id: hzo.coercive_field_positive
   value: null
   unit: V/m
@@ -51,4 +51,4 @@ parameters:
   classification: assumed
   source: 'registry: hzo.thickness_nominal.tin_mfm (doi:10.1021/acsomega.2c06237; Methods and Fig. 6c)'
   uncertainty: null
-  applicability: 'Tie to the proposed V1/V2 wall thickness. Thickness sweep requires rechecking switching and depolarization. sweep 8e-9 to 1.2e-8 m (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Tie to the proposed V1/V2 wall thickness. Thickness sweep requires rechecking switching and depolarization. sweep 8e-9 to 1.2e-8 m (assumed sweep)'

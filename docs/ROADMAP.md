@@ -57,7 +57,7 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 ### Blockers and risks
 - **G2 (Dec 20):** the E06 software is built (Dec 5). G2 now waits on **H-08**: the team or mentor must confirm the StrongARM topology (and n/p order, trim segmentation). If they choose a different topology, the netlist and its tests change; the offset search and runner stay.
 - **Jan 24:** the **K_psi → ΔVth compact mapping** is unscheduled but E07 needs it. Schedule it right after G2.
-- **Jan 24:** of the 64 config values, 54 are wired from the H-10 proposal (lead-approved 2026-12-06, PR #28) and 10 remain `unresolved` (6 device: 5 `sheet_pitch` + B2 work function; 4 material: HZO coercive fields, saturation polarization, switching time constant) (H-10). The H-10 text in OPEN_QUESTIONS still says 54 (devices only). Mentor review of these values is still pending; E08 reports assumed scenarios.
+- **Jan 24:** of the 64 config values, 54 are wired from the H-10 proposal and 10 remain `unresolved` (6 device: 5 `sheet_pitch` + B2 work function; 4 material: HZO coercive fields, saturation polarization, switching time constant) (H-10). The H-10 text in OPEN_QUESTIONS still says 54 (devices only). Mentor review of these values is still pending; E08 reports assumed scenarios.
 - **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform), H-10 (sourced device configs).
 - **Local tooling:** ngspice is not installed on the lead's Windows machine. Real circuit runs happen in CI, or on WSL2, Linux or the optional container as described in [SETUP.md](SETUP.md).
 

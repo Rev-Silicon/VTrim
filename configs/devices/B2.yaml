@@ -1,4 +1,4 @@
-# B2: Three-sided gate, nonpolar trim electrode with applied bias. H-10 values wired 2026-12-07; unresolved entries stay null (see research/H10_PARAMETER_EVIDENCE.md).
+# B2: Three-sided gate, nonpolar trim electrode with applied bias. H-10 proposal inputs wired; unresolved entries stay null (see research/H10_PARAMETER_EVIDENCE.md).
 schema_version: 0.1.0
 device_id: B2
 description: Three-sided gate, nonpolar trim electrode with applied bias
@@ -18,21 +18,21 @@ parameters:
   classification: assumed
   source: 'registry: cfet.channel_width.kola2025 (doi:10.3390/nano15171306; Table 1); nanosheet.width_min.loubet2017 (doi:10.23919/VLSIT.2017.7998183; Fig. 4 and Nanosheet Structure); nanosheet.width_max.loubet2017 (doi:10.23919/VLSIT.2017.7998183; Fig. 4 and Nanosheet Structure)'
   uncertainty: null
-  applicability: 'Nominal follows the Kola simulation; Loubet width endpoints are layout examples for a separate GAA reference. sweep 1.5e-8 to 4.5e-8 m (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Nominal follows the Kola simulation; Loubet width endpoints are layout examples for a separate GAA reference. sweep 1.5e-8 to 4.5e-8 m (assumed sweep)'
 - parameter_id: b2.channel_thickness
   value: 5.0e-09
   unit: m
   classification: assumed
   source: 'registry: cfet.channel_thickness.kola2025 (doi:10.3390/nano15171306; Table 1); nanosheet.thickness.loubet2017 (doi:10.23919/VLSIT.2017.7998183; Nanosheet Structure)'
   uncertainty: null
-  applicability: 'Thickness sweep tests charge-centroid and confinement sensitivity; resolve the selected thickness experimentally. sweep 4e-9 to 8e-9 m (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Thickness sweep tests charge-centroid and confinement sensitivity; resolve the selected thickness experimentally. sweep 4e-9 to 8e-9 m (assumed sweep)'
 - parameter_id: b2.sheet_count
   value: 1
   unit: '1'
   classification: assumed
   source: 'registry: nanosheet.count.loubet2017 (doi:10.23919/VLSIT.2017.7998183; Nanosheet Structure)'
   uncertainty: null
-  applicability: 'One per tier is the current transverse geometry. Three is a separate multi-sheet sensitivity case. sweep 1 to 3 1 (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'One per tier is the current transverse geometry. Three is a separate multi-sheet sensitivity case. sweep 1 to 3 1 (assumed sweep)'
 - parameter_id: b2.sheet_pitch
   value: null
   unit: m
@@ -44,51 +44,51 @@ parameters:
   value: 1.6e-08
   unit: m
   classification: assumed
-  source: 'registry: cfet.channel_length.kola2025 (doi:10.3390/nano15171306; Table 1); cfet.channel_length.imec2024 (doi:https://www.imec-int.com/en/press/imec-demonstrates-functional-monolithic-cfet-devices-stacked-bottom-and-top-contacts; 18 June 2024 release; paragraph beginning At the 2024 VLSI Symposium; accessed 2026-12-06); nanosheet.channel_length.loubet2017 (doi:10.23919/VLSIT.2017.7998183; Abstract and Fig. 11)'
+  source: 'registry: cfet.channel_length.kola2025 (doi:10.3390/nano15171306; Table 1); cfet.channel_length.imec2024 (URL: https://www.imec-int.com/en/press/imec-demonstrates-functional-monolithic-cfet-devices-stacked-bottom-and-top-contacts, accessed 2026-12-03; 18 June 2024 release; paragraph beginning At the 2024 VLSI Symposium; accessed 2026-12-06); nanosheet.channel_length.loubet2017 (doi:10.23919/VLSIT.2017.7998183; Abstract and Fig. 11)'
   uncertainty: null
-  applicability: 'Transport-only physical gate length; long-channel verification uses a separate fixture. sweep 1.2e-8 to 2.4e-8 m (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Transport-only physical gate length; long-channel verification uses a separate fixture. sweep 1.2e-8 to 2.4e-8 m (assumed sweep)'
 - parameter_id: b2.logic_dielectric_eot
   value: 6.6e-10
   unit: m
   classification: assumed
   source: 'registry: cfet.logic_eot.kola2025 (doi:10.3390/nano15171306; Table 1)'
   uncertainty: null
-  applicability: 'Oxide-only equivalent thickness for this model; vary physical thickness simultaneously. sweep 6.6e-10 to 1.2e-9 m (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Oxide-only equivalent thickness for this model; vary physical thickness simultaneously. sweep 6.6e-10 to 1.2e-9 m (assumed sweep)'
 - parameter_id: b2.logic_dielectric_physical_thickness
   value: 2.337179487179487e-09
   unit: m
   classification: derived
   source: 'registry: cfet.logic_eot.kola2025 (doi:10.3390/nano15171306; Table 1); hfo2.relative_permittivity.gaskins2017 (doi:10.1149/2.0091710jss; Table II)'
   uncertainty: null
-  applicability: 'Sum of assumed 0.35 nm SiO2 and the HfO2 thickness calculated from EOT. Recompute for every sweep. lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Sum of assumed 0.35 nm SiO2 and the HfO2 thickness calculated from EOT. Recompute for every sweep.'
 - parameter_id: b2.inter_tier_spacing
   value: 2.5674358974358973e-08
   unit: m
   classification: derived
   source: 'H-10 proposal (research/h10_proposed_parameters.json); no registry evidence'
   uncertainty: null
-  applicability: 'Center-to-center convention for one sheet per tier in this proposal. Add sheet thickness, two gate envelopes, and the envelope gap. lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Center-to-center convention for one sheet per tier in this proposal. Add sheet thickness, two gate envelopes, and the envelope gap.'
 - parameter_id: b2.isolation_thickness
   value: 1.0e-08
   unit: m
   classification: assumed
-  source: 'registry: cfet.vertical_separation.imec2024 (doi:https://www.imec-int.com/en/press/imec-demonstrates-functional-monolithic-cfet-devices-stacked-bottom-and-top-contacts; 18 June 2024 release; paragraph beginning At the 2024 VLSI Symposium; accessed 2026-12-06)'
+  source: 'registry: cfet.vertical_separation.imec2024 (URL: https://www.imec-int.com/en/press/imec-demonstrates-functional-monolithic-cfet-devices-stacked-bottom-and-top-contacts, accessed 2026-12-03; 18 June 2024 release; paragraph beginning At the 2024 VLSI Symposium; accessed 2026-12-06)'
   uncertainty: null
-  applicability: 'Gate-envelope gap defined for the rectangular model. The imec channel-to-channel vertical separation is a different observable. sweep 5e-9 to 2e-8 m (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Gate-envelope gap defined for the rectangular model. The imec channel-to-channel vertical separation is a different observable. sweep 5e-9 to 2e-8 m (assumed sweep)'
 - parameter_id: b2.hzo_thickness
   value: 1.0e-08
   unit: m
   classification: assumed
   source: 'registry: hzo.thickness_nominal.tin_mfm (doi:10.1021/acsomega.2c06237; Methods and Fig. 6c)'
   uncertainty: null
-  applicability: 'V1/V2 copy the nominal TiN MFM thickness as a scenario; B2 uses the same wall footprint with a nonpolar layer. sweep 8e-9 to 1.2e-8 m (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'V1/V2 copy the nominal TiN MFM thickness as a scenario; B2 uses the same wall footprint with a nonpolar layer. sweep 8e-9 to 1.2e-8 m (assumed sweep)'
 - parameter_id: b2.trim_logic_separation_dielectric
   value: 2.0e-09
   unit: m
   classification: assumed
   source: 'H-10 proposal (research/h10_proposed_parameters.json); no registry evidence'
   uncertainty: null
-  applicability: 'Scenario interprets this as channel-to-film dielectric in current cross-section. A separate trim-to-logic lateral spacer is a distinct dimension. sweep 1e-9 to 4e-9 m (assumed sweep) lead-approved 2026-12-06 (PR #28)'
+  applicability: 'Scenario interprets this as channel-to-film dielectric in current cross-section. A separate trim-to-logic lateral spacer is a distinct dimension. sweep 1e-9 to 4e-9 m (assumed sweep)'
 - parameter_id: b2.trim_electrode_work_function
   value: null
   unit: V
