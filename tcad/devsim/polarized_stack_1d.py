@@ -88,7 +88,7 @@ def _solve_stack(
     d.finalize_mesh(mesh=mesh)
     d.create_device(mesh=mesh, device=device)
 
-    # Shift both plate potentials in this charge-free dielectric so DEVSIM's
+    # Shift both plate potentials in this dielectric with no free charge so DEVSIM's
     # relative Newton norm stays well defined even when a plateau lies at 0 V.
     reference_V = (
         1.0
