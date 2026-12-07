@@ -25,7 +25,7 @@ uv run --locked --extra tcad python tcad/devsim/mosfet_zy_study.py --json "$repo
 VTRIM_REQUIRE_TCAD=1 uv run --locked --extra tcad pytest -q tests/unit/test_devsim_mosfet_zy.py
 ```
 
-The full fixture currently returns exit 1 and writes its report because four checks failed at the frozen tolerances. The report carries the config hash, backend version, check measurements and limits, and all gate and drain sweeps listed below. Missing or invalid current samples are stored as JSON `null` with a per-point status. If DEVSIM is unavailable, the driver writes an unavailable report and returns exit 1. Add `--quick` for a shorter review run with a reduced bias grid and a report explicitly marked `mode: quick`.
+The full fixture currently returns exit 1 and writes its report because four checks failed at the frozen tolerances. The report carries the config hash, backend version, check measurements and limits, and the five gate and drain sweeps listed below. Missing or invalid current samples are stored as JSON `null` with a per-point status. If DEVSIM is unavailable or raises a fatal backend error, the report records the reason and the driver exits 1. Use a new report path for each run. Add `--quick` for a reduced bias grid and a report marked `mode: quick`.
 
 ## Device and model
 
@@ -33,7 +33,7 @@ Double-gate thin-body n-MOSFET in the z-y plane (DEVSIM x = z, y = stack height,
 
 Signs: terminal current is into the terminal (n: Id > 0, Is < 0; p: Id < 0). Vth is signed (Vth_p < 0). Route O offset: `dphi_gate_V` raises the gate work function, `Vg_eff = Vg - dVth`, `dVth = +dphi`.
 
-Quantum flag on every result: `quantum_confinement: classical_only`, `quantum_limit_flag = (t_si < 4 nm)`, here `false` (4 nm is a config flag threshold from ADR 0005 M8, not a validated limit). A 10 nm body is far from the quantum regime, but classical statistics are still assumed.
+The fixture uses classical statistics. Its report sets `quantum_confinement: classical_only` and `quantum_limit_flag` from the configured 4 nm threshold in ADR 0005 M8. The flag is false for this 10 nm fixture. The threshold is a reporting convention.
 
 Normalisation (frozen): I0 = 1e-8 A * (W_eff/L_g), W_eff = 1 um (fixture unit-cut width, not a gated-perimeter value), L_g = 300 nm, so criterion = 3.33e-8 A (= 0.0333 A/m). Linear Vds = 50 mV, high Vds = 0.8 V. config hash `004dea8f...f9112`.
 
@@ -49,6 +49,7 @@ The analytic reference in `mosfet_zy_analytic.py` uses the benchmark definitions
 ## Results (full run, L_g = 300 nm)
 
 Every tolerance below is the one committed before the first run. Per-point status: all 41 + 41 + 3 x 21 DEVSIM points converged (`OK`), zero gaps.
+An independent run of `bc3bb7f` on Ubuntu 22.04.5 WSL2 with DEVSIM 2.12.0 reproduced the 13 passes and four failures.
 
 | Check | Measured | Tolerance | Result |
 |---|---|---|---|
@@ -100,4 +101,4 @@ Build 0.7 s; Id-Vg low Vds 20 s; Id-Vg high Vds 35 s; Id-Vd (3 curves) 46 s; GCA
 - All parameters are labelled fixtures; no source calibration. Floating body, no generation (SRH off).
 - Mesh check is two levels (stability only), not a GCI over three levels (ADR 0006 criterion 4 not met).
 - Four pre-registered checks failed at L = 300 nm (current conservation, high-Vds Id–Vg agreement, Id–Vd agreement, and max-gm extraction). The report retains all four.
-- F0/F1-level numerical verification of the solver, not device evidence and not experimental validation.
+- F0 numerical verification with assumed fixture inputs.

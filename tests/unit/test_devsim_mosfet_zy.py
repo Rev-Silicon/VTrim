@@ -258,7 +258,7 @@ def test_nonfinite_contact_current_is_a_failed_point(mz: ModuleType) -> None:
         point=lambda: {"id_A_per_m": next(values), "is_A_per_m": -1e-4},
     )
     curve = mz.sweep_id_vg(dev, [0.1, 0.2, 0.3], 0.05)
-    assert curve["status"] == "FAILED"
+    assert curve["status"] == "NONCONVERGED"
     assert curve["point_status"] == ("OK", "FAILED", "OK")
     assert curve["currents_A_per_m"]["id_A_per_m"].tolist() == [1e-4, None, 2e-4]
     assert curve["currents_A_per_m"]["is_A_per_m"].tolist() == [-1e-4, None, -1e-4]
@@ -318,6 +318,23 @@ def test_study_cli_reports_unavailable_backend(
     assert report["sweeps"] is None and report["checks"] is None
 
 
+def test_study_cli_preserves_existing_report(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    driver = _load("mosfet_zy_study")
+    report_path = tmp_path / "config.json"
+    report_path.write_text("existing data", encoding="utf-8")
+
+    def forbid_run() -> tuple[bool, str]:
+        pytest.fail("refuse the output path before starting DEVSIM")
+
+    monkeypatch.setattr(driver.mz, "devsim_status", forbid_run)
+    with pytest.raises(SystemExit) as exc:
+        driver.main(["--json", str(report_path)])
+    assert exc.value.code == 2
+    assert report_path.read_text(encoding="utf-8") == "existing data"
+
+
 # ----------------------------------------------------------------- DEVSIM (needs devsim)
 @pytest.fixture  # function scope: devsim.solve() solves every live device at once
 def n_dev(mz: ModuleType):
@@ -356,6 +373,31 @@ def test_sweep_keeps_gaps_explicit(mz: ModuleType, n_dev: object) -> None:
     assert len(c["point_status"]) == 3 and c["status"] == "OK"
     s = c["currents_A_per_m"]["id_A_per_m"]
     assert not np.ma.getmaskarray(s).any() and c["model_level"] == "F0" and c["is_fixture"] is True
+
+
+@pytest.mark.needs_devsim
+@pytest.mark.parametrize("command", ["finalize_mesh", "get_contact_current"])
+def test_study_cli_reports_backend_error_and_releases_resources(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, command: str
+) -> None:
+    import devsim
+
+    driver = _load("mosfet_zy_study")
+    devices = devsim.get_device_list()
+    meshes = devsim.get_mesh_list()
+
+    def fault(**_: object) -> None:
+        raise devsim.error(f"fixture failure in {command}")
+
+    monkeypatch.setattr(devsim, command, fault)
+    report_path = tmp_path / "failure.json"
+    assert driver.main(["--quick", "--json", str(report_path)]) == 1
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["status"] == "failed" and report["is_fixture"]
+    assert report["backend"]["reason"] == f"fixture failure in {command}"
+    assert report["checks"] is None and report["sweeps"] is None
+    assert devsim.get_device_list() == devices
+    assert devsim.get_mesh_list() == meshes
 
 
 @pytest.fixture(scope="module")

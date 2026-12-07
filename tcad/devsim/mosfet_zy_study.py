@@ -13,9 +13,10 @@ import importlib.util
 import json
 import sys
 import time
+from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 
@@ -111,6 +112,16 @@ def run_study(
         cfg = mz.load_config()
     if cfg.get("is_fixture") is not True or cfg.get("classification") != "assumed":
         raise ValueError("the z-y study requires an assumed fixture configuration")
+    with ExitStack() as resources:
+        return _run_study(cfg, quick, resources)
+
+
+def _run_study(cfg: dict[str, Any], quick: bool, resources: ExitStack) -> dict[str, Any]:
+    def create_device(params: Any, mesh_scale: float = 1.0) -> Any:
+        device = mz.MosfetZY(params, mesh_scale=mesh_scale)
+        resources.callback(device.close)
+        return device
+
     tol = cfg["tolerances"]
     nrm = cfg["normalisation"]
     h = ext.config_hash(cfg)
@@ -137,7 +148,7 @@ def run_study(
 
     # ---------------- n-device sweeps ----------------
     t = time.time()
-    dev = mz.MosfetZY(p_n)
+    dev = create_device(p_n)
     out["mesh"] = dev.mesh_quality()
     timings["build_s"] = time.time() - t
     t = time.time()
@@ -402,7 +413,7 @@ def run_study(
     sub_vths: dict[float, float | None] = {}
     for d_phi in (0.0, dphi, -dphi):
         pp = replace(p_n, dphi_gate_V=d_phi)
-        dv = mz.MosfetZY(pp)
+        dv = create_device(pp)
         c = mz.sweep_id_vg(dv, sub, nrm["linear_Vds_V"])
         sub_vths[d_phi] = _extract_cc(c, cfg, 1, h)["Vth_V"]
         dv.close()
@@ -422,7 +433,7 @@ def run_study(
 
     # ---------------- (e) mesh refinement ----------------
     t = time.time()
-    dev_f = mz.MosfetZY(p_n, mesh_scale=0.5)
+    dev_f = create_device(p_n, mesh_scale=0.5)
     out["mesh_refined"] = dev_f.mesh_quality()
     c_f = mz.sweep_id_vg(dev_f, sub, nrm["linear_Vds_V"])
     timings["mesh_refined_s"] = time.time() - t
@@ -463,7 +474,7 @@ def run_study(
     # ---------------- (f) mirrored p-MOSFET ----------------
     t = time.time()
     p_p = p_n.mirrored()
-    dev_p = mz.MosfetZY(p_p)
+    dev_p = create_device(p_p)
     vg_p = [-v for v in sub]
     c_p = mz.sweep_id_vg(dev_p, vg_p, -nrm["linear_Vds_V"])
     timings["p_device_s"] = time.time() - t
@@ -516,7 +527,7 @@ def run_study(
         rows = []
         for lg in (cfg["device"]["L_g_m"], 2 * cfg["device"]["L_g_m"]):
             pl = replace(p_n, L_g_m=lg)
-            dv = mz.MosfetZY(pl)
+            dv = create_device(pl)
             c = mz.sweep_id_vg(dv, sub, nrm["linear_Vds_V"])
             ref = _gca_curve(sub, nrm["linear_Vds_V"], pl)
             s = _current(c)
@@ -567,33 +578,55 @@ def format_table(res: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _backend_error_type() -> type[Exception]:
+    import devsim
+
+    return devsim.error
+
+
+def _backend_failure(
+    status: Literal["failed", "unavailable"], version: str | None, reason: str, quick: bool
+) -> dict[str, Any]:
+    return {
+        "status": status,
+        "all_pass": False,
+        "is_fixture": True,
+        "fidelity": "F0",
+        "classification": "assumed",
+        "mode": "quick" if quick else "full",
+        "backend": {"name": "devsim", "version": version, "reason": reason},
+        "config_hash": ext.config_hash(mz.load_config()),
+        "checks": None,
+        "sweeps": None,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quick", action="store_true", help="use the reduced fixture sweeps")
-    parser.add_argument("--json", dest="report_path", type=Path, help="save the fixture report")
+    parser.add_argument("--json", dest="report_path", type=Path, help="save to a new report file")
     args = parser.parse_args(argv)
+    if args.report_path is not None:
+        if not args.report_path.parent.is_dir():
+            parser.error("the report directory must exist")
+        if args.report_path.exists():
+            parser.error("the report file already exists")
     available, detail = mz.devsim_status()
     if available:
-        report = run_study(quick=args.quick)
-        print(format_table(report))
+        try:
+            report = run_study(quick=args.quick)
+        except _backend_error_type() as exc:
+            report = _backend_failure("failed", detail, str(exc), args.quick)
+            print(f"DEVSIM failed: {exc}")
+        else:
+            print(format_table(report))
     else:
-        report = {
-            "status": "unavailable",
-            "all_pass": False,
-            "is_fixture": True,
-            "fidelity": "F0",
-            "classification": "assumed",
-            "mode": "quick" if args.quick else "full",
-            "backend": {"name": "devsim", "version": None, "reason": detail},
-            "config_hash": ext.config_hash(mz.load_config()),
-            "checks": None,
-            "sweeps": None,
-        }
+        report = _backend_failure("unavailable", None, detail, args.quick)
         print(f"DEVSIM unavailable: {detail}")
     if args.report_path is not None:
-        args.report_path.write_text(
-            json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8"
-        )
+        payload = json.dumps(report, indent=2, allow_nan=False) + "\n"
+        with args.report_path.open("x", encoding="utf-8") as file:
+            file.write(payload)
     print(f"Fixture status: {report['status']}")
     return 0 if report["all_pass"] else 1
 

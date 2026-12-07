@@ -124,14 +124,21 @@ class MosfetZY:
     def __init__(self, params: Any, mesh_scale: float = 1.0) -> None:
         import devsim as d
         from devsim.python_packages import simple_physics as sp
-        from devsim.python_packages.model_create import CreateNodeModel
 
         self.p, self._d, self._sp, self.mesh_scale = params, d, sp, mesh_scale
-        p = params
         tag = f"{next(_counter)}_{uuid.uuid4().hex[:8]}"
-        mesh, self.device = f"mz_mesh_{tag}", f"mz_dev_{tag}"
-        self.mesh_name = mesh
-        ms = mesh_scale
+        self.mesh_name, self.device = f"mz_mesh_{tag}", f"mz_dev_{tag}"
+        try:
+            self._build()
+        except BaseException:
+            self.close()
+            raise
+
+    def _build(self) -> None:
+        from devsim.python_packages.model_create import CreateNodeModel
+
+        d, sp = self._d, self._sp
+        p, mesh, ms = self.p, self.mesh_name, self.mesh_scale
         nm = NM_TO_CM
         ls, lg = p.L_sd_m * M_TO_CM, p.L_g_m * M_TO_CM
         ltot = 2 * ls + lg
@@ -321,9 +328,11 @@ class MosfetZY:
         self._solve_raw()
 
     def close(self) -> None:
-        """Delete the device: devsim.solve() solves every live device at once, so keep one alive."""
-        self._d.delete_device(device=self.device)
-        self._d.delete_mesh(mesh=self.mesh_name)
+        """Release this fixture's device and mesh, including a partially built fixture."""
+        if self.device in self._d.get_device_list():
+            self._d.delete_device(device=self.device)
+        if self.mesh_name in self._d.get_mesh_list():
+            self._d.delete_mesh(mesh=self.mesh_name)
 
     # ------------------------------------------------------------------ solver plumbing
     def _set_bias(self, vg: float, vd: float) -> None:
@@ -359,7 +368,7 @@ class MosfetZY:
         self._set_bias(vg, vd)
         try:
             self._solve_raw()
-        except Exception:
+        except self._d.error:
             return False
         self._vg, self._vd = vg, vd
         return True
@@ -482,10 +491,7 @@ def _curve(
 ) -> dict[str, Any]:
     """IVCurve-like dict (ADR 0005 section 2 names). Series are masked arrays; gaps explicit."""
     n_ok = int((~mask).sum())
-    if "FAILED" in status or n_ok == 0:
-        curve_status = "FAILED"
-    else:
-        curve_status = "OK" if n_ok == len(grid) else "NONCONVERGED"
+    curve_status = "OK" if n_ok == len(grid) else ("NONCONVERGED" if n_ok > 0 else "FAILED")
     series = {k: np.ma.array(v, mask=mask) for k, v in cols.items()} if n_ok > 0 else None
     return {
         "swept_terminal": "gate" if swept == "vg" else "drain",
@@ -500,5 +506,5 @@ def _curve(
         "is_fixture": True,
         "classification": "assumed",
         "backend": {"name": "devsim", "version": devsim_status()[1]},
-        "fidelity_note": "F0/F1 numerics verification, fixture parameters, not device evidence",
+        "fidelity_note": "F0 numerical verification with assumed fixture parameters",
     }
