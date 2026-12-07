@@ -45,11 +45,15 @@ the compiler in a fresh Cargo target directory under `WORK` and publishes the mo
 compilation succeeds. The script removes its temporary target and staging directories on exit.
 It preserves the source cache and any previous model when a build fails. The build is manual.
 
-The December 7, 2026 check on Ubuntu 22.04.5 WSL2 used paths with spaces for both `WORK`
-and `OUT_DIR`. Cargo built OpenVAF in 1 minute 43 seconds. OpenVAF reported
-`Finished building bsimcmg.va in 5.55s` and reproduced the OSDI SHA-256 above.
-The script removed its target and staging directories. A separate invocation with an empty
-offline Cargo cache failed and preserved both the previous model and an older target directory.
+On December 7, 2026, the manual check on Ubuntu 22.04.5 WSL2 ran
+`bash tcad/compact/fetch_build_bsimcmg_osdi.sh` with the script now in
+`adc72a365403c6f6eb9e9984bc5093f06ce2c7ff`. The check used a new `CARGO_HOME`,
+`CARGO_BUILD_JOBS=2`, and paths with spaces for `WORK` and `OUT_DIR`. Cargo built OpenVAF
+in 1 minute 43 seconds. OpenVAF reported `Finished building bsimcmg.va in 5.55s` and
+reproduced the OSDI SHA-256 above. Cleanup removed only the directories created by that invocation.
+An earlier invocation with `CARGO_NET_OFFLINE=true` and the empty Cargo cache failed before
+compilation. Both invocations preserved an `openvaf-target.keepthis` directory deliberately
+created before either run. The failed invocation also preserved the previous model.
 
 ## Plumbing check
 
@@ -62,17 +66,29 @@ module `bsimcmg_va` (terminals d g s e t with t tied to ground via 1 kohm), sets
 `TYPE=+1/-1`, and runs Id-Vg at |Vds| = 0.05 V and 0.8 V (|Vg| 0 to 0.8 V, 10 mV steps; the range is a
 nominal sweep, not a design value). OSDI 0.5 descriptors, as emitted by this OpenVAF version, loaded in ngspice 45.2.
 
-The ngspice 45.2 rawfile from the 0.05 V NMOS sweep contains these variable declarations
-(columns shown with spaces). The real-model test checks the same declarations in all four sweeps.
+For the manual WSL check, `VTRIM_BSIMCMG_OSDI` pointed to the rebuilt `bsimcmg.osdi`,
+`testroot` was the validation directory, and the independently built ngspice 45.2 was on
+`PATH`. The invocation was
+
+```bash
+uv run --locked --offline python tcad/compact/run_plumbing_check.py \
+  --osdi "$VTRIM_BSIMCMG_OSDI" --workdir "$testroot/raw evidence"
+```
+
+The header below is copied verbatim from the resulting 0.05 V NMOS rawfile. The real-model
+test checks the same variable declarations in all four sweeps.
 
 ```text
+Title: * f0 plumbing check, default bsim-cmg parameters, not a calibrated device
+Date: Mon Dec  7 16:42:10  2026
+Command: ngspice-45.2, Build Sun Dec  6 18:55:08 UTC 2026
 Plotname: DC transfer characteristic
 Flags: real
 No. Variables: 2
 No. Points: 81
 Variables:
-    0  v(v-sweep)  voltage
-    1  i(vd)      current
+	0	v(v-sweep)	voltage
+	1	i(vd)	current
 Values:
 ```
 
