@@ -49,7 +49,7 @@ The analytic reference in `mosfet_zy_analytic.py` uses the benchmark definitions
 ## Results (full run, L_g = 300 nm)
 
 Every tolerance below is the one committed before the first run. Per-point status: all 41 + 41 + 3 x 21 DEVSIM points converged (`OK`), zero gaps.
-An independent run of `bc3bb7f` on Ubuntu 22.04.5 WSL2 with DEVSIM 2.12.0 reproduced the 13 passes and four failures.
+Independent Ubuntu 22.04.5 WSL2 runs with DEVSIM 2.12.0 reproduced the 13 passes and four failures at both `bc3bb7f` and `0edefa1`. The second replay retained all 145 bias points and returned exit 1 with its strict JSON report. [Exact-head replay record](https://github.com/Rev-Silicon/VTrim/pull/39#issuecomment-7468084967)
 
 | Check | Measured | Tolerance | Result |
 |---|---|---|---|
@@ -82,6 +82,23 @@ Vth (constant current, I0 frozen above): DEVSIM 0.3294 V, GCA reference 0.3326 V
 3. **Max-gm.** With constant mobility and no mobility degradation, gm does not roll off, so the maximum slope sits at the edge of the sweep for both DEVSIM and the reference; the extractor correctly returns AMBIGUOUS and `Vth_V = None`. This is a property of this fixture (no gm peak), not a solver bug. The cross-check against max-gm therefore could not be done here; constant-current Vth and SS are the usable extractions. A future step needs mobility degradation or a different linear-extrapolation rule fixed before running.
 
 The config in `7ddc7e5` predates the build debug probe at Vg = 0, 0.3, 0.5 and 1.1 V. The formal run used those pre-registered tolerances.
+
+### Reporting deviations from the original driver
+
+- When swing extraction fails, the report now retains the existing ideal-swing check as failed with a null measurement. The original driver omitted that row in its missing-data branch. The full replay populated both swing comparisons and retained the original 17 outcomes.
+- The reported GCA current at zero drain bias now comes from the analytic function and is zero. The original driver used a value of 1 A/m as a placeholder. Both drivers exclude zero drain bias from the relative-error check.
+- Fatal exceptions at the CLI boundary produce a failed report with null checks and sweeps. The traceback stays on stderr. Only native DEVSIM errors are retried during bias continuation.
+
+### Proposed follow-up checks for lead review
+
+These proposals preserve the frozen result above. Set and record any new numerical limits and analysis windows before the follow-up sweeps.
+
+| Frozen failure | Proposed follow-up |
+|---|---|
+| Deep-subthreshold current conservation | Establish an absolute floor from separate equilibrium, bias-reversal and solver-precision controls. Then pre-register a mixed absolute and relative bound on `abs(Is + Id)`. Report the original relative residual alongside it, including near cutoff. |
+| High-drain Id–Vg comparison | Use a gate-length series at fixed bias and separate the intrinsic channel voltage drop from the source and drain extensions. Pre-register the length and inversion windows for the GCA comparison. Keep the original 300 nm sweep as a reference. |
+| Id–Vd comparison | Extract access resistance independently from low-field control runs and use it to predict the internal drain bias. Compare the corrected reference against held-out drain sweeps and retain the uncorrected comparison. |
+| Max-gm threshold | Use constant-current Vth for the constant-mobility fixture. Retain the ambiguous max-gm result. Pre-register a separate fixture for that extractor with a justified mobility roll-off and a sweep covering an interior gm peak. |
 
 ## Convergence notes
 

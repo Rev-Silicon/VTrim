@@ -318,6 +318,38 @@ def test_study_cli_reports_unavailable_backend(
     assert report["sweeps"] is None and report["checks"] is None
 
 
+@pytest.mark.parametrize("stage", ["config", "study", "report"])
+def test_study_cli_records_unexpected_fatal_failure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str], stage: str
+) -> None:
+    driver = _load("mosfet_zy_study")
+    monkeypatch.setattr(driver.mz, "devsim_status", lambda: (True, "fixture test"))
+
+    def fail(**_: object) -> None:
+        raise RuntimeError("unexpected fixture error")
+
+    if stage == "config":
+        monkeypatch.setattr(driver.mz, "load_config", fail)
+    elif stage == "study":
+        monkeypatch.setattr(driver, "run_study", fail)
+    else:
+        monkeypatch.setattr(
+            driver, "run_study", lambda **_: {"checks": [], "invalid": float("nan")}
+        )
+    report_path = tmp_path / "failure.json"
+    assert driver.main(["--json", str(report_path)]) == 1
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["status"] == "failed" and report["all_pass"] is False
+    assert report["checks"] is None and report["sweeps"] is None
+    assert (report["config_hash"] is None) == (stage == "config")
+    assert report["backend"]["reason"] in {
+        "unexpected fixture error",
+        "Out of range float values are not JSON compliant: nan",
+        "Out of range float values are not JSON compliant",
+    }
+    assert "Traceback" in capsys.readouterr().err
+
+
 def test_study_cli_preserves_existing_report(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

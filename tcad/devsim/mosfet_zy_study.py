@@ -13,6 +13,7 @@ import importlib.util
 import json
 import sys
 import time
+import traceback
 from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
@@ -578,14 +579,12 @@ def format_table(res: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _backend_error_type() -> type[Exception]:
-    import devsim
-
-    return devsim.error
-
-
 def _backend_failure(
-    status: Literal["failed", "unavailable"], version: str | None, reason: str, quick: bool
+    status: Literal["failed", "unavailable"],
+    version: str | None,
+    reason: str,
+    quick: bool,
+    config_hash: str | None,
 ) -> dict[str, Any]:
     return {
         "status": status,
@@ -595,7 +594,7 @@ def _backend_failure(
         "classification": "assumed",
         "mode": "quick" if quick else "full",
         "backend": {"name": "devsim", "version": version, "reason": reason},
-        "config_hash": ext.config_hash(mz.load_config()),
+        "config_hash": config_hash,
         "checks": None,
         "sweeps": None,
     }
@@ -611,20 +610,28 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("the report directory must exist")
         if args.report_path.exists():
             parser.error("the report file already exists")
-    available, detail = mz.devsim_status()
-    if available:
-        try:
-            report = run_study(quick=args.quick)
-        except _backend_error_type() as exc:
-            report = _backend_failure("failed", detail, str(exc), args.quick)
-            print(f"DEVSIM failed: {exc}")
-        else:
+    config_hash = version = payload = None
+    try:
+        cfg = mz.load_config()
+        config_hash = ext.config_hash(cfg)
+        available, detail = mz.devsim_status()
+        if available:
+            version = detail
+            report = run_study(cfg=cfg, quick=args.quick)
+            if args.report_path is not None:
+                payload = json.dumps(report, indent=2, allow_nan=False) + "\n"
             print(format_table(report))
-    else:
-        report = _backend_failure("unavailable", None, detail, args.quick)
-        print(f"DEVSIM unavailable: {detail}")
+        else:
+            report = _backend_failure("unavailable", None, detail, args.quick, config_hash)
+            print(f"DEVSIM unavailable: {detail}")
+    except Exception as exc:
+        # The CLI records fatal failures. Continuation only retries DEVSIM's own errors.
+        traceback.print_exc()
+        report = _backend_failure("failed", version, str(exc), args.quick, config_hash)
+        payload = None
     if args.report_path is not None:
-        payload = json.dumps(report, indent=2, allow_nan=False) + "\n"
+        if payload is None:
+            payload = json.dumps(report, indent=2, allow_nan=False) + "\n"
         with args.report_path.open("x", encoding="utf-8") as file:
             file.write(payload)
     print(f"Fixture status: {report['status']}")
