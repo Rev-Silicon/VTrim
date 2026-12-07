@@ -10,11 +10,12 @@ VTRIM_REQUIRE_TCAD=1 fails instead); anything longer than about 20 s is also mar
 from __future__ import annotations
 
 import importlib.util
+import json
 import math
 import sys
 from dataclasses import replace
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
@@ -246,6 +247,75 @@ def test_gca_symmetries_and_ideal_swing(ana: ModuleType) -> None:
     assert ana.ss_ideal_mV_per_dec(p) == pytest.approx(59.5, abs=0.1)  # 300 K
     # current is odd in Vds for the symmetric (long-channel, V-dependent) reference
     assert ana.id_gca(0.5, 0.05, p) > 0
+
+
+def test_nonfinite_contact_current_is_a_failed_point(mz: ModuleType) -> None:
+    values = iter([1e-4, float("inf"), 2e-4])
+    dev = SimpleNamespace(
+        p=mz.params_from_config(mz.load_config()),
+        goto=lambda vg, vd: True,
+        advance=lambda vg, vd: True,
+        point=lambda: {"id_A_per_m": next(values), "is_A_per_m": -1e-4},
+    )
+    curve = mz.sweep_id_vg(dev, [0.1, 0.2, 0.3], 0.05)
+    assert curve["status"] == "FAILED"
+    assert curve["point_status"] == ("OK", "FAILED", "OK")
+    assert curve["currents_A_per_m"]["id_A_per_m"].tolist() == [1e-4, None, 2e-4]
+    assert curve["currents_A_per_m"]["is_A_per_m"].tolist() == [-1e-4, None, -1e-4]
+
+
+def test_study_cli_records_failed_sweeps_as_nulls(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    driver = _load("mosfet_zy_study")
+    monkeypatch.setattr(driver.mz, "devsim_status", lambda: (True, "fixture test"))
+    monkeypatch.setattr(
+        driver.mz,
+        "MosfetZY",
+        lambda params, **_: SimpleNamespace(
+            p=params,
+            goto=lambda vg, vd: False,
+            advance=lambda vg, vd: False,
+            mesh_quality=dict,
+            close=lambda: None,
+        ),
+    )
+    monkeypatch.setattr(driver, "_gca_curve", lambda vg, vd, p: np.linspace(0.01, 1.0, len(vg)))
+    monkeypatch.setattr(driver, "_gca_curve_vd", lambda vg, vd, p: np.array(vd))
+    report_path = tmp_path / "fixture report.json"
+    assert driver.main(["--quick", "--json", str(report_path)]) == 1
+    report_text = report_path.read_text(encoding="utf-8")
+    assert "NaN" not in report_text and "Infinity" not in report_text
+    report = json.loads(report_text)
+    assert report["is_fixture"] and report["mode"] == "quick" and report["status"] == "failed"
+    checks = {check["check"]: check for check in report["checks"]}
+    assert len(checks) == 17
+    assert all(not check["pass"] for check in checks.values())
+    for name in (
+        "a_current_conservation_max_rel",
+        "b_idvd_vs_gca_max_rel",
+        "e_mesh_id_refined_vs_base_max_rel",
+    ):
+        assert checks[name]["measured"] is None
+    for sweep in report["sweeps"].values():
+        assert sweep["status"] == "FAILED"
+        n = len(sweep["sweep_V"])
+        assert sweep["point_status"] == ["NONCONVERGED"] * n
+        assert sweep["id_A_per_m"] == sweep["is_A_per_m"] == [None] * n
+        assert len(sweep["gca_id_A_per_m"]) == n
+
+
+def test_study_cli_reports_unavailable_backend(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    driver = _load("mosfet_zy_study")
+    monkeypatch.setattr(driver.mz, "devsim_status", lambda: (False, "missing DEVSIM"))
+    report_path = tmp_path / "unavailable.json"
+    assert driver.main(["--json", str(report_path)]) == 1
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["status"] == "unavailable" and report["mode"] == "full"
+    assert report["backend"]["reason"] == "missing DEVSIM"
+    assert report["sweeps"] is None and report["checks"] is None
 
 
 # ----------------------------------------------------------------- DEVSIM (needs devsim)

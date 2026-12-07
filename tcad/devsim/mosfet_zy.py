@@ -441,6 +441,9 @@ def sweep_id_vg(dev: MosfetZY, vg_grid: list[float], vd: float) -> dict[str, Any
         good = ok0 if i == 0 else dev.advance(vg, vd)
         if good:
             pt = dev.point()
+            if not all(math.isfinite(pt[k]) for k in cols):
+                status[i] = "FAILED"
+                continue
             for k in cols:
                 cols[k][i] = pt[k]
             mask[i] = False
@@ -458,6 +461,9 @@ def sweep_id_vd(dev: MosfetZY, vd_grid: list[float], vg: float) -> dict[str, Any
         good = dev.advance(vg, vd) if i > 0 else ok
         if good:
             pt = dev.point()
+            if not all(math.isfinite(pt[k]) for k in cols):
+                status[i] = "FAILED"
+                continue
             for k in cols:
                 cols[k][i] = pt[k]
             mask[i] = False
@@ -476,7 +482,10 @@ def _curve(
 ) -> dict[str, Any]:
     """IVCurve-like dict (ADR 0005 section 2 names). Series are masked arrays; gaps explicit."""
     n_ok = int((~mask).sum())
-    curve_status = "OK" if n_ok == len(grid) else ("NONCONVERGED" if n_ok > 0 else "FAILED")
+    if "FAILED" in status or n_ok == 0:
+        curve_status = "FAILED"
+    else:
+        curve_status = "OK" if n_ok == len(grid) else "NONCONVERGED"
     series = {k: np.ma.array(v, mask=mask) for k, v in cols.items()} if n_ok > 0 else None
     return {
         "swept_terminal": "gate" if swept == "vg" else "drain",

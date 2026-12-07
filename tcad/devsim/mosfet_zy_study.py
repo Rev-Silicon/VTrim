@@ -8,6 +8,7 @@ first run (see docs/software/DEVSIM_MOSFET_ZY.md for the commit SHA). Checks ret
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import sys
@@ -50,15 +51,33 @@ def _gca_curve(vg: list[float], vds: float, p: Any) -> np.ndarray:
     return np.array([ana.id_gca(v, vds, p) for v in vg])
 
 
+def _current(curve: dict[str, Any], key: str = "id_A_per_m") -> np.ma.MaskedArray:
+    series = curve["currents_A_per_m"]
+    if series is None:
+        return np.ma.masked_all(len(curve["sweep_V"]))
+    return series[key]
+
+
+def _curve_evidence(curve: dict[str, Any], reference: np.ndarray) -> dict[str, Any]:
+    return {
+        "swept_terminal": curve["swept_terminal"],
+        "sweep_V": curve["sweep_V"].tolist(),
+        "fixed_bias_V": curve["fixed_bias_V"],
+        "id_A_per_m": _current(curve).tolist(),
+        "is_A_per_m": _current(curve, "is_A_per_m").tolist(),
+        "gca_id_A_per_m": reference.tolist(),
+        "point_status": list(curve["point_status"]),
+        "status": curve["status"],
+    }
+
+
 def _extract_cc(
     curve: dict[str, Any], cfg: dict[str, Any], polarity: int, h: str
 ) -> dict[str, Any]:
     nrm = cfg["normalisation"]
     return ext.extract_vth_constant_current(
         curve["sweep_V"],
-        curve["currents_A_per_m"]["id_A_per_m"]
-        if curve["currents_A_per_m"]
-        else np.ma.masked_all(len(curve["sweep_V"])),
+        _current(curve),
         polarity=polarity,
         i0_per_w_over_l_A=nrm["I0_per_W_over_L_A"],
         w_eff_m=nrm["W_eff_m"],
@@ -72,26 +91,26 @@ def _extract_gm(
 ) -> dict[str, Any]:
     return ext.extract_vth_max_gm(
         curve["sweep_V"],
-        curve["currents_A_per_m"]["id_A_per_m"],
+        _current(curve),
         polarity=polarity,
         vds_V=vds,
         window=cfg["sweeps"]["gm_fit_window_points"],
     )
 
 
-def _ref_curve_dict(vg: list[float], ids: np.ndarray) -> dict[str, Any]:
-    return {"sweep_V": np.array(vg), "currents_A_per_m": {"id_A_per_m": np.ma.array(ids)}}
-
-
 def _check(name: str, measured: float | None, tol: float, note: str = "") -> dict[str, Any]:
-    ok = measured is not None and bool(np.isfinite(measured)) and abs(measured) <= tol
-    return {"check": name, "measured": measured, "tolerance": tol, "pass": ok, "note": note}
+    value = float(measured) if measured is not None and np.isfinite(measured) else None
+    passed = value is not None and abs(value) <= tol
+    return {"check": name, "measured": value, "tolerance": tol, "pass": passed, "note": note}
 
 
 def run_study(
     cfg: dict[str, Any] | None = None, quick: bool = False, log: Any = print
 ) -> dict[str, Any]:
-    cfg = cfg or mz.load_config()
+    if cfg is None:
+        cfg = mz.load_config()
+    if cfg.get("is_fixture") is not True or cfg.get("classification") != "assumed":
+        raise ValueError("the z-y study requires an assumed fixture configuration")
     tol = cfg["tolerances"]
     nrm = cfg["normalisation"]
     h = ext.config_hash(cfg)
@@ -103,7 +122,10 @@ def run_study(
     out: dict[str, Any] = {
         "config_hash": h,
         "backend": {"name": "devsim", "version": mz.devsim_status()[1]},
-        "fidelity": "F0/F1-level numerics verification; fixture parameters; not device evidence",
+        "fidelity": "F0",
+        "is_fixture": True,
+        "classification": "assumed",
+        "mode": "quick" if quick else "full",
         "route": "O (offset propagation only, not an independent K-to-Vth mapping test)",
         **flags,
         "checks": [],
@@ -138,7 +160,7 @@ def run_study(
     }
 
     # ---------------- (a) conservation ----------------
-    worst = 0.0
+    worst: float | None = None
     worst_where = ""
     for label, c in [
         ("idvg_low", c_lin),
@@ -153,7 +175,7 @@ def run_study(
             if np.ma.is_masked(idv[i]) or float(idv[i]) == 0.0:
                 continue
             r = abs(float(isv[i]) + float(idv[i])) / abs(float(idv[i]))
-            if r > worst:
+            if worst is None or r > worst:
                 worst, worst_where = r, f"{label}[{i}]"
     # informational (NOT a replacement for the pre-registered check above): same ratio restricted to
     # points with |Id| above the fit-window floor I0 * 10^-4 used by the SS extraction
@@ -162,23 +184,31 @@ def run_study(
         / nrm["W_eff_m"]
         * 1.0e-4
     )
-    worst_hi, abs_diff = 0.0, 0.0
+    worst_hi: float | None = None
+    abs_diff: float | None = None
     for c in [c_lin, c_hi, *c_vd.values()]:
         s_ = c["currents_A_per_m"]
         if s_ is None:
             continue
         for i in range(len(s_["id_A_per_m"])):
+            if np.ma.is_masked(s_["id_A_per_m"][i]):
+                continue
             a_, b_ = float(s_["id_A_per_m"][i]), float(s_["is_A_per_m"][i])
-            abs_diff = max(abs_diff, abs(a_ + b_))
+            residual = abs(a_ + b_)
+            abs_diff = residual if abs_diff is None else max(abs_diff, residual)
             if abs(a_) >= floor:
-                worst_hi = max(worst_hi, abs(a_ + b_) / abs(a_))
+                relative = residual / abs(a_)
+                worst_hi = relative if worst_hi is None else max(worst_hi, relative)
     out["info_conservation"] = {
         "max_rel_for_abs_Id_above_I0_1e-4": worst_hi,
         "floor_A_per_m": floor,
         "max_abs_Id_plus_Is_A_per_m": abs_diff,
         "note": "informational only; the pre-registered check above is unchanged",
     }
-    n_gap = sum(c["point_status"].count("NONCONVERGED") for c in [c_lin, c_hi, *c_vd.values()])
+    n_gap = sum(
+        len(c["point_status"]) - c["point_status"].count("OK")
+        for c in [c_lin, c_hi, *c_vd.values()]
+    )
     checks.append(
         _check("a_current_conservation_max_rel", worst, tol["conservation_rel"], worst_where)
     )
@@ -188,7 +218,7 @@ def run_study(
             "measured": n_gap,
             "tolerance": 0,
             "pass": n_gap == 0,
-            "note": "points not converged (explicit gaps, never dropped)",
+            "note": "points without valid currents",
         }
     )
 
@@ -198,6 +228,11 @@ def run_study(
     ref_hi = _gca_curve(vg_full, nrm["high_Vds_V"], p_n)
     ref_vd = {vg: _gca_curve_vd(vg, vd_grid, p_n) for vg in cfg["sweeps"]["idvd_vg_V"]}
     timings["gca_reference_s"] = time.time() - t
+    out["sweeps"] = {
+        "idvg_low": _curve_evidence(c_lin, ref_lin),
+        "idvg_high": _curve_evidence(c_hi, ref_hi),
+        **{f"idvd_vg{vg}": _curve_evidence(c, ref_vd[vg]) for vg, c in c_vd.items()},
+    }
 
     # ---------------- (c) Vth, SS ----------------
     cc_dev = _extract_cc(c_lin, cfg, 1, h)
@@ -255,7 +290,7 @@ def run_study(
     )
     ss_dev = ext.subthreshold_swing_mV_per_dec(
         c_lin["sweep_V"],
-        c_lin["currents_A_per_m"]["id_A_per_m"],
+        _current(c_lin),
         crit_per_m=crit_per_m,
         decades_below=tuple(cfg["sweeps"]["ss_window_decades_below_I0"]),
     )
@@ -292,6 +327,7 @@ def run_study(
         checks.append(
             _check("b_ss_devsim_vs_reference_rel", None, tol["ss_rel"], f"{ss_dev} {ss_ref}")
         )
+        checks.append(_check("b_ss_devsim_vs_ideal_rel", None, tol["ss_rel"], f"{ss_dev}"))
 
     # ---------------- (b) analytic Id comparisons ----------------
     vth_ref = cc_ref["Vth_V"]
@@ -330,31 +366,31 @@ def run_study(
             note + f", Vds={nrm['high_Vds_V']} V",
         )
     )
-    worst_vd, where = 0.0, ""
+    worst_vd: float | None = None
+    where = ""
     for vg, c in c_vd.items():
         s = c["currents_A_per_m"]
         for i, v in enumerate(vd_grid):
             if v == 0.0 or s is None or np.ma.is_masked(s["id_A_per_m"][i]):
                 continue
             r = abs(float(s["id_A_per_m"][i]) / ref_vd[vg][i] - 1.0)
-            if r > worst_vd:
+            if worst_vd is None or r > worst_vd:
                 worst_vd, where = r, f"Vg={vg} Vd={v}"
     checks.append(_check("b_idvd_vs_gca_max_rel", worst_vd, tol["idvd_rel"], where))
     # relative deviation profile for the diagnosis in the doc
+    id_linear = _current(c_lin)
     out["id_ratio_linear"] = {
         "vg_V": vg_full,
         "devsim_over_gca": [
             None
-            if np.ma.is_masked(c_lin["currents_A_per_m"]["id_A_per_m"][i])
-            else float(c_lin["currents_A_per_m"]["id_A_per_m"][i]) / ref_lin[i]
+            if np.ma.is_masked(id_linear[i]) or ref_lin[i] == 0.0
+            else float(id_linear[i]) / ref_lin[i]
             for i in range(len(vg_full))
         ],
     }
     out["curves"] = {
         "vg": vg_full,
-        "id_linear_A_per_m": [
-            float(x) for x in c_lin["currents_A_per_m"]["id_A_per_m"].filled(np.nan)
-        ],
+        "id_linear_A_per_m": id_linear.tolist(),
         "gca_linear_A_per_m": [float(x) for x in ref_lin],
     }
 
@@ -394,7 +430,7 @@ def run_study(
     idx = [vg_full.index(v) for v in sub]
     c_base_sub = {
         "sweep_V": np.array(sub),
-        "currents_A_per_m": {"id_A_per_m": c_lin["currents_A_per_m"]["id_A_per_m"][idx]},
+        "currents_A_per_m": {"id_A_per_m": id_linear[idx]},
     }
     vth_b = _extract_cc(c_base_sub, cfg, 1, h)["Vth_V"]
     checks.append(
@@ -405,16 +441,15 @@ def run_study(
             "stability under refinement only, not an accuracy claim",
         )
     )
-    worst_m = 0.0
+    worst_m: float | None = None
+    base_sub, fine_sub = _current(c_base_sub), _current(c_f)
     for k in range(len(sub)):
-        a, b = (
-            c_base_sub["currents_A_per_m"]["id_A_per_m"][k],
-            c_f["currents_A_per_m"]["id_A_per_m"][k],
-        )
-        if np.ma.is_masked(a) or np.ma.is_masked(b):
-            worst_m = float("nan")
+        a, b = base_sub[k], fine_sub[k]
+        if np.ma.is_masked(a) or np.ma.is_masked(b) or float(a) == 0.0:
+            worst_m = None
             break
-        worst_m = max(worst_m, abs(float(b) / float(a) - 1.0))
+        relative = abs(float(b) / float(a) - 1.0)
+        worst_m = relative if worst_m is None else max(worst_m, relative)
     checks.append(
         _check(
             "e_mesh_id_refined_vs_base_max_rel",
@@ -433,15 +468,8 @@ def run_study(
     c_p = mz.sweep_id_vg(dev_p, vg_p, -nrm["linear_Vds_V"])
     timings["p_device_s"] = time.time() - t
     cc_p = _extract_cc(c_p, cfg, -1, h)
-    s_p = c_p["currents_A_per_m"]
-    neg_ok = bool(
-        s_p is not None
-        and all(
-            float(s_p["id_A_per_m"][i]) < 0
-            for i in range(len(vg_p))
-            if not np.ma.is_masked(s_p["id_A_per_m"][i])
-        )
-    )
+    p_ids = _current(c_p)
+    neg_ok = bool(not np.ma.getmaskarray(p_ids).any() and np.all(p_ids < 0.0))
     checks.append(
         {
             "check": "f_p_device_id_negative_all_points",
@@ -469,16 +497,14 @@ def run_study(
             "Vth_p + Vth_n for the exactly mirrored fixture",
         )
     )
-    worst_p = 0.0
+    worst_p: float | None = None
     for k in range(len(sub)):
-        a, b = (
-            c_base_sub["currents_A_per_m"]["id_A_per_m"][k],
-            s_p["id_A_per_m"][k] if s_p is not None else np.ma.masked,
-        )
-        if np.ma.is_masked(a) or np.ma.is_masked(b):
-            worst_p = float("nan")
+        a, b = base_sub[k], p_ids[k]
+        if np.ma.is_masked(a) or np.ma.is_masked(b) or float(a) == 0.0:
+            worst_p = None
             break
-        worst_p = max(worst_p, abs(float(a) + float(b)) / abs(float(a)))
+        relative = abs(float(a) + float(b)) / abs(float(a))
+        worst_p = relative if worst_p is None else max(worst_p, relative)
     checks.append(
         _check("f_mirror_id_max_rel", worst_p, tol["mirror_id_rel"], "|Id_p + Id_n| / |Id_n|")
     )
@@ -493,12 +519,12 @@ def run_study(
             dv = mz.MosfetZY(pl)
             c = mz.sweep_id_vg(dv, sub, nrm["linear_Vds_V"])
             ref = _gca_curve(sub, nrm["linear_Vds_V"], pl)
-            s = c["currents_A_per_m"]["id_A_per_m"]
+            s = _current(c)
             rows.append(
                 {
                     "L_g_nm": lg * 1e9,
                     "devsim_over_gca": [
-                        None if np.ma.is_masked(s[i]) else float(s[i]) / ref[i]
+                        None if np.ma.is_masked(s[i]) or ref[i] == 0.0 else float(s[i]) / ref[i]
                         for i in range(len(sub))
                     ],
                 }
@@ -513,16 +539,22 @@ def run_study(
     timings["total_s"] = time.time() - t_all
     out["timings_s"] = timings
     out["all_pass"] = all(c["pass"] for c in checks)
+    out["status"] = "passed" if out["all_pass"] else "failed"
     return out
 
 
 def _counts(c: dict[str, Any]) -> dict[str, int]:
     ps = c["point_status"]
-    return {"OK": ps.count("OK"), "NONCONVERGED": ps.count("NONCONVERGED"), "n": len(ps)}
+    return {
+        "OK": ps.count("OK"),
+        "NONCONVERGED": ps.count("NONCONVERGED"),
+        "FAILED": ps.count("FAILED"),
+        "n": len(ps),
+    }
 
 
 def _gca_curve_vd(vg: float, vds: list[float], p: Any) -> np.ndarray:
-    return np.array([ana.id_gca(vg, v, p) if v != 0.0 else 1.0 for v in vds])
+    return np.array([ana.id_gca(vg, v, p) for v in vds])
 
 
 def format_table(res: dict[str, Any]) -> str:
@@ -535,11 +567,36 @@ def format_table(res: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--quick", action="store_true", help="use the reduced fixture sweeps")
+    parser.add_argument("--json", dest="report_path", type=Path, help="save the fixture report")
+    args = parser.parse_args(argv)
+    available, detail = mz.devsim_status()
+    if available:
+        report = run_study(quick=args.quick)
+        print(format_table(report))
+    else:
+        report = {
+            "status": "unavailable",
+            "all_pass": False,
+            "is_fixture": True,
+            "fidelity": "F0",
+            "classification": "assumed",
+            "mode": "quick" if args.quick else "full",
+            "backend": {"name": "devsim", "version": None, "reason": detail},
+            "config_hash": ext.config_hash(mz.load_config()),
+            "checks": None,
+            "sweeps": None,
+        }
+        print(f"DEVSIM unavailable: {detail}")
+    if args.report_path is not None:
+        args.report_path.write_text(
+            json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+    print(f"Fixture status: {report['status']}")
+    return 0 if report["all_pass"] else 1
+
+
 if __name__ == "__main__":
-    quick = "--quick" in sys.argv
-    r = run_study(quick=quick)
-    print("R:" + format_table(r).replace("\n", "\nR:"))
-    outp = Path(sys.argv[sys.argv.index("--json") + 1]) if "--json" in sys.argv else None
-    if outp:
-        outp.write_text(json.dumps(r, indent=1, default=str))
-    print("R: all_pass", r["all_pass"], "timings", r["timings_s"])
+    raise SystemExit(main())

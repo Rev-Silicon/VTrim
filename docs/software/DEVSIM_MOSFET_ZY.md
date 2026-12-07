@@ -1,6 +1,6 @@
 # DEVSIM z-y double-gate MOSFET (ADR 0006, option (a), step 1)
 
-Status: Phase 2 verification of the numerics. **F0/F1-level, fixture parameters, classical, 2D. Not device evidence.** Nothing here touches `src/vtrim/core/interfaces.py` or `schemas/`; results are plain dicts that mirror the ADR 0005 field names (`IVCurve`: `sweep_V`, `fixed_bias_V`, `currents_A_per_m`, `point_status`, `status`; `ThresholdExtraction`: `method`, `Vth_V`, `criterion_current_A`, `normalization`, `bracket_V`, `n_gap_points`, `config_hash`, `status`).
+Status: **F0 numerical verification with a classical 2D fixture.** The standalone report tracks the sweep biases, signed terminal currents, per-point statuses, and threshold extraction methods. This fixture uses the names described in ADR 0005. Its output is for fixture review.
 
 ## Files
 
@@ -10,19 +10,22 @@ Status: Phase 2 verification of the numerics. **F0/F1-level, fixture parameters,
 | `tcad/devsim/mosfet_zy.py` | DEVSIM 2D z-y drift-diffusion device, continuation, sweeps with per-point status. |
 | `tcad/devsim/mosfet_zy_analytic.py` | Long-channel double-gate gradual-channel reference (pure numpy/scipy). |
 | `tcad/devsim/mosfet_zy_extract.py` | Constant-current and max-gm Vth, subthreshold swing, with ADR 0005 gap rules (pure Python). |
-| `tcad/devsim/mosfet_zy_study.py` | Driver: runs every check below and prints the table. |
+| `tcad/devsim/mosfet_zy_study.py` | Executes the checks and can save a fixture report with the five main sweeps. |
 | `tests/unit/test_devsim_mosfet_zy.py` | Extraction tests on synthetic curves (gap, no-bracket, ambiguous), analytic tests, DEVSIM tests (`needs_devsim`, long ones `slow`). |
 
 ## Setup
 
-WSL2 Ubuntu 22.04, devsim 2.12.0 (`docs/setup/WSL2_ENVIRONMENT_REPORT.md`):
+Run from the repository root in WSL2 Ubuntu 22.04 with the locked DEVSIM 2.12.0 extra. See the [WSL2 environment report](../setup/WSL2_ENVIRONMENT_REPORT.md).
 
-```
+```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell
-uv sync --locked --extra tcad --extra mesh
-uv run --locked python tcad/devsim/mosfet_zy_study.py [--quick] [--json out.json]
-uv run --locked pytest tests/unit/test_devsim_mosfet_zy.py
+uv sync --locked --extra tcad
+report_dir=$(mktemp -d)
+uv run --locked --extra tcad python tcad/devsim/mosfet_zy_study.py --json "$report_dir/fixture-study.json"
+VTRIM_REQUIRE_TCAD=1 uv run --locked --extra tcad pytest -q tests/unit/test_devsim_mosfet_zy.py
 ```
+
+The full fixture currently returns exit 1 and writes its report because four checks failed at the frozen tolerances. The report carries the config hash, backend version, check measurements and limits, and all gate and drain sweeps listed below. Missing or invalid current samples are stored as JSON `null` with a per-point status. If DEVSIM is unavailable, the driver writes an unavailable report and returns exit 1. Add `--quick` for a shorter review run with a reduced bias grid and a report explicitly marked `mode: quick`.
 
 ## Device and model
 
@@ -36,7 +39,7 @@ Normalisation (frozen): I0 = 1e-8 A * (W_eff/L_g), W_eff = 1 um (fixture unit-cu
 
 ## Analytic references and sources
 
-Re-derived (not copied) in `mosfet_zy_analytic.py`; cross-checked in spirit against Codex's read-only `research/notebooks/transport_reference.py` and `research/TRANSPORT_BENCHMARKS.md` (branch `test/transport-reference-benchmarks`), which also specify the long-channel and threshold benchmarks used as a template.
+The analytic reference in `mosfet_zy_analytic.py` uses the benchmark definitions from [the transport notes merged in #31](https://github.com/Rev-Silicon/VTrim/tree/ecf7d7ed358251009fba999590a058f88607413c/research).
 
 - Vertical Poisson-Boltzmann first integral for a symmetric double gate with `n = ni exp((psi-V)/Ut)`, `p = ni exp(-psi/Ut)`, giving psi_s, the surface field, the gate relation `Vg - (phi_m - phi_i) = psi_s + (eps_si/eps_ox) t_ox psi'(h)` and the inversion charge. Y. Taur and T. H. Ning, *Fundamentals of Modern VLSI Devices*, 2nd ed., ch. 3 and 5; S. M. Sze and K. K. Ng, *Physics of Semiconductor Devices*, 3rd ed., ch. 4 and sec. 6.2. The unit test integrates the same ODE independently with `solve_ivp` and matches psi_s, psi' and Qn.
 - Gradual channel approximation with constant mobility: `Id = (mu/L) * integral_0^Vds Qn(Vg, V) dV` (Pao-Sah type, includes diffusion, so it covers subthreshold). Ideal subthreshold swing `(kT/q) ln10 (1 + C_dep/C_ox)`, 59.53 mV/dec at 300 K when the body is fully depleted by the gates (C_dep -> 0).
@@ -77,7 +80,7 @@ Vth (constant current, I0 frozen above): DEVSIM 0.3294 V, GCA reference 0.3326 V
 2. **High-Vds Id-Vg and Id-Vd (10.15 %, 11.7 %), and the 4 % in the linear case.** DEVSIM/GCA current ratio versus Vg (Vds = 50 mV): 1.16 in subthreshold, falling to 1.06 at Vg = 0.5 V and 0.97 at 1.1 V. The excess at low Vg is the shorter effective length: the n+ to channel transition region (a few natural lengths per side) carries current at higher density than the uniform-channel GCA assumes. The deficit at high Vg is the source and drain access resistance, absent from the GCA. Diagnostic, informational only (`L_scaling_diagnostic`): doubling L to 600 nm roughly halves the excess (ratio 1.158 to 1.073 at Vg = 0.14 V; 1.059 to 1.029 at 0.5 V). This is consistent with a fixed effective-length offset of tens of nm, but it is a diagnosis, not a pass: at the pre-registered L = 300 nm the 10 % tolerances for high Vds fail marginally.
 3. **Max-gm.** With constant mobility and no mobility degradation, gm does not roll off, so the maximum slope sits at the edge of the sweep for both DEVSIM and the reference; the extractor correctly returns AMBIGUOUS and `Vth_V = None`. This is a property of this fixture (no gm peak), not a solver bug. The cross-check against max-gm therefore could not be done here; constant-current Vth and SS are the usable extractions. A future step needs mobility degradation or a different linear-extrapolation rule fixed before running.
 
-Tolerances were not modified after seeing results. One three-point probe (Id at Vg = 0, 0.3, 0.5, 1.1 V) was looked at before the formal run to debug the build; the config in `7ddc7e5` predates it and was not changed.
+The config in `7ddc7e5` predates the build debug probe at Vg = 0, 0.3, 0.5 and 1.1 V. The formal run used those pre-registered tolerances.
 
 ## Convergence notes
 
@@ -96,5 +99,5 @@ Build 0.7 s; Id-Vg low Vds 20 s; Id-Vg high Vds 35 s; Id-Vd (3 curves) 46 s; GCA
 - z-y cut only: no lateral wall, no corners, width scaling not tested (ADR 0006 criterion 5 not addressed). Route P (trim film drawn in the geometry) and the 3D pilot are future work; the K-to-Vth mapping is untouched here.
 - All parameters are labelled fixtures; no source calibration. Floating body, no generation (SRH off).
 - Mesh check is two levels (stability only), not a GCI over three levels (ADR 0006 criterion 4 not met).
-- Three of the pre-registered checks failed at L = 300 nm (conservation floor, high-Vds Id agreement, max-gm); they are reported, not waived.
+- Four pre-registered checks failed at L = 300 nm (current conservation, high-Vds Id–Vg agreement, Id–Vd agreement, and max-gm extraction). The report retains all four.
 - F0/F1-level numerical verification of the solver, not device evidence and not experimental validation.
