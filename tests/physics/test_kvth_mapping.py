@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from tests.physics.test_coupling import fixture_mesh
 
+from vtrim.core.interfaces import FloatArray
+from vtrim.device.geometry import CrossSectionDimensions, Tier, TrimWall
+from vtrim.device.mesh import RectilinearMesh, build_cfet_mesh
 from vtrim.electrostatics.coupling import SHARED_CONTROL, extract_coupling
 from vtrim.electrostatics.kvth_mapping import (
     MappingRunStatus,
@@ -25,6 +27,23 @@ from vtrim.electrostatics.kvth_mapping import (
     series_floating_factor,
     threshold_map,
 )
+
+# Same synthetic V1 fixture as tests/physics/test_coupling.py (copied: tests is not a package).
+_EPS_BY_MATERIAL = {"si": 7e-11, "hfo2": 5e-11, "sio2": 2e-11, "hzo": 3e-11}
+_NM = 1e-9
+
+
+def fixture_mesh(
+    subdivisions: int, padding_nm: float = 2, isolation_nm: float = 3, upper_tier: Tier = "n"
+) -> tuple[RectilinearMesh, FloatArray]:
+    dims = CrossSectionDimensions(8 * _NM, 2 * _NM, _NM, _NM, isolation_nm * _NM, padding_nm * _NM)
+    mesh = build_cfet_mesh(
+        "V1", dims, upper_tier=upper_tier, wall=TrimWall(_NM, 2 * _NM), subdivisions=subdivisions
+    )
+    ids = mesh.geometry.region_ids.reshape(mesh.y_edges_m.size - 1, mesh.x_edges_m.size - 1)
+    eps = np.vectorize(lambda r: _EPS_BY_MATERIAL.get(mesh.geometry.materials[int(r)], 1e-11))(ids)
+    return mesh, eps
+
 
 pytestmark = pytest.mark.physics
 
