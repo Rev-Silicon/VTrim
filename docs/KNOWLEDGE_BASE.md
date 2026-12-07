@@ -57,7 +57,7 @@ All outputs are synthetic fixtures unless stated otherwise. Fidelity labels are 
 | `reliability` (retention, endurance, variability) | Stubs (E09 unbuilt) | none | none |
 | `analysis` | Stubs. Matplotlib is declared but unused | none | none |
 | `experiments` | Registry and `e06.py` built; `runner.py`, `monte_carlo.py`, `baselines.py`, `sensitivity.py` are stubs | F0 | `tests/unit/test_e06_run.py` |
-| `execution` (L3: config, executor, run directory, seeds) | Built; serial only (`ProcessExecutor` deferred) | n/a | `tests/unit/test_execution_run.py` |
+| `execution` (L3: config, executor, run directory, seeds) | Built; serial and `ProcessExecutor` (spawn, serial-identical results) | n/a | `tests/unit/test_execution_run.py` |
 | `apps/demo` | Streamlit placeholder | n/a | none |
 
 Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. E07–E10 are unbuilt.

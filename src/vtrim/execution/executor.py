@@ -2,7 +2,7 @@
 
 A job that raises is a FAILED ``JobResult`` carrying the error text; it never becomes zeros and
 never stops the run. ``timeout_s`` is recorded in the spec; the serial executor runs in-process
-and cannot interrupt a target (a process executor will enforce it).
+and cannot interrupt a target, while ``ProcessExecutor`` enforces it per job (status TIMEOUT).
 """
 
 from __future__ import annotations
@@ -10,10 +10,14 @@ from __future__ import annotations
 import importlib
 import json
 import math
+import multiprocessing
 import re
+import threading
 import time
 import traceback
 from collections.abc import Callable
+from concurrent.futures import Future, ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -158,6 +162,35 @@ def _resolve_target(target: str) -> Callable[..., Any]:
     return fn  # type: ignore[no-any-return]
 
 
+def execute_job(spec: JobSpec, runtime: SimulatorRuntime | None) -> JobResult:
+    """Run one job in the current process. Pure in (spec, runtime); never raises for job errors."""
+    job_id = spec.job_id
+    t0 = time.perf_counter()
+    try:
+        out = _resolve_target(spec.target)(dict(spec.inputs), spec.seed, runtime=runtime)
+        if isinstance(out, TargetOutput):
+            dt = time.perf_counter() - t0
+            if out.failed_cases:
+                err = "failed cases: " + ", ".join(out.failed_cases)
+                return JobResult(job_id, SimStatus.FAILED, None, err, dt, None, out)
+            return JobResult(job_id, SimStatus.OK, out.as_json(), None, dt, None, out)
+        if not isinstance(out, dict):
+            raise TypeError(f"target must return a dict, got {type(out).__name__}")
+        json.dumps(out, allow_nan=False)  # outputs must be recordable as strict JSON
+        return JobResult(job_id, SimStatus.OK, out, None, time.perf_counter() - t0)
+    except JobUnavailable as exc:
+        return JobResult(job_id, SimStatus.UNAVAILABLE, None, exc.reason, time.perf_counter() - t0)
+    except Exception as exc:  # any failure is a retained FAILED result, not a crash
+        return JobResult(
+            job_id,
+            SimStatus.FAILED,
+            None,
+            f"{type(exc).__name__}: {exc}",
+            time.perf_counter() - t0,
+            traceback.format_exc(),
+        )
+
+
 class SerialExecutor:
     """Runs each job in-process at submit time; ``result`` returns the stored outcome."""
 
@@ -169,35 +202,7 @@ class SerialExecutor:
         job_id = spec.job_id
         if job_id in self._results:
             raise JobSpecError(f"duplicate job id {job_id!r}")
-        t0 = time.perf_counter()
-        try:
-            out = _resolve_target(spec.target)(dict(spec.inputs), spec.seed, runtime=self._runtime)
-            if isinstance(out, TargetOutput):
-                dt = time.perf_counter() - t0
-                if out.failed_cases:
-                    err = "failed cases: " + ", ".join(out.failed_cases)
-                    res = JobResult(job_id, SimStatus.FAILED, None, err, dt, None, out)
-                else:
-                    res = JobResult(job_id, SimStatus.OK, out.as_json(), None, dt, None, out)
-            else:
-                if not isinstance(out, dict):
-                    raise TypeError(f"target must return a dict, got {type(out).__name__}")
-                json.dumps(out, allow_nan=False)  # outputs must be recordable as strict JSON
-                res = JobResult(job_id, SimStatus.OK, out, None, time.perf_counter() - t0)
-        except JobUnavailable as exc:
-            res = JobResult(
-                job_id, SimStatus.UNAVAILABLE, None, exc.reason, time.perf_counter() - t0
-            )
-        except Exception as exc:  # any failure is a retained FAILED result, not a crash
-            res = JobResult(
-                job_id,
-                SimStatus.FAILED,
-                None,
-                f"{type(exc).__name__}: {exc}",
-                time.perf_counter() - t0,
-                traceback.format_exc(),
-            )
-        self._results[job_id] = res
+        self._results[job_id] = execute_job(spec, self._runtime)
         return JobHandle(job_id)
 
     def result(self, handle: JobHandle) -> JobResult:
@@ -207,20 +212,102 @@ class SerialExecutor:
             raise KeyError(f"unknown job {handle.job_id!r}") from None
 
 
+def _worker_run(spec: JobSpec, runtime: SimulatorRuntime | None) -> JobResult:
+    """Entry point inside a spawned worker: enforce the per-job timeout, then run the job.
+
+    The job runs in a daemon thread so a hung target becomes a TIMEOUT result instead of
+    blocking the pool; the stuck thread cannot be killed and dies with the worker process.
+    """
+    box: list[JobResult] = []
+    t0 = time.perf_counter()
+    th = threading.Thread(target=lambda: box.append(execute_job(spec, runtime)), daemon=True)
+    th.start()
+    th.join(spec.timeout_s)
+    if box:
+        return box[0]
+    return JobResult(
+        spec.job_id,
+        SimStatus.TIMEOUT,
+        None,
+        f"timeout after {spec.timeout_s} s",
+        time.perf_counter() - t0,
+    )
+
+
 class ProcessExecutor:
-    """Local multiprocessing executor: interface only in v0.1 (ADR 0004 section 3)."""
+    """Local multiprocessing executor (``spawn`` start method: same on Windows and Linux).
 
-    def __init__(self, max_workers: int = 1) -> None:
-        raise NotImplementedError(
-            "ProcessExecutor is not implemented yet; it arrives when E08 needs it "
-            "(docs/decisions/0004-execution-environment.md section 3)"
-        )
+    Results are identical to ``SerialExecutor`` because a job depends only on its ``JobSpec``
+    (seed included) and the runtime; the caller collects results by handle, in submit order.
+    A job error, timeout or worker crash becomes that job's status, never a pool crash.
+    """
 
-    def submit(self, spec: JobSpec) -> JobHandle:  # pragma: no cover
-        raise NotImplementedError
+    def __init__(self, max_workers: int = 1, runtime: SimulatorRuntime | None = None) -> None:
+        if isinstance(max_workers, bool) or not isinstance(max_workers, int) or max_workers < 1:
+            raise ValueError(f"max_workers must be an int >= 1, got {max_workers!r}")
+        self.max_workers = max_workers
+        self._runtime = runtime
+        self._pool: ProcessPoolExecutor | None = None
+        self._futures: dict[str, Future[JobResult]] = {}
+        self._results: dict[str, JobResult] = {}
 
-    def result(self, handle: JobHandle) -> JobResult:  # pragma: no cover
-        raise NotImplementedError
+    def _get_pool(self) -> ProcessPoolExecutor:
+        if self._pool is None:
+            self._pool = ProcessPoolExecutor(
+                self.max_workers, mp_context=multiprocessing.get_context("spawn")
+            )
+        return self._pool
+
+    def submit(self, spec: JobSpec) -> JobHandle:
+        job_id = spec.job_id
+        if job_id in self._futures or job_id in self._results:
+            raise JobSpecError(f"duplicate job id {job_id!r}")
+        try:
+            self._futures[job_id] = self._get_pool().submit(_worker_run, spec, self._runtime)
+        except Exception as exc:  # broken pool or unpicklable spec: a status, not a crash
+            self._discard_pool()
+            self._results[job_id] = JobResult(
+                job_id, SimStatus.FAILED, None, f"submit failed: {type(exc).__name__}: {exc}", 0.0
+            )
+        return JobHandle(job_id)
+
+    def _discard_pool(self) -> None:
+        if self._pool is not None:
+            self._pool.shutdown(wait=False, cancel_futures=True)
+            self._pool = None
+
+    def result(self, handle: JobHandle) -> JobResult:
+        job_id = handle.job_id
+        if job_id in self._results:
+            return self._results[job_id]
+        try:
+            fut = self._futures.pop(job_id)
+        except KeyError:
+            raise KeyError(f"unknown job {job_id!r}") from None
+        try:
+            res = fut.result()
+        except BrokenProcessPool as exc:
+            self._discard_pool()  # later submissions get a fresh pool
+            res = JobResult(
+                job_id, SimStatus.FAILED, None, f"worker process died: {exc}", 0.0, None
+            )
+        except Exception as exc:  # e.g. unpicklable result
+            res = JobResult(
+                job_id, SimStatus.FAILED, None, f"{type(exc).__name__}: {exc}", 0.0, None
+            )
+        self._results[job_id] = res
+        return res
+
+    def close(self) -> None:
+        if self._pool is not None:
+            self._pool.shutdown(wait=True, cancel_futures=True)
+            self._pool = None
+
+    def __enter__(self) -> ProcessExecutor:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
 
 
 def select_executor(
@@ -230,5 +317,5 @@ def select_executor(
     if name == "serial":
         return SerialExecutor(runtime)
     if name == "process":
-        return ProcessExecutor(max_workers)
+        return ProcessExecutor(max_workers, runtime)
     raise ValueError(f"unknown executor {name!r}")

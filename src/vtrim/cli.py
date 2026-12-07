@@ -19,7 +19,7 @@ from vtrim.core.results import RunManifest, RunStatus
 from vtrim.execution.artifacts import new_run_id, read_manifest, utc_now_iso
 from vtrim.execution.config import ENV_VARS, ExecutionConfigError, ResolvedConfig, resolve_config
 from vtrim.execution.environment import capture_environment, python_ok
-from vtrim.execution.executor import JobSpec, select_executor
+from vtrim.execution.executor import JobSpec, ProcessExecutor, select_executor
 from vtrim.execution.loading import config_sha256
 from vtrim.execution.probes import ProbeResult, run_probes
 from vtrim.execution.rundir import RunDirectory
@@ -251,10 +251,13 @@ def _run_jobs(
     failed: list[str] = []
     metrics: dict[str, float | None] = {}
     unavailable = 0
+    handles = []
     for i in range(n_samples):
         spec = JobSpec(experiment_id, i, target, {}, sample_seed(master_seed, i), runtime.timeout_s)
         run.log_event("job_submitted", job_id=spec.job_id)
-        result = executor.result(executor.submit(spec))
+        handles.append(executor.submit(spec))
+    for handle in handles:  # collected in sample order, so parallel runs record like serial ones
+        result = executor.result(handle)
         run.record_job(result)
         if result.status is SimStatus.UNAVAILABLE:
             unavailable += 1
@@ -263,6 +266,8 @@ def _run_jobs(
         if result.target_output is not None:  # partial metrics are kept for FAILED jobs too
             tag = f"{result.job_id}." if n_samples > 1 else ""
             metrics.update({f"{tag}{k}": v for k, v in result.target_output.metrics.items()})
+    if isinstance(executor, ProcessExecutor):
+        executor.close()
     done = n_samples - len(failed)
     status = _roll_up(done, unavailable, n_samples)
     return run.finish(status, metrics=metrics or None, warnings=failed, sample_count_completed=done)
