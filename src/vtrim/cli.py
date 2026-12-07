@@ -10,6 +10,7 @@ import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from vtrim import __version__
 from vtrim.circuit.ngspice import SimulatorRuntime
@@ -19,7 +20,7 @@ from vtrim.core.results import RunManifest, RunStatus
 from vtrim.execution.artifacts import new_run_id, read_manifest, utc_now_iso
 from vtrim.execution.config import ENV_VARS, ExecutionConfigError, ResolvedConfig, resolve_config
 from vtrim.execution.environment import capture_environment, python_ok
-from vtrim.execution.executor import JobSpec, select_executor
+from vtrim.execution.executor import JobSpec, _resolve_target, select_executor
 from vtrim.execution.loading import config_sha256
 from vtrim.execution.probes import ProbeResult, run_probes
 from vtrim.execution.rundir import RunDirectory
@@ -209,7 +210,10 @@ def cmd_run(args: argparse.Namespace) -> int:
                     "samples": n_samples,
                 }
             )
-            final = _run_jobs(run, exp.experiment_id, exp.target, n_samples, args.seed, rc, runtime)
+            final = _run_jobs(
+                run, exp.experiment_id, exp.target, exp.aggregate, n_samples, args.seed, rc,
+                runtime,
+            )  # fmt: skip
     except Exception as exc:  # RunDirectory already wrote a failed manifest with the error
         print(f"{exp.experiment_id}: run crashed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
@@ -234,6 +238,7 @@ def _run_jobs(
     run: RunDirectory,
     experiment_id: str,
     target: str | None,
+    aggregate: str | None,
     n_samples: int,
     master_seed: int,
     rc: ResolvedConfig,
@@ -250,6 +255,7 @@ def _run_jobs(
     executor = select_executor(executor_name, workers, runtime)
     failed: list[str] = []
     metrics: dict[str, float | None] = {}
+    records: list[dict[str, Any] | None] = []  # per-sample records for an optional reducer
     unavailable = 0
     for i in range(n_samples):
         spec = JobSpec(experiment_id, i, target, {}, sample_seed(master_seed, i), runtime.timeout_s)
@@ -263,6 +269,13 @@ def _run_jobs(
         if result.target_output is not None:  # partial metrics are kept for FAILED jobs too
             tag = f"{result.job_id}." if n_samples > 1 else ""
             metrics.update({f"{tag}{k}": v for k, v in result.target_output.metrics.items()})
+        out = result.target_output
+        records.append(
+            None if out is None else {"metrics": out.metrics, **out.data.get("sample", {})}
+        )
+    if aggregate is not None:
+        reducer = _resolve_target(aggregate)
+        metrics.update({f"agg.{k}": v for k, v in reducer(records).items()})
     done = n_samples - len(failed)
     status = _roll_up(done, unavailable, n_samples)
     return run.finish(status, metrics=metrics or None, warnings=failed, sample_count_completed=done)
