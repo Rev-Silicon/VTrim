@@ -85,20 +85,22 @@ The config in `7ddc7e5` predates the build debug probe at Vg = 0, 0.3, 0.5 and 1
 
 ### Reporting deviations from the original driver
 
+The full WSL2 report for `a1dc807` has SHA-256 `5c872b562d3c5f25dfb73df3a9869f22902c18823c09811efd8b0f694cf5f1b8`. This identifies the recorded report, including its run timings. The replay again returned 13 passes and four failures at the frozen config hash. [Replay record](https://github.com/Rev-Silicon/VTrim/pull/39#issuecomment-7498564934)
+
 - When swing extraction fails, the report now retains the existing ideal-swing check as failed with a null measurement. The original driver omitted that row in its missing-data branch. The full replay populated both swing comparisons and retained the original 17 outcomes.
 - The reported GCA current at zero drain bias now comes from the analytic function and is zero. The original driver used a value of 1 A/m as a placeholder. Both drivers exclude zero drain bias from the relative-error check.
 - Fatal exceptions at the CLI boundary produce a failed report with null checks and sweeps. The traceback stays on stderr. Only native DEVSIM errors are retried during bias continuation.
 
-### Proposed follow-up checks for lead review
+### Lead-approved follow-up scope
 
-These proposals preserve the frozen result above. Set and record any new numerical limits and analysis windows before the follow-up sweeps.
+The project lead approved all four follow-up directions on December 7, 2026. The frozen result above remains the reference. Before each follow-up run, record its numerical limits, analysis windows and control conditions in a dated commit. [Lead decision](https://github.com/Rev-Silicon/VTrim/pull/39#issuecomment-7498601250)
 
 | Frozen failure | Proposed follow-up |
 |---|---|
 | Deep-subthreshold current conservation | Establish an absolute floor from separate equilibrium, bias-reversal and solver-precision controls. Then pre-register a mixed absolute and relative bound on `abs(Is + Id)`. Report the original relative residual alongside it, including near cutoff. |
-| High-drain Id–Vg comparison | Use a gate-length series at fixed bias and separate the intrinsic channel voltage drop from the source and drain extensions. Pre-register the length and inversion windows for the GCA comparison. Keep the original 300 nm sweep as a reference. |
-| Id–Vd comparison | Extract access resistance independently from low-field control runs and use it to predict the internal drain bias. Compare the corrected reference against held-out drain sweeps and retain the uncorrected comparison. |
-| Max-gm threshold | Use constant-current Vth for the constant-mobility fixture. Retain the ambiguous max-gm result. Pre-register a separate fixture for that extractor with a justified mobility roll-off and a sweep covering an interior gm peak. |
+| High-drain Id–Vg comparison | Use a gate-length series at fixed bias and separate the intrinsic channel voltage drop from the source and drain extensions. Pre-register fresh lengths beyond the existing 300 nm and 600 nm cases and the inversion windows for the GCA comparison. |
+| Id–Vd comparison | Fit access resistance only to low-field control runs and use it to predict the internal drain bias. Keep the evaluation drain sweeps out of the fit and report both corrected and uncorrected comparisons. |
+| Max-gm threshold | Use constant-current Vth for the constant-mobility fixture and retain the ambiguous max-gm result. Pre-register a separate fixture with an independently justified mobility roll-off and a sweep covering an interior gm peak. |
 
 ## Convergence notes
 

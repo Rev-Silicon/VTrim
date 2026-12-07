@@ -342,11 +342,11 @@ def test_study_cli_records_unexpected_fatal_failure(
     assert report["status"] == "failed" and report["all_pass"] is False
     assert report["checks"] is None and report["sweeps"] is None
     assert (report["config_hash"] is None) == (stage == "config")
-    assert report["backend"]["reason"] in {
-        "unexpected fixture error",
-        "Out of range float values are not JSON compliant: nan",
-        "Out of range float values are not JSON compliant",
-    }
+    reason = report["backend"]["reason"]
+    if stage == "report":
+        assert reason.startswith("Out of range float values are not JSON compliant")
+    else:
+        assert reason == "unexpected fixture error"
     assert "Traceback" in capsys.readouterr().err
 
 
