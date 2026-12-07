@@ -6,9 +6,9 @@ import importlib
 import os
 import platform
 import shutil
+import sys
 from collections.abc import Iterator
 from types import FrameType
-import sys
 
 import pytest
 
