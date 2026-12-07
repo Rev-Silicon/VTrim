@@ -15,8 +15,8 @@
 | Xu 2024 | J. Appl. Phys. 136:104101, doi:10.1063/5.0218693 | Publisher page; licence not confirmed | Full text of the minimal page; no numeric fit values in text |
 | Lancaster 2022 | arXiv 2312.08956 (APL 120:022901 per listing) | arXiv | Full text, no numeric fit values |
 | Koduru 2025 | arXiv 2506.06222 (preprint) | CC BY 4.0 | Section VI and abstract |
-| Alessandri 2018 (existing row) | IEEE EDL, doi:10.1109/LED.2018.2872124 | Author copy at strand.nd.edu | Full text, re-checked: Ps = 26.4 uC/cm^2, tau = 236 ns, Ea = 2.42 MV/cm, exponents 3.73 and 2.06 |
-| Park 2026 | Nat. Commun., doi:10.1038/s41467-026-78705-4 (inferred from URL) | Open access | **Abstract only** (body did not render) |
+| Alessandri 2018 (existing row) | IEEE EDL, doi:10.1109/LED.2018.2872124 | Author copy at strand.nd.edu | Values (Ps 26.4 uC/cm^2, tau 236 ns, Ea 2.42 MV/cm, exponents 3.73 and 2.06) were read from that copy in this pass. The reviewer's later fetch of the same URL returned 404, so they are not independently re-verified; confirm against the IEEE version |
+| Park 2026 | Nat. Commun., doi:10.1038/s41467-026-78705-4 (resolves in Crossref, issued 2026-10-29, CC BY) | Open access | **Abstract only** (body did not render) |
 | Peng 2025 | arXiv 2508.01707 (TiN/HZO/TiN, 5/9/20 nm) | arXiv | Full text, but only qualitative thickness trends and figures; no Ec numbers in text |
 | Chiang 2025, Liang 2026, Jadhav 2025 | arXiv 2507.12353, 2602.02957, 2510.27095 | arXiv | **Abstract only**; no stack or fit numbers in abstracts |
 
@@ -90,13 +90,13 @@ All four stay `assumed` (literature-anchored sweeps) until the lead approves. No
 | --- | --- | --- | --- |
 | `hzo.coercive_field_positive` | Nominal 1.1e8 V/m; sensitivity range 0.6e8 to 1.5e8 V/m | assumed, literature-anchored | 10 nm values 1.0 to 1.5 MV/cm (3 full-text sources); the low end is a 5 nm abstract-only value. The current sweep of 0.8e8 to 2.0e8 in the config covers all but the 0.62 MV/cm point |
 | `hzo.coercive_field_negative` | Nominal -1.0e8 V/m; sensitivity range -1.5e8 to -0.6e8 V/m | assumed, literature-anchored | Keep as an independent signed branch. Imprint (centre of the loop) range -0.05 to +0.27 MV/cm; sign depends on stack and history. Using Ec- = Ec+ - 2*offset-type rules would mis-state the evidence |
-| `hzo.saturation_polarization` | Nominal 0.20 C/m^2; range 0.14 to 0.27 C/m^2 | assumed, literature-anchored | Half-swing for 10 nm class; 0.264 is W/W NLS fit, 0.14 is a TiN half-swing, 0.158 is a 5 nm TiN half-swing (abstract only). Resolve the Pr versus 2Pr convention first |
+| `hzo.saturation_polarization` | Nominal 0.20 C/m^2 (an unsourced midpoint, not a measured or fitted value); range 0.125 to 0.27 C/m^2 | assumed, literature-anchored | Half-swing for 10 nm class; 0.264 is W/W NLS fit, 0.14 is a TiN half-swing, 0.158 is a 5 nm TiN half-swing (abstract only). The lower bound 0.125 covers the case where the 25 and 26 uC/cm^2 values are 2Pr; if they are half-swing values the range narrows to 0.14 to 0.27. Resolve the Pr versus 2Pr convention first |
 | `hzo.switching_time_constant` | Do not set a stand-alone tau. Use the Alessandri set (tau_inf 236 ns, Ea 2.42 MV/cm, exponent 3.73) as one joint option, and the Kondratyuk set (t_inf 0.1 ns, alpha 13 MV/cm) as a separate, incompatible option | assumed | Two parameterisations differ by three orders of magnitude in tau_inf; no TiN/HZO/TiN numeric fit is available. A pulse-length sweep of 1 ns to 10 us covers both |
 
 ## Open issues
 
 1. Pr versus 2Pr convention in Kondratyuk 2022 and Chouprik 2023 (checked the text; not stated).
-2. Park 2026 body (Ec, tau, NLS fit for 5 nm TiN) is unread; DOI inferred from the URL.
+2. Park 2026 body (Ec, tau, NLS fit for 5 nm TiN) is unread (abstract only).
 3. Primary source for the -1.75 MV/cm rise at 5 nm is unread (Lyu et al. VLSI 2019 is a candidate; its numbers sit in figures).
 4. Numeric log tau1 and omega for TiN/HZO/TiN (Xu 2024, Lancaster 2022) are only in figures or supplement.
 5. MFIS retention and depolarization data on Si with a SiO2 interlayer are not retrieved.
