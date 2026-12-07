@@ -68,4 +68,16 @@ jobs:
         # gmsh wheel: libGLU/libXcursor; devsim wheel: dlopens libopenblas.so, liblapack.so, libblas.so
         run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libxcursor1 libopenblas-dev liblapack-dev libblas-dev
       - run: uv sync --locked --extra tcad --extra mesh
+      - name: TEMP diagnostics
+        run: |
+          lscpu | grep -E 'Model name' || true
+          for f in avx2 avx512f avx512vl fma; do lscpu | grep -qw $f && echo "cpu has $f" || echo "cpu lacks $f"; done
+          dpkg -l | grep -i openblas || true
+          uv pip list 2>/dev/null | grep -i devsim || true
+          ls -l /usr/lib/x86_64-linux-gnu/libopenblas* || true
+      - name: TEMP FPE trace
+        continue-on-error: true
+        env:
+          VTRIM_FPE_TRACE: "1"
+        run: uv run --locked --extra tcad --extra mesh pytest -q -s -x tests/physics/test_devsim_polarized_stack.py tests/unit/test_devsim_moscap.py
       - run: uv run --locked --extra tcad --extra mesh pytest -q -rP -m "needs_devsim or needs_gmsh"

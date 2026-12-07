@@ -6,6 +6,8 @@ import importlib
 import os
 import platform
 import shutil
+from collections.abc import Iterator
+from types import FrameType
 import sys
 
 import pytest
@@ -93,3 +95,39 @@ def _clear_stray_fp_flags(nodeid: str) -> None:
 def ngspice_runtime() -> SimulatorRuntime:
     """Runtime resolved from the execution config (as `vtrim run` does), for real-ngspice tests."""
     return simulator_runtime(resolve_config({}, os.environ))
+
+
+@pytest.fixture(autouse=True)
+def _fpe_trace(request: pytest.FixtureRequest) -> Iterator[None]:
+    """TEMP diagnostic (VTRIM_FPE_TRACE=1): report the first line after which FE_INVALID is set."""
+    nodeid = request.node.nodeid
+    selected = "test_devsim_polarized_stack.py" in nodeid or (
+        "test_devsim_moscap.py" in nodeid and "test_surface_potential_and_charge" in nodeid
+    )
+    libm_name = ctypes.util.find_library("m") if sys.platform == "linux" else None
+    if os.environ.get("VTRIM_FPE_TRACE") != "1" or not selected or libm_name is None:
+        yield
+        return
+    libm = ctypes.CDLL(libm_name)
+    fe_invalid = 0x01
+    last: list[tuple[str, int]] = [("<start>", 0)]
+    done: list[bool] = [False]
+
+    def local(frame: FrameType, event: str, arg: object) -> object:
+        if not done[0] and libm.fetestexcept(fe_invalid):
+            libm.feclearexcept(fe_invalid)
+            done[0] = True
+            msg = f"vtrim-fpe-trace: FE_INVALID set after {last[0][0]}:{last[0][1]} in {nodeid}"
+            print(msg, file=sys.__stderr__, flush=True)
+        last[0] = (frame.f_code.co_filename, frame.f_lineno)
+        return local
+
+    def glob(frame: FrameType, event: str, arg: object) -> object:
+        return local
+
+    libm.feclearexcept(0x3D)
+    sys.settrace(glob)
+    try:
+        yield
+    finally:
+        sys.settrace(None)
