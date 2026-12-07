@@ -53,3 +53,14 @@ def spawn_child_then_hang(inputs: dict[str, Any], seed: int, runtime: Any = None
     subprocess.Popen([sys.executable, "-c", code, str(inputs["delay"]), inputs["marker"]])
     time.sleep(60)
     return {}
+
+
+def leave_grandchild_and_return(
+    inputs: dict[str, Any], seed: int, runtime: Any = None
+) -> dict[str, Any]:
+    import subprocess
+    import sys
+
+    code = "import time,sys; time.sleep(float(sys.argv[1])); open(sys.argv[2],'w').write('orphan')"
+    subprocess.Popen([sys.executable, "-c", code, str(inputs["delay"]), inputs["marker"]])
+    return {"ok": 1.0}

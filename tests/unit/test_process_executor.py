@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import multiprocessing
+import os
 import time
 from pathlib import Path
 
@@ -163,3 +164,15 @@ def test_timeout_must_be_finite_and_positive() -> None:
     for bad in (float("inf"), float("nan"), 0, -1.0):
         with pytest.raises(JobSpecError):
             JobSpec("EX", 0, T + "draw", {}, 1, bad)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="process groups are POSIX-only")
+def test_grandchild_left_by_exited_job_is_killed(tmp_path: Path) -> None:
+    marker = tmp_path / "leftover.txt"
+    spec = JobSpec(
+        "EX", 0, T + "leave_grandchild_and_return", {"delay": 4.0, "marker": str(marker)}, 1, 60.0
+    )
+    with ProcessExecutor(1) as ex:
+        assert ex.result(ex.submit(spec)).status is SimStatus.OK
+    time.sleep(5.0)
+    assert not marker.exists()

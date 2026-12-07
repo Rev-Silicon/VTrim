@@ -236,18 +236,24 @@ def _child_main(conn: Connection, spec: JobSpec, runtime: SimulatorRuntime | Non
 
 
 def _kill_tree(proc: BaseProcess) -> None:
-    """Kill a job process and everything it spawned (e.g. ngspice), then reap it."""
+    """Kill a job process and everything it spawned (e.g. ngspice), then reap it.
+
+    Safe to call after the job process has exited: a surviving grandchild keeps the process
+    group alive, so the group kill still reaches it. If the group does not exist yet (the child
+    has not reached ``setsid``, so it has spawned nothing), only the child itself is killed.
+    """
     pid = proc.pid
-    if pid is not None and proc.is_alive():
+    if pid is not None:
         if sys.platform == "win32":
-            subprocess.run(
-                ["taskkill", "/PID", str(pid), "/T", "/F"],
-                capture_output=True,
-                check=False,
-                timeout=30,
-            )
+            if proc.is_alive():
+                subprocess.run(
+                    ["taskkill", "/PID", str(pid), "/T", "/F"],
+                    capture_output=True,
+                    check=False,
+                    timeout=30,
+                )
         else:
-            with contextlib.suppress(OSError):
+            with contextlib.suppress(OSError):  # ProcessLookupError: no such group
                 os.killpg(pid, signal.SIGKILL)  # the child called setsid, so pgid == pid
     if proc.is_alive():
         proc.kill()
@@ -326,9 +332,8 @@ class ProcessExecutor:
                 ready, res = True, self._died(r)
             if ready:
                 assert res is not None
-                r.proc.join(10)
-                if r.proc.is_alive():
-                    _kill_tree(r.proc)
+                r.proc.join(1)
+                _kill_tree(r.proc)  # also reaps solver children the job left behind
                 self._finish(job_id, res)
             elif not r.proc.is_alive():
                 self._finish(job_id, self._died(r))
