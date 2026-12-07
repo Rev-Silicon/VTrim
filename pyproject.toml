@@ -60,5 +60,6 @@ markers = [
     "slow: long-running (nightly)",
     "needs_ngspice: requires ngspice on PATH",
     "needs_devsim: requires an importable devsim (extra tcad)",
+    "needs_osdi_bsimcmg: requires a built bsimcmg.osdi (tcad/compact/fetch_build_bsimcmg_osdi.sh) and ngspice with OSDI",
     "needs_gmsh: requires an importable gmsh and devsim (extras mesh, tcad)",
 ]

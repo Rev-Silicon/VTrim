@@ -23,9 +23,8 @@ Derivation sources
     Fundamentals of Modern VLSI Devices, 2nd ed., sec. 2.2 (surface potential, 2*phi_F threshold,
     Vg - Vfb = ps - Qs/Cox). Re-derived here; the closed form is also cross-checked by direct ODE
     integration in tests/unit/test_moscap_analytic.py.
-  - Independent cross-check of the same formulas (read-only, not copied): the analytic fixtures
-    in research/notebooks/transport_reference.py and research/TRANSPORT_BENCHMARKS.md on branch
-    test/transport-reference-benchmarks.
+  - Independent comparison: research/notebooks/transport_reference.py and
+    research/TRANSPORT_BENCHMARKS.md at ecf7d7ed358251009fba999590a058f88607413c (#31).
 """
 
 from __future__ import annotations

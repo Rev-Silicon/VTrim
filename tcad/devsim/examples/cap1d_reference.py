@@ -15,6 +15,8 @@ Analytic check: a parallel-plate capacitor, C = eps * A / d, so Q = eps * A * V 
 from __future__ import annotations
 
 import itertools
+import uuid
+from types import ModuleType
 from typing import Any
 
 EPS0_F_PER_CM = 8.85e-14  # the value used by the official example (not CODATA)
@@ -37,8 +39,27 @@ def capacitance_1d(
     """Solve 1D Laplace between two metal contacts; return numbers and the analytic value."""
     import devsim as d
 
-    n = next(_counter)
-    mesh, device, region = f"cap1d_mesh_{n}", f"cap1d_dev_{n}", "MyRegion"
+    n = f"{next(_counter)}_{uuid.uuid4().hex[:8]}"
+    mesh, device = f"cap1d_mesh_{n}", f"cap1d_dev_{n}"
+    try:
+        return _capacitance_1d(d, mesh, device, length_cm, rel_perm, bias_v, spacing_cm)
+    finally:
+        if device in d.get_device_list():
+            d.delete_device(device=device)
+        if mesh in d.get_mesh_list():
+            d.delete_mesh(mesh=mesh)
+
+
+def _capacitance_1d(
+    d: ModuleType,
+    mesh: str,
+    device: str,
+    length_cm: float,
+    rel_perm: float,
+    bias_v: float,
+    spacing_cm: float,
+) -> dict[str, Any]:
+    region = "MyRegion"
     d.create_1d_mesh(mesh=mesh)
     d.add_1d_mesh_line(mesh=mesh, pos=0.0, ps=spacing_cm, tag="contact1")
     d.add_1d_mesh_line(mesh=mesh, pos=length_cm, ps=spacing_cm, tag="contact2")

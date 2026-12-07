@@ -137,3 +137,43 @@ def test_doctor_functional_flag_prints_probes_and_exit_code(
     results[0] = ProbeResult("devsim", "broken", "RuntimeError: no BLAS")
     assert main(["doctor", "--functional"]) == 1
     assert "[broken] devsim functional: RuntimeError: no BLAS" in capsys.readouterr().out
+
+
+def test_devsim_nonfinite_or_nonpositive_analytic_is_broken() -> None:
+    for c_an in (0.0, -1.0, float("nan"), float("inf")):
+        out = _marked(version="2.12.0", c_sim=3.4515e-13, c_analytic=c_an)
+        assert probe_devsim(runner=_fake(out), find_spec=_PRESENT).status == "broken"
+    out = _marked(version="2.12.0", c_sim=float("nan"), c_analytic=3.4515e-13)
+    assert probe_devsim(runner=_fake(out), find_spec=_PRESENT).status == "broken"
+
+
+def test_ngspice_nonfinite_operating_point_is_broken() -> None:
+    for v in (float("nan"), float("inf")):
+        r = probe_ngspice(Path("ng"), deck_runner=_deck_runner(SimStatus.OK, v=v))
+        assert r.status == "broken"
+
+
+def test_ngspice_probe_osdi_path_is_relative_to_fresh_probe_dir() -> None:
+    seen: dict[str, Any] = {}
+
+    def run(deck: str, d: Path, _rt: SimulatorRuntime) -> NgspiceRun:
+        seen["deck"], seen["listing"] = deck, sorted(p.name for p in d.iterdir())
+        return NgspiceRun(SimStatus.OK, {"v(1)": np.array([1.0])}, "v(1)", {"stdout": ""})
+
+    probe_ngspice(Path("ng"), deck_runner=run)
+    line = next(ln for ln in seen["deck"].splitlines() if ln.startswith("pre_osdi"))
+    name = line.split()[1]
+    assert not Path(name).is_absolute() and "/" not in name and "\\" not in name
+    assert name not in seen["listing"]
+
+
+def test_functional_ok_with_require_ngspice() -> None:
+    from vtrim.cli import functional_ok
+
+    ok_ng = ProbeResult("ngspice", "ok", ".op solved")
+    dead_ng = ProbeResult("ngspice", "unavailable", "cannot start")
+    broken = ProbeResult("devsim", "broken", "no BLAS")
+    assert functional_ok([ok_ng], require_ngspice=True)
+    assert not functional_ok([dead_ng], require_ngspice=True)
+    assert functional_ok([dead_ng], require_ngspice=False)
+    assert not functional_ok([ok_ng, broken], require_ngspice=False)

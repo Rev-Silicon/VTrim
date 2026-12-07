@@ -679,3 +679,11 @@ paper whose exact title was ambiguous, a "Ferroelectric FinFET" sidewall-spacer 
 a USPTO snippet, and the following snippet-only items from the teammate docs: the Abu Rahma 28 nm
 SRAM quote, the Fraunhofer and MRS low-temperature HZO abstracts, the Senapati CRPS 2026 retention
 paper, a 36kr trade report and vendor or slide-deck pages. Add them only after verifying them.
+
+## H-10 source checks
+
+- Loubet et al. report intra-tier sheet dimensions and distinguish layout widths from process data. [Paper](https://doi.org/10.23919/VLSIT.2017.7998183).
+- Agrawal et al. report RibbonFET thickness-dependent mobility, threshold and resistance. [Paper](https://doi.org/10.1109/IEDM50854.2024.10873367).
+- Gaskins et al. report film capacitance in Table II. Dunlap and Watters directly measure bulk Si. [Film study](https://doi.org/10.1149/2.0091710jss) · [Si measurement](https://doi.org/10.1103/PhysRev.92.1396).
+- Alessandri et al. report a jointly fitted W/HZO/W switching profile. Takagi et al. report (100) planar inversion mobilities. [Switching](https://doi.org/10.1109/LED.2018.2872124) · [Mobility](https://doi.org/10.1109/16.337449).
+- Shahin et al. report single-device TCAD threshold spreads for separate variability scenarios. [Paper](https://doi.org/10.1109/JXCDC.2025.3568622).
