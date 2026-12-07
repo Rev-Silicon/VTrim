@@ -1,54 +1,54 @@
-# Record DOI + table/figure + sample conditions before changing classification.
+# H-10 values:. Record DOI + table/figure + sample conditions before changing classification.
 schema_version: 0.1.0
 material_id: hzo
 description: Hf0.5Zr0.5O2 ferroelectric trim layer
 parameters:
 - parameter_id: hzo.relative_permittivity
-  value: null
+  value: 30
   unit: '1'
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'registry: hzo.relative_permittivity.src1 (doi:10.1021/acsomega.2c06237; Section 3 (Eq. 1 discussion): HZO dielectric constant ~30 (TiO2 ~42))'
   uncertainty: null
-  applicability: stack geometry and temperature TBD
+  applicability: 'Use as a background capacitance sensitivity; 30 is a literature input to an MFM voltage-divider calculation. sweep 20 to 40 1 (assumed sweep)'
 - parameter_id: hzo.remanent_polarization
-  value: null
+  value: 0.14
   unit: C/m^2
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'registry: hzo.remanent_polarization.src1 (doi:10.1021/acsomega.2c06237; Fig. 4b and Section 3 text: woken-up 2Pr ~28 uC/cm^2)'
   uncertainty: null
-  applicability: stack geometry and temperature TBD
+  applicability: 'MFM half-loop swing after wake-up, under a symmetric remanence approximation. Probe zero to the MFM magnitude for each retained-state sign. sweep 0 to 0.14 C/m^2 (assumed sweep)'
 - parameter_id: hzo.coercive_field_positive
   value: null
   unit: V/m
   classification: unresolved
   source: null
   uncertainty: null
-  applicability: stack geometry and temperature TBD
+  applicability: 'Unresolved in H-10 proposal: Use only in an assumed loop-width sensitivity until wall data exists; preserve branch asymmetry. Candidate evidence (not adopted): hzo.coercive_field_positive.tin_mfm. sweep 80000000 to 200000000 V/m (assumed sweep)'
 - parameter_id: hzo.coercive_field_negative
   value: null
   unit: V/m
   classification: unresolved
   source: null
   uncertainty: null
-  applicability: stack geometry and temperature TBD
+  applicability: 'Unresolved in H-10 proposal: Signed negative branch, linked to positive branch via loop width and imprint. Candidate evidence (not adopted): hzo.coercive_field_negative.tin_mfm. sweep -200000000 to -80000000 V/m (assumed sweep)'
 - parameter_id: hzo.saturation_polarization
   value: null
   unit: C/m^2
   classification: unresolved
   source: null
   uncertainty: null
-  applicability: stack geometry and temperature TBD
+  applicability: 'Unresolved in H-10 proposal: Assumed switching amplitude sweep anchored by TiN remanence and W NLS amplitude. Keep the two capacitor profiles independent. Candidate evidence (not adopted): hzo.saturation_polarization.src1 hzo.remanent_polarization.src1. sweep 0.14 to 0.27 C/m^2 (assumed sweep)'
 - parameter_id: hzo.switching_time_constant
   value: null
   unit: s
   classification: unresolved
   source: null
   uncertainty: null
-  applicability: stack geometry and temperature TBD
+  applicability: 'Unresolved in H-10 proposal: NLS tau-infinity is a fit for W/HZO/W; sweep field and pulse duration together in that profile. Obtain a same-stack kinetic fit. Candidate evidence (not adopted): hzo.switching_time_constant.src1.'
 - parameter_id: hzo.thickness_nominal
-  value: null
+  value: 1.0e-08
   unit: m
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'registry: hzo.thickness_nominal.tin_mfm (doi:10.1021/acsomega.2c06237; Methods and Fig. 6c)'
   uncertainty: null
-  applicability: stack geometry and temperature TBD
+  applicability: 'Tie to the proposed V1/V2 wall thickness. Thickness sweep requires rechecking switching and depolarization. sweep 8e-9 to 1.2e-8 m (assumed sweep)'

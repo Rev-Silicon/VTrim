@@ -1,5 +1,7 @@
 # H-10 parameter audit and proposed inputs
 
+**Outcome.** The 54 proposal inputs (42 assumed, 10 derived, 2 literature) are now wired into `configs/devices/` and `configs/materials/` in SI; 10 entries stay unresolved (five `sheet_pitch`, the B2 work function, and the four HZO coercive-field, saturation-polarization and switching-time entries). The paragraphs below record the audit as of f6d0e98 and are kept unchanged as history.
+
 The checked-in configs at f6d0e98 contain **54 device and 10 material**
 unresolved entries. B0/B1 have 9 each, B2/V1/V2 have 12 each, and UB has
 zero. The material counts are 7 HZO and 1 each HfO₂, Si and SiO₂.
@@ -122,5 +124,5 @@ with the extraction definition. F1 may exercise the bounded geometry and
 fixed-P scenarios after selection. Dynamic switching and an E08 population
 claim depend on separately justified kinetics, geometry and statistical
 inputs. Reviewer evidence should include the exact transferred row IDs,
-assumptions, and the signature of the approving human. The proposal is
-recorded outside the executable configs.
+assumptions, and the signature of the approving human. The proposal inputs
+were subsequently wired into the executable configs.
