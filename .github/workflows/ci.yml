@@ -75,6 +75,19 @@ jobs:
           dpkg -l | grep -i openblas || true
           uv pip list 2>/dev/null | grep -i devsim || true
           ls -l /usr/lib/x86_64-linux-gnu/libopenblas* || true
+      - name: TEMP gdb probe
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y gdb >/dev/null 2>&1 || true
+          lscpu | grep 'Model name'
+          uv run --locked --extra tcad --extra mesh python scripts/tmp_fpe_probe.py 2>&1 | grep PROBE
+          for cfg in "OPENBLAS_CORETYPE=Haswell" "OPENBLAS_CORETYPE=Sandybridge" "OPENBLAS_CORETYPE=Zen" "DUMMY=1"; do
+            echo "== $cfg"; env -u OPENBLAS_CORETYPE $cfg uv run --locked --extra tcad --extra mesh python scripts/tmp_fpe_probe.py 2>&1 | grep PROBE
+          done
+          echo "== GLIBC no avx512"; GLIBC_TUNABLES=glibc.cpu.hwcaps=-AVX512F,-AVX512VL,-AVX512BW,-AVX512DQ,-AVX512CD uv run --locked --extra tcad --extra mesh python scripts/tmp_fpe_probe.py 2>&1 | grep PROBE
+          echo "== gdb trap"
+          PY=$(uv run --locked --extra tcad --extra mesh python -c "import sys;print(sys.executable)")
+          gdb -batch -ex "handle SIGFPE stop nopass" -ex run -ex bt -ex "info registers rip" -ex "x/6i \$rip-12" --args $PY scripts/tmp_fpe_probe.py trap 2>&1 | grep -vE "^(Region|\s+Equation|\s+Region|Iteration|\[New|\[Thread)" | tail -40
       - name: TEMP FPE trace
         continue-on-error: true
         env:
