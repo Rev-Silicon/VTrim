@@ -121,3 +121,18 @@ Build 0.7 s; Id-Vg low Vds 20 s; Id-Vg high Vds 35 s; Id-Vd (3 curves) 46 s; GCA
 - Mesh check is two levels (stability only), not a GCI over three levels (ADR 0006 criterion 4 not met).
 - Four pre-registered checks failed at L = 300 nm (current conservation, high-Vds Id–Vg agreement, Id–Vd agreement, and max-gm extraction). The report retains all four.
 - F0 numerical verification with assumed fixture inputs.
+
+## Deviation register
+
+### 2026-12-07 pre-registration of the four follow-ups
+
+Registered in `tcad/devsim/mosfet_zy_deviations_config.json`, committed before any follow-up run. The frozen config (blob `a66bb89`) and the 13 pass / 4 fail record are not edited. Independent reviewer conditions, all adopted: (a) the absolute floor comes from separate numerical-resolution controls fixed before the sweeps, and the original relative residual is still reported; (b) fresh data with registered windows, the 600 nm diagnostic is not evidence; (c) access resistance is fitted on low-field runs only and Id-Vd stays held out; (d) the mobility model is an existing library model with its shipped defaults, not tuned to make a peak. Nothing below may change after the first run.
+
+| Item | Frozen failure | Registered check | Tolerance | Data and hold-out |
+|---|---|---|---|---|
+| a | max `abs(Is+Id)/abs(Id)` = 0.313 vs 1e-3 | `max abs(Id+Is) / (A_floor + 1e-3 abs(Id)) <= 1`; original relative residual reported beside it, also for `abs(Id) >= I0*10^-k`, k = 0..4 | A_floor = 2 x max of equilibrium (Vd = 0), bias-reversal (Vg up then down, Vd = 0.8) and solver-precision (rel. error 1e-12, 1e-13 vs 1e-10) controls at Vg = -0.10..0.20 V; guard A_floor <= 1e-3 I0 | Controls fix the floor first; then the frozen five sweeps are re-run as the evaluation set |
+| b | Id-Vg at 0.8 V, 10.15 % vs 10 % | max relative deviation to the GCA at the internal channel voltages, Vds_int = phi_n(drain gate edge) - phi_n(source gate edge), Vgs_int = Vg - phi_n(source gate edge); uncorrected also reported | 0.10 at each of L = 450 nm and 900 nm; trend 900 <= 450 | Fresh lengths, Vg = 0.55..1.10 V step 0.05 (12 points), Vds = 0.8 V |
+| c | Id-Vd, 11.7 % vs 10 % | series model `I = GCA(Vg - I Rs, Vds - I (Rs+Rd))`, Rs = Rd = R/2, R fitted by least squares on ln I; max relative deviation on held-out Id-Vd | 0.10 | Fit on Vds = 0.02 and 0.05 V, Vg = 0.55..1.10 V. Held out: Id-Vd at Vg = 0.5, 0.8, 1.1 V, 0..1.0 V. R is frozen in the report before the held-out sweeps run |
+| d | max-gm AMBIGUOUS | separate fixture with the Philips surface mobility (DEVSIM `Philips_Surface_Mobility`, shipped default parameters, constant bulk mobility, no velocity saturation); d1 status OK, d2 window within 0.2..2.3 V, d3 fit residual <= 0.02, d4 constant-mobility control on the same sweep stays AMBIGUOUS, d5 no gaps | as listed | Vg = 0..2.5 V step 0.05, Vds = 0.05 V. Constant-current Vth stays on the original device |
+
+Fidelity F0, classical, assumed fixture. Interpretation limits registered with the checks: a pass in (a) says the residual is within a measured numerical floor, not that deep-subthreshold currents are accurate; (b) and (c) test whether stated extension corrections explain the GCA mismatch, not device behaviour; (d) shows the extractor works when a gm peak exists in a library-model fixture, and carries no calibration.
