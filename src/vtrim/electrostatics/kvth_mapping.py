@@ -35,13 +35,17 @@ has no pre-registered threshold yet, so the record states ``area_mean_validity``
 The record is ``mapping_status = "unvalidated_mapping"`` (ADR 0006 route P not yet passed,
 ``agreement`` is None): consumers must label results ``F1-informed F0``, never F2.
 Failures return a record whose numeric fields are None and whose ``status`` names the cause;
-a failure is never zero. Invalid arguments (non-finite or out-of-range inputs, bad floating groups)
-give status ``invalid_input``; non-finite or overflowing results give ``nonfinite``.
+a failure is never zero. Non-finite or out-of-range arguments and bad floating groups give status
+``invalid_input``; non-finite or overflowing results give ``nonfinite``. Record metadata that
+echoes an invalid argument (bias point, clamp, parasitic capacitance) is sanitised to None, so
+every record, failed or not, serialises with ``json.dumps(allow_nan=False)``.
 
 Provenance (ADR 0003 A18): K computed from one mesh is a DIAGNOSTIC. ``downstream_use_allowed``
 is False by default and becomes True only if the caller passes ``coupling_provenance``, a
 ``FieldResult`` from ``assemble_validated_coupling`` with ``coupling_status`` OK and passing
-``K_convergence``, whose K and alpha_g match this record's (rtol 1e-6, same rows and columns), and
+``K_convergence``, whose K and alpha_g match this record's (rtol 1e-6), whose rows, exact ordered
+columns (after ``provenance_column_map``), ``K_quantity`` (channel potential), ``K_metric`` and
+F1 level agree, so the same geometry is established only by that numerical match; and
 the read condition is not floating (the convergence evidence covers the grounded K, not the
 constant-charge elimination). The ``unvalidated_mapping`` label is kept in every case.
 
@@ -57,7 +61,14 @@ from enum import StrEnum
 
 import numpy as np
 
-from vtrim.core.interfaces import FieldResult, FloatArray, IntArray, SimStatus
+from vtrim.core.interfaces import (
+    CouplingQuantity,
+    FieldResult,
+    FloatArray,
+    IntArray,
+    ModelLevel,
+    SimStatus,
+)
 from vtrim.device.mesh import RectilinearMesh
 from vtrim.electrostatics.coupling import (
     ROWS,
@@ -67,6 +78,7 @@ from vtrim.electrostatics.coupling import (
     extract_coupling,
     trim_to_channel_normal,
 )
+from vtrim.electrostatics.coupling_study import K_METRIC
 from vtrim.electrostatics.poisson import factor_dirichlet_grid
 
 MODEL_LEVEL = "F1"
@@ -111,7 +123,7 @@ class KVthMappingResult:
     psi_metric: str
     area_mean_validity: str
     alpha_g_source: str
-    bias_point_V: Mapping[str, float]
+    bias_point_V: Mapping[str, float | None]  # None where the argument was non-finite
     gate_set: tuple[str, ...]
     rows: tuple[str, ...]
     columns: tuple[str, ...]
@@ -184,13 +196,26 @@ def eliminate_floating(
     return K_psi - A @ Cinv_QfP, alpha_g - A @ Cinv_Cfg
 
 
+def _finite_or_none(x: float) -> float | None:
+    return float(x) if np.isfinite(x) else None
+
+
 def _min_sheet_thickness_m(mesh: RectilinearMesh, ids: IntArray) -> float:
+    """Thinnest contiguous run of y rows occupied by any tier's channel (separated sheets apart)."""
     dy = np.diff(mesh.y_edges_m)
-    out = []
+    out: list[float] = []
     for tier in ROWS:
         rid = [r for r, n in mesh.region_names.items() if n == f"channel_{tier}"]
         rows = np.isin(ids, rid).any(axis=1)
-        out.append(float(dy[rows].sum()))
+        run = 0.0
+        for occupied, h in zip(rows, dy, strict=True):
+            if occupied:
+                run += float(h)
+            elif run:
+                out.append(run)
+                run = 0.0
+        if run:
+            out.append(run)
     return min(out)
 
 
@@ -233,6 +258,7 @@ def map_polarization_to_vth(
     quantum_thickness_m: float = QUANTUM_THICKNESS_M,
     classification: str = "assumed",
     coupling_provenance: FieldResult | None = None,
+    provenance_column_map: Mapping[str, str] | None = None,
 ) -> KVthMappingResult:
     """Map dP to signed dVth for rows ("n", "p") at the stated bias point (F1, unvalidated).
 
@@ -256,7 +282,10 @@ def map_polarization_to_vth(
     }
     clamp = trim_voltage_V if read_condition is not ReadCondition.GROUNDED else 0.0
     thickness = _min_sheet_thickness_m(mesh, ids)
-    bias = {gate_terminal: gate_bias_V} | ({} if floating else dict.fromkeys(trim_names, clamp))
+    # Metadata is sanitised (non-finite -> None) so every record, failed or not, is strict JSON.
+    bias = {gate_terminal: _finite_or_none(gate_bias_V)} | (
+        {} if floating else dict.fromkeys(trim_names, _finite_or_none(clamp))
+    )
     base: dict[str, object] = {
         "model_level": MODEL_LEVEL, "mapping_status": MAPPING_STATUS,
         "trim_read_condition": read_condition, "psi_metric": PSI_METRIC,
@@ -268,8 +297,10 @@ def map_polarization_to_vth(
         "quantum_limit_flag": thickness < quantum_thickness_m,
         "quantum_confinement": "classical_only", "min_sheet_thickness_m": thickness,
         "floating_groups": groups if floating else None,
-        "parasitic_F_per_m": parasitic_F_per_m if floating else None,
-        "trim_voltage_V": clamp if read_condition is ReadCondition.CLAMPED else None,
+        "parasitic_F_per_m": _finite_or_none(parasitic_F_per_m) if floating else None,
+        "trim_voltage_V": (
+            _finite_or_none(clamp) if read_condition is ReadCondition.CLAMPED else None
+        ),
     }  # fmt: skip
 
     dP = None if delta_P_C_per_m2 is None else np.asarray(delta_P_C_per_m2, dtype=float)
@@ -301,9 +332,10 @@ def map_polarization_to_vth(
             return np.array([channel_potential(mesh, ids, phi, t) for t in ROWS])
 
         h = gate_step_V
+        solve_bias = {t: 0.0 if floating else clamp for t in trim_names}  # validated finite
         alpha = (
-            psi({**bias, gate_terminal: gate_bias_V + h})
-            - psi({**bias, gate_terminal: gate_bias_V - h})
+            psi({**solve_bias, gate_terminal: gate_bias_V + h})
+            - psi({**solve_bias, gate_terminal: gate_bias_V - h})
         ) / (2 * h)
         if not (np.all(np.isfinite(K)) and np.all(np.isfinite(alpha))):
             return _failed(MappingRunStatus.NONFINITE, "non-finite K_psi or alpha_g", base)
@@ -340,7 +372,7 @@ def map_polarization_to_vth(
         lo, hi = linear_range_dP_C_per_m2
         extrapolated = bool(np.any((dP < lo) | (dP > hi)))
     allowed, detail = _provenance(
-        coupling_provenance, K_grounded, alpha_grounded, columns, floating
+        coupling_provenance, K_grounded, alpha_grounded, columns, floating, provenance_column_map
     )
     return KVthMappingResult(
         status=MappingRunStatus.OK, status_detail="", K_psi_V_m2_per_C=K, alpha_g=alpha,
@@ -408,6 +440,7 @@ def _provenance(
     alpha: FloatArray,
     columns: tuple[str, ...],
     floating: bool,
+    column_map: Mapping[str, str] | None,
 ) -> tuple[bool, str]:
     """(downstream_use_allowed, detail): True only for converged, mesh-validated, matching K."""
     if field is None:
@@ -427,7 +460,11 @@ def _provenance(
         field.K_rows != ROWS
         or field.K_V_m2_per_C.shape != K.shape
         or field.alpha_g.shape != alpha.shape
-        or len(field.K_columns or ()) != len(columns)
+        or field.K_columns != tuple((column_map or {}).get(c, c) for c in columns)
+        or field.K_quantity is not CouplingQuantity.CHANNEL_POTENTIAL
+        or field.K_metric != K_METRIC
+        or field.model_level is not ModelLevel.F1
+        or conv.quantity != "K_psi_V_m2_per_C+alpha_g"
         or not np.allclose(field.K_V_m2_per_C, K, rtol=1e-6, atol=0.0)
         or not np.allclose(field.alpha_g, alpha, rtol=1e-6, atol=0.0)
     ):
