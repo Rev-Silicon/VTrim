@@ -95,7 +95,7 @@ The full WSL2 report for `a1dc807` has SHA-256 `5c872b562d3c5f25dfb73df3a9869f22
 
 The project lead approved all four follow-up directions on December 7, 2026. The frozen result above remains the reference. Before each follow-up run, record its numerical limits, analysis windows and control conditions in a dated commit. [Lead decision](https://github.com/Rev-Silicon/VTrim/pull/39#issuecomment-7498601250)
 
-| Frozen failure | Proposed follow-up |
+| Frozen failure | Approved follow-up |
 |---|---|
 | Deep-subthreshold current conservation | Establish an absolute floor from separate equilibrium, bias-reversal and solver-precision controls. Then pre-register a mixed absolute and relative bound on `abs(Is + Id)`. Report the original relative residual alongside it, including near cutoff. |
 | High-drain Id–Vg comparison | Use a gate-length series at fixed bias and separate the intrinsic channel voltage drop from the source and drain extensions. Pre-register fresh lengths beyond the existing 300 nm and 600 nm cases and the inversion windows for the GCA comparison. |
