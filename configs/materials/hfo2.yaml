@@ -1,12 +1,12 @@
-# Record DOI + table/figure + sample conditions before changing classification.
+# H-10 values: lead-approved 2026-12-06 (PR #28). Record DOI + table/figure + sample conditions before changing classification.
 schema_version: 0.1.0
 material_id: hfo2
 description: HfO2 high-k logic dielectric
 parameters:
 - parameter_id: hfo2.relative_permittivity
-  value: null
+  value: 25
   unit: '1'
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'registry: hfo2.relative_permittivity.gaskins2017 (doi:10.1149/2.0091710jss; Table II)'
   uncertainty: null
-  applicability: stack geometry and temperature TBD
+  applicability: 'Use alongside explicit SiO2 thickness; ultrathin effective values are process dependent. sweep 16 to 26 1 (assumed sweep) lead-approved 2026-12-06 (PR #28)'

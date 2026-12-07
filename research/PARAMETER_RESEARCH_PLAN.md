@@ -1,6 +1,6 @@
 # Parameter research plan
 
-> **Status: v0.1, 5 Dec 2026, planning only.** Task breakdown for the 64 unresolved values in `configs/**`. Contains no parameter values. Part of the [knowledge base](../docs/KNOWLEDGE_BASE.md). Proposed owner: Codex researcher role (local branch docs/h10-parameter-evidence in progress; owner decision pending) for the [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) research (`agents/researcher.md`); nothing here has been executed.
+> **Status: v0.1, 5 Dec 2026, planning only.** Task breakdown for the 64 values in `configs/**` (all unresolved at planning time; 54 wired from the H-10 proposal on 2026-12-07 under lead approval of 2026-12-06, PR #28; 10 remain unresolved). Contains no parameter values. Part of the [knowledge base](../docs/KNOWLEDGE_BASE.md). Proposed owner: Codex researcher role (local branch docs/h10-parameter-evidence in progress; owner decision pending) for the [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) research (`agents/researcher.md`); nothing here has been executed.
 
 ## 1. Recount (from `configs/**`, 5 Dec 2026)
 

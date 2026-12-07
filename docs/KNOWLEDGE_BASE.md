@@ -2,7 +2,7 @@
 
 > **Status: v0.1, 5 Dec 2026. Index and source of truth for agents and contributors.** It points to the detailed docs and does not replace them. When this page and a linked doc disagree, the linked doc wins; fix this page in the same PR.
 
-**Honest summary (audit of 2026-12-05).** No VTrim scientific result exists. Every artifact is a synthetic fixture. All 64 values in `configs/**` are `classification: unresolved`. Nothing here is experimental validation.
+**Honest summary (audit of 2026-12-05).** No VTrim scientific result exists. Every artifact is a synthetic fixture. Of the 64 values in `configs/**`, 54 now carry H-10 sourced values (lead-approved 2026-12-06, PR #28; classified assumed, derived or literature, so none is measured or calibrated) and 10 remain `unresolved`. Nothing here is experimental validation.
 
 ## 1. Motivation and hypotheses
 

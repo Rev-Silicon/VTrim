@@ -1,12 +1,12 @@
-# Record DOI + table/figure + sample conditions before changing classification.
+# H-10 values: lead-approved 2026-12-06 (PR #28). Record DOI + table/figure + sample conditions before changing classification.
 schema_version: 0.1.0
 material_id: si
 description: Silicon channel
 parameters:
 - parameter_id: si.relative_permittivity
-  value: null
+  value: 11.7
   unit: '1'
-  classification: unresolved
-  source: null
-  uncertainty: null
-  applicability: stack geometry and temperature TBD
+  classification: literature
+  source: 'registry: si.relative_permittivity.dunlap1953 (doi:10.1103/PhysRev.92.1396; Abstract)'
+  uncertainty: 0.2
+  applicability: 'Bulk lattice reference, reported as 11.7 ± 0.2. Treat mobile-carrier response separately. sweep 11.5 to 11.9 1 (assumed sweep) lead-approved 2026-12-06 (PR #28)'
