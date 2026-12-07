@@ -8,6 +8,8 @@ For an independent analytic comparison, let `tᵢ` and `εᵢ` denote layer thic
 
 The preselected absolute tolerances are `1e-9` times the characteristic scales `|P|·t_film/ε_film` for voltage, that scale divided by the thinner dielectric thickness for electric field, and `|P|` for displacement, jump and electrode charge. Those tolerances allow native-solver and round-off error for the piecewise-linear, interface-aligned solution. They are also applied to exact-zero quantities. Tests cover grounded plates, prescribed unequal plate voltage, both polarization signs, the zero-polarization limit, and a bias that cancels electrode charge.
 
+The first backend run of `4a0eb46` failed all six electrostatic cases with a singular matrix. The initial fixture registered derivatives of `D` before providing derivatives of its `ElectricField` edge model. The assembly correction adds those derivatives with the same geometry, cases, and tolerances.
+
 Run in WSL with the locked `tcad` extra and DEVSIM's native BLAS/LAPACK libraries installed. [Tool setup](DEVSIM.md)
 
 ```bash

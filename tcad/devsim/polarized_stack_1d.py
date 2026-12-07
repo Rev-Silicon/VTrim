@@ -97,6 +97,7 @@ def _solve_stack(
         CreateEdgeModel(device, region, "XDirection", "(x@n1 - x@n0)*EdgeInverseLength")
         field = "(Potential@n0 - Potential@n1)*EdgeInverseLength"
         CreateEdgeModel(device, region, "ElectricField", field)
+        CreateEdgeModelDerivatives(device, region, "ElectricField", field, "Potential")
         flux = "Permittivity*ElectricField + Polarization*XDirection"
         CreateEdgeModel(device, region, "Displacement", flux)
         CreateEdgeModelDerivatives(device, region, "Displacement", flux, "Potential")
