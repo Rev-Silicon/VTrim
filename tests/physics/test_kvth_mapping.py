@@ -310,7 +310,7 @@ def test_downstream_use_requires_converged_coupling_provenance() -> None:
         **common,  # type: ignore[arg-type]
         K_rows=("n", "p"), K_columns=("trim_n", "trim_p"),
         K_V_m2_per_C=ref.K_psi_V_m2_per_C, K_quantity=CouplingQuantity.CHANNEL_POTENTIAL,
-        K_metric="area_mean", alpha_g=ref.alpha_g,
+        K_metric="M1_area_mean_phi", alpha_g=ref.alpha_g,
         K_singular_values=ref.singular_values_V_m2_per_C, K_rank=ref.rank,
         K_condition_number=ref.condition_number,
         coupling_status=SimStatus.OK, K_convergence=good,
@@ -336,3 +336,80 @@ def test_downstream_use_requires_converged_coupling_provenance() -> None:
         read_condition=ReadCondition.FLOATING,
     )  # fmt: skip
     assert fl.downstream_use_allowed is False
+
+
+def test_provenance_rejects_label_quantity_metric_and_column_order_mismatches() -> None:
+    from dataclasses import replace
+
+    from vtrim.core.interfaces import (
+        CouplingQuantity,
+        FieldResult,
+        MeshConvergence,
+        ModelLevel,
+        SimStatus,
+    )
+
+    mesh, eps = fixture_mesh(4)
+    ref = extract_coupling(mesh, eps, subdivisions=4, is_fixture=True)
+    good = MeshConvergence("K_psi_V_m2_per_C+alpha_g", 3, 2.0, True, True, 0.001, 0.02)
+    ok_field = FieldResult(
+        phi_V=np.zeros(1), E_V_per_m=np.zeros((1, 2)), terminal_charge_C_per_m={}, residuals={},
+        model_level=ModelLevel.F1, status=SimStatus.OK, K_rows=("n", "p"),
+        K_columns=("trim_n", "trim_p"), K_V_m2_per_C=ref.K_psi_V_m2_per_C,
+        K_quantity=CouplingQuantity.CHANNEL_POTENTIAL, K_metric="M1_area_mean_phi",
+        alpha_g=ref.alpha_g, K_singular_values=ref.singular_values_V_m2_per_C, K_rank=ref.rank,
+        K_condition_number=ref.condition_number, coupling_status=SimStatus.OK, K_convergence=good,
+    )  # fmt: skip
+
+    def allowed(f: FieldResult) -> bool:
+        r = map_polarization_to_vth(
+            mesh, eps, subdivisions=4, is_fixture=True, coupling_provenance=f
+        )
+        return r.downstream_use_allowed
+
+    assert allowed(ok_field) is True
+    assert allowed(replace(ok_field, K_columns=("a", "b"))) is False  # mislabelled
+    assert allowed(replace(ok_field, K_columns=("trim_p", "trim_n"))) is False  # order
+    assert allowed(replace(ok_field, K_quantity=CouplingQuantity.THRESHOLD_VOLTAGE)) is False
+    assert allowed(replace(ok_field, K_metric="other_metric")) is False
+    other_conv = replace(good, quantity="something_else")
+    assert allowed(replace(ok_field, K_convergence=other_conv)) is False
+
+
+def test_failed_records_are_strict_json_even_with_nan_metadata() -> None:
+    import json
+    from dataclasses import asdict
+
+    mesh, eps = fixture_mesh(2)
+    bad_kwargs: list[dict[str, object]] = [
+        {"gate_bias_V": np.nan}, {"trim_voltage_V": np.inf, "read_condition": "clamped"},
+        {"parasitic_F_per_m": np.nan, "read_condition": "floating"},
+        {"gate_step_V": np.nan}, {"delta_P_C_per_m2": [np.nan, 0.0]},
+    ]  # fmt: skip
+    for kw in bad_kwargs:
+        rec = map_polarization_to_vth(mesh, eps, subdivisions=2, is_fixture=True, **kw)  # type: ignore[arg-type]
+        assert rec.status is MappingRunStatus.INVALID_INPUT
+        json.dumps(asdict(rec), allow_nan=False)
+    ok = map_polarization_to_vth(mesh, eps, subdivisions=2, is_fixture=True)
+    assert ok.bias_point_V["logic_gate"] == 0.0
+    nan_rec = map_polarization_to_vth(
+        mesh, eps, subdivisions=2, is_fixture=True, gate_bias_V=np.nan
+    )
+    assert nan_rec.bias_point_V["logic_gate"] is None
+
+
+def test_min_thickness_uses_each_contiguous_sheet_not_a_sum() -> None:
+    from vtrim.electrostatics.kvth_mapping import _min_sheet_thickness_m
+
+    mesh, _ = fixture_mesh(4)
+    ids = mesh.geometry.region_ids.reshape(mesh.y_edges_m.size - 1, mesh.x_edges_m.size - 1)
+    assert _min_sheet_thickness_m(mesh, ids) == pytest.approx(2e-9, rel=1e-9)  # fixture Si 2 nm
+    # Split a sheet into two separated runs: the min must be one run, not their sum.
+    rid = [r for r, n in mesh.region_names.items() if n == "channel_n"]
+    rows = np.flatnonzero(np.isin(ids, rid).any(axis=1))
+    other = int(ids[0, 0])  # a non-channel region
+    ids2 = ids.copy()
+    ids2[rows[len(rows) // 2]] = other
+    dy = np.diff(mesh.y_edges_m)
+    assert len(rows) > 2
+    assert _min_sheet_thickness_m(mesh, ids2) < dy[rows].sum()
