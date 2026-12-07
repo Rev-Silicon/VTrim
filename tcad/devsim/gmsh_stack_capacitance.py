@@ -14,7 +14,9 @@ capacitor: C = W / (t_ox/eps_ox + t_si/eps_si) per cm of depth (F/cm). Units: cm
 from __future__ import annotations
 
 import itertools
+import uuid
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 EPS0_F_PER_CM = 8.85e-14
@@ -40,6 +42,32 @@ def stack_capacitance(
     bias_v: float = 1.0,
 ) -> dict[str, Any]:
     import devsim as d
+
+    n = f"{next(_counter)}_{uuid.uuid4().hex[:8]}"  # unique even if this module is loaded twice
+    mesh, device = f"stack_mesh_{n}", f"stack_dev_{n}"
+    try:
+        return _stack_capacitance(
+            d, mesh, device, msh_file, width_cm, t_si_cm, t_ox_cm, eps_r_si, eps_r_ox, bias_v
+        )
+    finally:
+        if device in d.get_device_list():
+            d.delete_device(device=device)
+        if mesh in d.get_mesh_list():
+            d.delete_mesh(mesh=mesh)
+
+
+def _stack_capacitance(
+    d: ModuleType,
+    mesh: str,
+    device: str,
+    msh_file: Path,
+    width_cm: float,
+    t_si_cm: float,
+    t_ox_cm: float,
+    eps_r_si: float,
+    eps_r_ox: float,
+    bias_v: float,
+) -> dict[str, Any]:
     from devsim.python_packages.model_create import (
         CreateContactNodeModel,
         CreateContinuousInterfaceModel,
@@ -48,8 +76,6 @@ def stack_capacitance(
         CreateSolution,
     )
 
-    n = next(_counter)
-    mesh, device = f"stack_mesh_{n}", f"stack_dev_{n}"
     d.create_gmsh_mesh(file=str(msh_file), mesh=mesh)
     d.add_gmsh_region(mesh=mesh, gmsh_name="silicon", region="silicon", material="Silicon")
     d.add_gmsh_region(mesh=mesh, gmsh_name="oxide", region="oxide", material="Oxide")
