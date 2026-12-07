@@ -57,10 +57,17 @@ jobs:
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
       OPENBLAS_CORETYPE: Haswell
+      # On AVX-512 runners, glibc's AVX-512 routines leave register state that makes CPython's
+      # float-to-string code raise a spurious FE_INVALID, which DEVSIM then reports as
+      # "Uncaught FPE". Disabling only those glibc code paths removes it.
+      # See docs/software/DEVSIM_FPE.md.
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX512F,-AVX512VL,-AVX512BW,-AVX512DQ,-AVX512CD
       VTRIM_REFERENCE_ENV: "1"
       VTRIM_REQUIRE_TCAD: "1"
     steps:
       - uses: actions/checkout@v4
+      - name: Record runner CPU (the DEVSIM FPE issue is CPU-dependent)
+        run: lscpu | grep -E 'Model name' || true
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -68,29 +75,4 @@ jobs:
         # gmsh wheel: libGLU/libXcursor; devsim wheel: dlopens libopenblas.so, liblapack.so, libblas.so
         run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libxcursor1 libopenblas-dev liblapack-dev libblas-dev
       - run: uv sync --locked --extra tcad --extra mesh
-      - name: TEMP diagnostics
-        run: |
-          lscpu | grep -E 'Model name' || true
-          for f in avx2 avx512f avx512vl fma; do lscpu | grep -qw $f && echo "cpu has $f" || echo "cpu lacks $f"; done
-          dpkg -l | grep -i openblas || true
-          uv pip list 2>/dev/null | grep -i devsim || true
-          ls -l /usr/lib/x86_64-linux-gnu/libopenblas* || true
-      - name: TEMP gdb probe
-        continue-on-error: true
-        run: |
-          sudo apt-get install -y gdb >/dev/null 2>&1 || true
-          lscpu | grep 'Model name'
-          uv run --locked --extra tcad --extra mesh python scripts/tmp_fpe_probe.py 2>&1 | grep PROBE
-          for cfg in "OPENBLAS_CORETYPE=Haswell" "OPENBLAS_CORETYPE=Sandybridge" "OPENBLAS_CORETYPE=Zen" "DUMMY=1"; do
-            echo "== $cfg"; env -u OPENBLAS_CORETYPE $cfg uv run --locked --extra tcad --extra mesh python scripts/tmp_fpe_probe.py 2>&1 | grep PROBE
-          done
-          echo "== GLIBC no avx512"; GLIBC_TUNABLES=glibc.cpu.hwcaps=-AVX512F,-AVX512VL,-AVX512BW,-AVX512DQ,-AVX512CD uv run --locked --extra tcad --extra mesh python scripts/tmp_fpe_probe.py 2>&1 | grep PROBE
-          echo "== gdb trap"
-          PY=$(uv run --locked --extra tcad --extra mesh python -c "import sys;print(sys.executable)")
-          gdb -batch -ex "handle SIGFPE stop nopass" -ex run -ex bt -ex "info registers rip" -ex "x/6i \$rip-12" --args $PY scripts/tmp_fpe_probe.py trap 2>&1 | grep -vE "^(Region|\s+Equation|\s+Region|Iteration|\[New|\[Thread)" | tail -40
-      - name: TEMP FPE trace
-        continue-on-error: true
-        env:
-          VTRIM_FPE_TRACE: "1"
-        run: uv run --locked --extra tcad --extra mesh pytest -q -s -x tests/physics/test_devsim_polarized_stack.py tests/unit/test_devsim_moscap.py
       - run: uv run --locked --extra tcad --extra mesh pytest -q -rP -m "needs_devsim or needs_gmsh"
