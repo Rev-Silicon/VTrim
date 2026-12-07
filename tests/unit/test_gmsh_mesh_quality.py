@@ -78,6 +78,24 @@ def test_mesh_quality_handles_coordinate_scale(
 
 
 @pytest.mark.parametrize(
+    ("nodes", "angle", "obtuse"),
+    [
+        ("10 0 0 0\n20 1e300 0 0\n30 0 1e-300 0", 90.0, 0),
+        ("10 -1e308 0 0\n20 1e308 0 0\n30 0 1e308 0", 90.0, 0),
+        ("10 0 0 0\n20 1e300 0 0\n30 -1e300 1e-300 0", 180.0, 1),
+    ],
+)
+def test_mesh_quality_preserves_nonzero_area_at_extreme_scales(
+    gmsh_stack: ModuleType, tmp_path: Path, nodes: str, angle: float, obtuse: int
+) -> None:
+    mesh = BASE_MESH.replace("10 0 0 0\n20 1 0 0\n30 0 1 0", nodes)
+    quality = gmsh_stack.mesh_quality(write_mesh(tmp_path, mesh))
+    assert quality["n_triangles"] == 1
+    assert quality["max_angle_deg"] == angle
+    assert quality["n_obtuse"] == obtuse
+
+
+@pytest.mark.parametrize(
     ("original", "replacement", "reason"),
     [
         ("2.2 0 8", "4.1 0 8", "MSH 2.2 ASCII"),
@@ -100,6 +118,7 @@ def test_mesh_quality_handles_coordinate_scale(
         ("3 2 2 1 2 10 20 30", "3 2 -1 10 20 30", "invalid element ID or tag count"),
         ("3 2 2 1 2 10 20 30", "3 2 5 1 2 10 20 30", "invalid element ID or tag count"),
         ("3 2 2 1 2 10 20 30", "2 2 0 10 20 30", "invalid element ID or tag count"),
+        ("1 15 0 10", "1 3 0 10 20 30 10", "unsupported element type 3"),
         ("1 15 0 10", "1 9 0 10 20 30 10 20 30", "unsupported element type 9"),
         ("1 15 0 10", "1 999 0 10", "unsupported element type 999"),
         ("3 2 2 1 2 10 20 30", "3 2 0 10 20", "invalid node connectivity"),

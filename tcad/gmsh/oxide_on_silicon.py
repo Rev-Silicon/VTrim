@@ -171,12 +171,37 @@ def _counted_mesh_rows(section: str, rows: list[str]) -> list[str]:
     return rows[1:]
 
 
+def _triangle_max_angle(
+    a: tuple[float, float], b: tuple[float, float], c: tuple[float, float], element: int
+) -> float:
+    # Map the parsed binary coordinates to a common integer grid. Every denominator
+    # is a power of two. Integer products preserve nonzero area across mixed scales.
+    ratios = [value.as_integer_ratio() for point in (a, b, c) for value in point]
+    denominator = max(divisor for _, divisor in ratios)
+    ax, ay, bx, by, cx, cy = (value * (denominator // divisor) for value, divisor in ratios)
+    ux, uy = bx - ax, by - ay
+    vx, vy = cx - ax, cy - ay
+    cross = abs(ux * vy - uy * vx)
+    if cross == 0:
+        raise ValueError(f"zero-area triangle in element {element}")
+
+    # All three angles have the same absolute cross product. The smallest dot
+    # product gives the largest angle. Bound the ratios before converting to float.
+    dot = ux * vx + uy * vy
+    min_dot = min(dot, ux * ux + uy * uy - dot, vx * vx + vy * vy - dot)
+    scale = max(cross, abs(min_dot))
+    return math.degrees(math.atan2(cross / scale, min_dot / scale))
+
+
 def mesh_quality(msh_file: Path) -> dict[str, float]:
     """Node count, triangle count, largest angle (deg) and number of obtuse triangles.
 
     Supports XY-planar MSH 2.2 ASCII meshes with first-order triangles and point/line
     boundaries. Raises ValueError for malformed sections or unsupported geometry.
     A triangle is counted obtuse if its largest angle exceeds 90 deg by more than 1e-6 deg.
+    This is an obtuse-angle check only. It is not a Delaunay (empty-circumcircle) check:
+    a mesh can have no obtuse triangle and still violate the Delaunay criterion, and the
+    reverse. Quadrilateral elements (type 3) are rejected.
     """
     sections = _mesh_sections(msh_file)
     header = sections["$MeshFormat"]
@@ -231,19 +256,7 @@ def mesh_quality(msh_file: Path) -> dict[str, float]:
         if len(set(ids)) != 3 or face in triangles:
             raise ValueError(f"duplicate triangle or vertex in element {element}")
         triangles.add(face)
-        worst = 0.0
-        for q in range(3):
-            o, u, w = xy[ids[q]], xy[ids[(q + 1) % 3]], xy[ids[(q + 2) % 3]]
-            offsets = (u[0] - o[0], u[1] - o[1], w[0] - o[0], w[1] - o[1])
-            if not all(map(math.isfinite, offsets)):
-                raise ValueError(f"nonfinite triangle extent in element {element}")
-            # Power-of-two scaling protects the dot and cross products without an area cutoff.
-            exponent = math.frexp(max(map(abs, offsets)))[1]
-            ux, uy, wx, wy = (math.ldexp(value, -exponent) for value in offsets)
-            cross = abs(ux * wy - uy * wx)
-            if cross == 0:
-                raise ValueError(f"zero-area triangle in element {element}")
-            worst = max(worst, math.degrees(math.atan2(cross, ux * wx + uy * wy)))
+        worst = _triangle_max_angle(xy[ids[0]], xy[ids[1]], xy[ids[2]], element)
         max_angle = max(max_angle, worst)
         n_obtuse += worst > 90.0 + 1e-6
     if not triangles:
