@@ -174,8 +174,8 @@ def _counted_mesh_rows(section: str, rows: list[str]) -> list[str]:
 def mesh_quality(msh_file: Path) -> dict[str, float]:
     """Node count, triangle count, largest angle (deg) and number of obtuse triangles.
 
-    Supports XY-planar MSH 2.2 ASCII meshes and counts first-order triangles. Raises
-    ValueError for malformed sections, invalid coordinates/connectivity, or no triangles.
+    Supports XY-planar MSH 2.2 ASCII meshes with first-order triangles and point/line
+    boundaries. Raises ValueError for malformed sections or unsupported geometry.
     A triangle is counted obtuse if its largest angle exceeds 90 deg by more than 1e-6 deg.
     """
     sections = _mesh_sections(msh_file)
@@ -207,24 +207,23 @@ def mesh_quality(msh_file: Path) -> dict[str, float]:
     element_ids: set[int] = set()
     triangles: set[tuple[int, ...]] = set()
     max_angle, n_obtuse = 0.0, 0
-    node_counts = {1: 2, 2: 3, 3: 4, 15: 1}  # first-order planar elements
+    node_counts = {1: 2, 2: 3, 15: 1}  # first-order lines, triangles and points
     for row in _counted_mesh_rows("$Elements", sections["$Elements"]):
         try:
             element, element_type, n_tags, *values = map(int, row.split())
         except ValueError as exc:
             raise ValueError(f"invalid element record: {row!r}") from exc
-        if (
-            element <= 0
-            or element in element_ids
-            or element_type <= 0
-            or not 0 <= n_tags < len(values)
-        ):
-            raise ValueError(f"invalid element ID, type or tag count: {row!r}")
+        if element <= 0 or element in element_ids or not 0 <= n_tags < len(values):
+            raise ValueError(f"invalid element ID or tag count: {row!r}")
+        expected_nodes = node_counts.get(element_type)
+        if expected_nodes is None:
+            raise ValueError(
+                f"unsupported element type {element_type} in element {element}: "
+                "use linear triangles with first-order point and line boundaries"
+            )
         element_ids.add(element)
         ids = values[n_tags:]
-        if any(node not in xy for node in ids) or len(ids) != node_counts.get(
-            element_type, len(ids)
-        ):
+        if len(ids) != expected_nodes or any(node not in xy for node in ids):
             raise ValueError(f"invalid node connectivity for element {element}")
         if element_type != 2:
             continue
