@@ -36,3 +36,20 @@ def hang(inputs: dict[str, Any], seed: int, runtime: Any = None) -> dict[str, An
 
 def die(inputs: dict[str, Any], seed: int, runtime: Any = None) -> dict[str, Any]:
     os._exit(3)
+
+
+def sleep_then_write(inputs: dict[str, Any], seed: int, runtime: Any = None) -> dict[str, Any]:
+    time.sleep(float(inputs["delay"]))
+    with open(inputs["marker"], "w", encoding="utf-8") as fh:
+        fh.write("ran")
+    return {}
+
+
+def spawn_child_then_hang(inputs: dict[str, Any], seed: int, runtime: Any = None) -> dict[str, Any]:
+    import subprocess
+    import sys
+
+    code = "import time,sys; time.sleep(float(sys.argv[1])); open(sys.argv[2],'w').write('orphan')"
+    subprocess.Popen([sys.executable, "-c", code, str(inputs["delay"]), inputs["marker"]])
+    time.sleep(60)
+    return {}

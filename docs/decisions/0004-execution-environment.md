@@ -72,7 +72,7 @@ The machine file is TOML, read with the standard-library `tomllib`, so no new de
 | Executor | Scope |
 |---|---|
 | `SerialExecutor` | v0.1, the default |
-| `ProcessExecutor` (local multiprocessing, `spawn` start method for Windows) | Implemented (Tier 1, 2026-12-07): `ProcessPoolExecutor`, per-job timeout (TIMEOUT status), results identical to serial |
+| `ProcessExecutor` (local multiprocessing, `spawn` start method for Windows) | Implemented (Tier 1, 2026-12-07): one spawned process per job (at most `max_workers` live), per-job timeout enforced by killing the process tree (TIMEOUT status), results identical to serial |
 | SSH, Slurm | Optional future plugins: same `JobSpec`, identical manifests, never a core dependency |
 
 A job target reports a missing tool by raising `JobUnavailable(reason)`, which becomes a `JobResult` with status UNAVAILABLE and no outputs; any other exception is FAILED. The run status is rolled up and never upgraded: all jobs OK gives `passed`; all UNAVAILABLE gives `unavailable`; at least one OK mixed with failed or unavailable jobs gives `partial`; otherwise `failed`. Targets receive the `SimulatorRuntime` as a `runtime=` keyword, never through the persisted `JobSpec.inputs`.

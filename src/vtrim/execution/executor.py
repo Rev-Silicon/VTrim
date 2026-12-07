@@ -2,23 +2,29 @@
 
 A job that raises is a FAILED ``JobResult`` carrying the error text; it never becomes zeros and
 never stops the run. ``timeout_s`` is recorded in the spec; the serial executor runs in-process
-and cannot interrupt a target, while ``ProcessExecutor`` enforces it per job (status TIMEOUT).
+and cannot interrupt a target, while ``ProcessExecutor`` enforces it per job by killing
+the job's process tree (status TIMEOUT).
 """
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import json
 import math
 import multiprocessing
+import os
 import re
-import threading
+import signal
+import subprocess
+import sys
 import time
 import traceback
 from collections.abc import Callable
-from concurrent.futures import Future, ProcessPoolExecutor
-from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
+from multiprocessing.connection import Connection
+from multiprocessing.connection import wait as mp_wait
+from multiprocessing.process import BaseProcess
 from typing import Any, Protocol
 
 from vtrim.circuit.ngspice import SimulatorRuntime
@@ -64,9 +70,10 @@ class JobSpec:
         if (
             isinstance(self.timeout_s, bool)
             or not isinstance(self.timeout_s, int | float)
+            or not math.isfinite(self.timeout_s)
             or not self.timeout_s > 0
         ):
-            raise JobSpecError(f"timeout_s must be > 0, got {self.timeout_s!r}")
+            raise JobSpecError(f"timeout_s must be finite and > 0, got {self.timeout_s!r}")
         try:
             json.dumps(self.inputs, allow_nan=False)
         except (TypeError, ValueError) as exc:
@@ -212,34 +219,60 @@ class SerialExecutor:
             raise KeyError(f"unknown job {handle.job_id!r}") from None
 
 
-def _worker_run(spec: JobSpec, runtime: SimulatorRuntime | None) -> JobResult:
-    """Entry point inside a spawned worker: enforce the per-job timeout, then run the job.
+def _child_main(conn: Connection, spec: JobSpec, runtime: SimulatorRuntime | None) -> None:
+    """Entry point of one job's process: run the job, send the JobResult, exit."""
+    if hasattr(os, "setsid"):
+        os.setsid()  # own process group, so the parent can kill solver children too
+    res = execute_job(spec, runtime)
+    try:
+        conn.send(res)
+    except Exception as exc:  # unpicklable result: report it as a failure, never hang the parent
+        conn.send(
+            JobResult(
+                spec.job_id, SimStatus.FAILED, None, f"{type(exc).__name__}: {exc}", res.elapsed_s
+            )
+        )
+    conn.close()
 
-    The job runs in a daemon thread so a hung target becomes a TIMEOUT result instead of
-    blocking the pool; the stuck thread cannot be killed and dies with the worker process.
-    """
-    box: list[JobResult] = []
-    t0 = time.perf_counter()
-    th = threading.Thread(target=lambda: box.append(execute_job(spec, runtime)), daemon=True)
-    th.start()
-    th.join(spec.timeout_s)
-    if box:
-        return box[0]
-    return JobResult(
-        spec.job_id,
-        SimStatus.TIMEOUT,
-        None,
-        f"timeout after {spec.timeout_s} s",
-        time.perf_counter() - t0,
-    )
+
+def _kill_tree(proc: BaseProcess) -> None:
+    """Kill a job process and everything it spawned (e.g. ngspice), then reap it."""
+    pid = proc.pid
+    if pid is not None and proc.is_alive():
+        if sys.platform == "win32":
+            subprocess.run(
+                ["taskkill", "/PID", str(pid), "/T", "/F"],
+                capture_output=True,
+                check=False,
+                timeout=30,
+            )
+        else:
+            with contextlib.suppress(OSError):
+                os.killpg(pid, signal.SIGKILL)  # the child called setsid, so pgid == pid
+    if proc.is_alive():
+        proc.kill()
+    proc.join(10)
+
+
+@dataclass
+class _Running:
+    spec: JobSpec
+    proc: BaseProcess
+    conn: Any
+    deadline: float  # time.monotonic() value
 
 
 class ProcessExecutor:
-    """Local multiprocessing executor (``spawn`` start method: same on Windows and Linux).
+    """Local multiprocessing executor: one ``spawn`` process per job, at most ``max_workers`` live.
 
-    Results are identical to ``SerialExecutor`` because a job depends only on its ``JobSpec``
-    (seed included) and the runtime; the caller collects results by handle, in submit order.
-    A job error, timeout or worker crash becomes that job's status, never a pool crash.
+    Results equal ``SerialExecutor``'s because a job depends only on its ``JobSpec`` (seed
+    included) and the runtime; the caller collects by handle, so order is the caller's.
+
+    Timeout ownership: ``JobSpec.timeout_s`` is enforced here at the process boundary. A job
+    that exceeds it has its whole process tree killed and reaped (status TIMEOUT), so nothing
+    keeps running into the next job and no solver child is orphaned. Backends keep their own
+    subprocess timeouts (``SimulatorRuntime.timeout_s`` for ngspice), which fire first and
+    are reported by the backend. A job error or a dead worker becomes that job's FAILED status.
     """
 
     def __init__(self, max_workers: int = 1, runtime: SimulatorRuntime | None = None) -> None:
@@ -247,61 +280,115 @@ class ProcessExecutor:
             raise ValueError(f"max_workers must be an int >= 1, got {max_workers!r}")
         self.max_workers = max_workers
         self._runtime = runtime
-        self._pool: ProcessPoolExecutor | None = None
-        self._futures: dict[str, Future[JobResult]] = {}
+        self._ctx = multiprocessing.get_context("spawn")
+        self._pending: list[JobSpec] = []
+        self._running: dict[str, _Running] = {}
         self._results: dict[str, JobResult] = {}
-
-    def _get_pool(self) -> ProcessPoolExecutor:
-        if self._pool is None:
-            self._pool = ProcessPoolExecutor(
-                self.max_workers, mp_context=multiprocessing.get_context("spawn")
-            )
-        return self._pool
+        self._known: set[str] = set()
 
     def submit(self, spec: JobSpec) -> JobHandle:
-        job_id = spec.job_id
-        if job_id in self._futures or job_id in self._results:
-            raise JobSpecError(f"duplicate job id {job_id!r}")
-        try:
-            self._futures[job_id] = self._get_pool().submit(_worker_run, spec, self._runtime)
-        except Exception as exc:  # broken pool or unpicklable spec: a status, not a crash
-            self._discard_pool()
-            self._results[job_id] = JobResult(
-                job_id, SimStatus.FAILED, None, f"submit failed: {type(exc).__name__}: {exc}", 0.0
-            )
-        return JobHandle(job_id)
+        if spec.job_id in self._known:
+            raise JobSpecError(f"duplicate job id {spec.job_id!r}")
+        self._known.add(spec.job_id)
+        self._pending.append(spec)
+        self._pump()
+        return JobHandle(spec.job_id)
 
-    def _discard_pool(self) -> None:
-        if self._pool is not None:
-            self._pool.shutdown(wait=False, cancel_futures=True)
-            self._pool = None
+    def _start(self, spec: JobSpec) -> None:
+        try:
+            recv, send = self._ctx.Pipe(duplex=False)
+            proc = self._ctx.Process(target=_child_main, args=(send, spec, self._runtime))
+            proc.start()
+            send.close()
+        except Exception as exc:  # e.g. unpicklable runtime
+            self._results[spec.job_id] = JobResult(
+                spec.job_id,
+                SimStatus.FAILED,
+                None,
+                f"start failed: {type(exc).__name__}: {exc}",
+                0.0,
+            )
+            return
+        self._running[spec.job_id] = _Running(spec, proc, recv, time.monotonic() + spec.timeout_s)
+
+    def _finish(self, job_id: str, res: JobResult) -> None:
+        r = self._running.pop(job_id)
+        r.conn.close()
+        self._results[job_id] = res
+
+    def _pump(self) -> None:
+        """Collect finished/expired jobs, then start pending ones while slots are free."""
+        for job_id, r in list(self._running.items()):
+            try:
+                ready = r.conn.poll()
+                res = r.conn.recv() if ready else None
+            except (EOFError, OSError):  # peer gone (Windows raises BrokenPipeError on poll)
+                ready, res = True, self._died(r)
+            if ready:
+                assert res is not None
+                r.proc.join(10)
+                if r.proc.is_alive():
+                    _kill_tree(r.proc)
+                self._finish(job_id, res)
+            elif not r.proc.is_alive():
+                self._finish(job_id, self._died(r))
+            elif time.monotonic() >= r.deadline:
+                _kill_tree(r.proc)
+                self._finish(
+                    job_id,
+                    JobResult(
+                        job_id,
+                        SimStatus.TIMEOUT,
+                        None,
+                        f"timeout after {r.spec.timeout_s} s; worker process tree killed",
+                        r.spec.timeout_s,
+                    ),
+                )
+        while self._pending and len(self._running) < self.max_workers:
+            self._start(self._pending.pop(0))
+
+    @staticmethod
+    def _died(r: _Running) -> JobResult:
+        r.proc.join(10)
+        return JobResult(
+            r.spec.job_id,
+            SimStatus.FAILED,
+            None,
+            f"worker process died (exit code {r.proc.exitcode}) without a result",
+            0.0,
+        )
 
     def result(self, handle: JobHandle) -> JobResult:
         job_id = handle.job_id
-        if job_id in self._results:
-            return self._results[job_id]
-        try:
-            fut = self._futures.pop(job_id)
-        except KeyError:
-            raise KeyError(f"unknown job {job_id!r}") from None
-        try:
-            res = fut.result()
-        except BrokenProcessPool as exc:
-            self._discard_pool()  # later submissions get a fresh pool
-            res = JobResult(
-                job_id, SimStatus.FAILED, None, f"worker process died: {exc}", 0.0, None
-            )
-        except Exception as exc:  # e.g. unpicklable result
-            res = JobResult(
-                job_id, SimStatus.FAILED, None, f"{type(exc).__name__}: {exc}", 0.0, None
-            )
-        self._results[job_id] = res
-        return res
+        if job_id not in self._known:
+            raise KeyError(f"unknown job {job_id!r}")
+        while job_id not in self._results:
+            self._pump()
+            if job_id in self._results:
+                break
+            waits: list[Any] = [x.conn for x in self._running.values()]
+            waits += [x.proc.sentinel for x in self._running.values()]
+            soonest = min((x.deadline for x in self._running.values()), default=None)
+            wait_s = 0.05 if soonest is None else max(0.0, min(soonest - time.monotonic(), 1.0))
+            if waits:
+                mp_wait(waits, wait_s)
+        return self._results[job_id]
 
     def close(self) -> None:
-        if self._pool is not None:
-            self._pool.shutdown(wait=True, cancel_futures=True)
-            self._pool = None
+        """Kill any still-running job trees and drop queued jobs. Safe to call twice."""
+        for spec in self._pending:
+            self._results[spec.job_id] = JobResult(
+                spec.job_id, SimStatus.FAILED, None, "executor closed before the job started", 0.0
+            )
+        self._pending.clear()
+        for job_id in list(self._running):
+            r = self._running[job_id]
+            _kill_tree(r.proc)
+            self._results[job_id] = JobResult(
+                job_id, SimStatus.FAILED, None, "executor closed before the job finished", 0.0
+            )
+            r.conn.close()
+            del self._running[job_id]
 
     def __enter__(self) -> ProcessExecutor:
         return self

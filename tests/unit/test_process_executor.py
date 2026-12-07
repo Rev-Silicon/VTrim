@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import multiprocessing
+import time
+from pathlib import Path
 
 import pytest
 
@@ -122,3 +124,42 @@ def test_invalid_worker_count() -> None:
     for bad in (0, -1, True, 1.5):
         with pytest.raises(ValueError):
             ProcessExecutor(bad)  # type: ignore[arg-type]
+
+
+def test_timed_out_job_stops_running(tmp_path: Path) -> None:
+    marker = tmp_path / "late.txt"
+    spec = JobSpec("EX", 0, T + "sleep_then_write", {"delay": 3.0, "marker": str(marker)}, 1, 1.0)
+    nxt = JobSpec("EX", 1, T + "draw", {}, 2, 60.0)
+    with ProcessExecutor(1) as ex:
+        h0, h1 = ex.submit(spec), ex.submit(nxt)
+        assert ex.result(h0).status is SimStatus.TIMEOUT
+        assert ex.result(h1).status is SimStatus.OK
+    time.sleep(4.0)
+    assert not marker.exists()  # the callable did not continue after the timeout
+
+
+def test_timeout_kills_solver_child_processes(tmp_path: Path) -> None:
+    marker = tmp_path / "orphan.txt"
+    spec = JobSpec(
+        "EX", 0, T + "spawn_child_then_hang", {"delay": 4.0, "marker": str(marker)}, 1, 2.0
+    )
+    with ProcessExecutor(1) as ex:
+        assert ex.result(ex.submit(spec)).status is SimStatus.TIMEOUT
+    time.sleep(5.0)
+    assert not marker.exists()  # the grandchild was killed with the job
+
+
+def test_close_kills_running_and_is_idempotent() -> None:
+    ex = ProcessExecutor(1)
+    h = ex.submit(JobSpec("EX", 0, T + "hang", {}, 1, 60.0))
+    q = ex.submit(JobSpec("EX", 1, T + "draw", {}, 2, 60.0))
+    ex.close()
+    ex.close()
+    assert ex.result(h).status is SimStatus.FAILED
+    assert ex.result(q).status is SimStatus.FAILED  # queued, never started
+
+
+def test_timeout_must_be_finite_and_positive() -> None:
+    for bad in (float("inf"), float("nan"), 0, -1.0):
+        with pytest.raises(JobSpecError):
+            JobSpec("EX", 0, T + "draw", {}, 1, bad)

@@ -251,23 +251,29 @@ def _run_jobs(
     failed: list[str] = []
     metrics: dict[str, float | None] = {}
     unavailable = 0
-    handles = []
-    for i in range(n_samples):
-        spec = JobSpec(experiment_id, i, target, {}, sample_seed(master_seed, i), runtime.timeout_s)
-        run.log_event("job_submitted", job_id=spec.job_id)
-        handles.append(executor.submit(spec))
-    for handle in handles:  # collected in sample order, so parallel runs record like serial ones
-        result = executor.result(handle)
-        run.record_job(result)
-        if result.status is SimStatus.UNAVAILABLE:
-            unavailable += 1
-        if result.status is not SimStatus.OK:
-            failed.append(f"{result.job_id}: {result.status.value}: {result.error}")
-        if result.target_output is not None:  # partial metrics are kept for FAILED jobs too
-            tag = f"{result.job_id}." if n_samples > 1 else ""
-            metrics.update({f"{tag}{k}": v for k, v in result.target_output.metrics.items()})
-    if isinstance(executor, ProcessExecutor):
-        executor.close()
+    try:
+        handles = []
+        for i in range(n_samples):
+            spec = JobSpec(
+                experiment_id, i, target, {}, sample_seed(master_seed, i), runtime.timeout_s
+            )
+            run.log_event("job_submitted", job_id=spec.job_id)
+            handles.append(executor.submit(spec))
+        for (
+            handle
+        ) in handles:  # collected in sample order, so parallel runs record like serial ones
+            result = executor.result(handle)
+            run.record_job(result)
+            if result.status is SimStatus.UNAVAILABLE:
+                unavailable += 1
+            if result.status is not SimStatus.OK:
+                failed.append(f"{result.job_id}: {result.status.value}: {result.error}")
+            if result.target_output is not None:  # partial metrics are kept for FAILED jobs too
+                tag = f"{result.job_id}." if n_samples > 1 else ""
+                metrics.update({f"{tag}{k}": v for k, v in result.target_output.metrics.items()})
+    finally:
+        if isinstance(executor, ProcessExecutor):
+            executor.close()  # also on errors and KeyboardInterrupt
     done = n_samples - len(failed)
     status = _roll_up(done, unavailable, n_samples)
     return run.finish(status, metrics=metrics or None, warnings=failed, sample_count_completed=done)
