@@ -52,8 +52,7 @@ On December 7, 2026, the manual check on Ubuntu 22.04.5 WSL2 ran
 in 1 minute 43 seconds. OpenVAF reported `Finished building bsimcmg.va in 5.55s` and
 reproduced the OSDI SHA-256 above. Cleanup removed only the directories created by that invocation.
 An earlier invocation with `CARGO_NET_OFFLINE=true` and the empty Cargo cache failed before
-compilation. Both invocations preserved an `openvaf-target.keepthis` directory deliberately
-created before either run. The failed invocation also preserved the previous model.
+compilation. An `openvaf-target.keepthis` directory was present and survived both invocations. The repository history and the available notes do not record when or why it was created, so this document makes no claim that it predates the cleanup trap or was created deliberately. The failed invocation also preserved the previous model.
 
 ## Plumbing check
 
@@ -66,7 +65,7 @@ module `bsimcmg_va` (terminals d g s e t with t tied to ground via 1 kohm), sets
 `TYPE=+1/-1`, and runs Id-Vg at |Vds| = 0.05 V and 0.8 V (|Vg| 0 to 0.8 V, 10 mV steps; the range is a
 nominal sweep, not a design value). OSDI 0.5 descriptors, as emitted by this OpenVAF version, loaded in ngspice 45.2.
 
-For the manual WSL check, `VTRIM_BSIMCMG_OSDI` pointed to the rebuilt `bsimcmg.osdi`,
+For the manual WSL check (`$testroot` is an uncommitted local scratch directory; the raw files are not in the repository), `VTRIM_BSIMCMG_OSDI` pointed to the rebuilt `bsimcmg.osdi`,
 `testroot` was the validation directory, and the independently built ngspice 45.2 was on
 `PATH`. The invocation was
 
@@ -75,13 +74,19 @@ uv run --locked --offline python tcad/compact/run_plumbing_check.py \
   --osdi "$VTRIM_BSIMCMG_OSDI" --workdir "$testroot/raw evidence"
 ```
 
-The header below is copied verbatim from the resulting 0.05 V NMOS rawfile. The real-model
-test checks the same variable declarations in all four sweeps.
+The header below was copied from the 0.05 V NMOS rawfile of a re-run on December 7, 2026, with
+the rebuilt `bsimcmg.osdi` and the local ngspice 45.2 (`ngspice -v` creation date Sun Dec  6 03:24:48
+UTC 2026). That `out.raw` has 4,431 bytes and SHA-256
+`a8831e27d796b4d40891fb2b24d03b03e58c2f7ed3feb4393bfee266b1ab971e`. The digest is specific to that file,
+because the header holds the run date, so another run gives a different digest. ngspice writes the deck's
+first line (`* F0 plumbing check, ...`, the `LABEL` in `tcad/compact/run_plumbing_check.py`) to the
+`Title` in lowercase. The raw file of the earlier validation run was not kept, and its digest is not
+recorded. The real-model test checks these variable declarations in all four sweeps.
 
 ```text
 Title: * f0 plumbing check, default bsim-cmg parameters, not a calibrated device
-Date: Mon Dec  7 16:42:10  2026
-Command: ngspice-45.2, Build Sun Dec  6 18:55:08 UTC 2026
+Date: Mon Dec  7 17:08:51  2026
+Command: ngspice-45.2, Build Sun Dec  6 03:24:48 UTC 2026
 Plotname: DC transfer characteristic
 Flags: real
 No. Variables: 2
