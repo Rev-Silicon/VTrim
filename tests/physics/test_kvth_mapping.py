@@ -212,3 +212,127 @@ def test_floating_shared_trim_group_runs() -> None:
     )  # fmt: skip
     assert rec.status is MappingRunStatus.OK and rec.delta_Vth_V is not None
     assert np.all(np.isfinite(rec.delta_Vth_V))
+
+
+# --- review fixes: input validation, floating groups, A18 provenance --------------------------
+# Tolerances: provenance match rtol 1e-6 (module); everything else is exact status/None checks.
+
+
+def _assert_null(rec: object, status: MappingRunStatus) -> None:
+    assert rec.status is status  # type: ignore[attr-defined]
+    for name in ("K_Vth_V_m2_per_C", "alpha_g", "delta_Vth_V", "delta_psi_V",
+                 "singular_values_V_m2_per_C"):  # fmt: skip
+        assert getattr(rec, name) is None
+    assert rec.downstream_use_allowed is False  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("dP", [[np.nan, 0.0], [np.inf, 0.0], [0.01]])
+def test_nonfinite_or_misshapen_delta_P_is_invalid_input(dP: list[float]) -> None:
+    mesh, eps = fixture_mesh(2)
+    rec = map_polarization_to_vth(mesh, eps, subdivisions=2, is_fixture=True, delta_P_C_per_m2=dP)
+    _assert_null(rec, MappingRunStatus.INVALID_INPUT)
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"gate_step_V": 0.0}, {"gate_step_V": np.nan}, {"alpha_min": -1.0},
+        {"alpha_min": np.inf}, {"rank_rtol": 0.0}, {"rank_rtol": 2.0},
+        {"parasitic_F_per_m": -1.0}, {"gate_bias_V": np.nan}, {"trim_voltage_V": np.inf},
+        {"linear_range_dP_C_per_m2": (1.0, -1.0)}, {"linear_range_dP_C_per_m2": (0.0, np.nan)},
+        {"quantum_thickness_m": -1e-9}, {"gate_terminal": "nope"},
+    ],
+)  # fmt: skip
+def test_invalid_scalars_are_rejected_up_front(kw: dict[str, object]) -> None:
+    mesh, eps = fixture_mesh(2)
+    rec = map_polarization_to_vth(mesh, eps, subdivisions=2, is_fixture=True, **kw)  # type: ignore[arg-type]
+    _assert_null(rec, MappingRunStatus.INVALID_INPUT)
+
+
+def test_overflow_returns_nonfinite_status() -> None:
+    mesh, eps = fixture_mesh(2)
+    rec = map_polarization_to_vth(
+        mesh, eps, subdivisions=2, is_fixture=True, delta_P_C_per_m2=[1.7e308, 1.7e308]
+    )
+    _assert_null(rec, MappingRunStatus.NONFINITE)
+
+
+@pytest.mark.parametrize(
+    "groups",
+    [{"g": ()}, {"g": ("logic_gate",)}, {"g": ("trim_n", "logic_gate")}, {},
+     {"a": ("trim_n",), "b": ("trim_n",)}, {"g": ("missing",)}],
+)  # fmt: skip
+def test_bad_floating_groups_are_rejected_up_front(groups: dict[str, tuple[str, ...]]) -> None:
+    mesh, eps = fixture_mesh(2)
+    rec = map_polarization_to_vth(
+        mesh, eps, subdivisions=2, is_fixture=True,
+        read_condition=ReadCondition.FLOATING, floating_groups=groups,
+    )  # fmt: skip
+    _assert_null(rec, MappingRunStatus.INVALID_INPUT)
+    assert rec.status_detail
+
+
+def test_unlisted_trim_is_grounded_in_floating_read() -> None:
+    mesh, eps = fixture_mesh(2)
+    rec = map_polarization_to_vth(
+        mesh, eps, subdivisions=2, is_fixture=True, read_condition=ReadCondition.FLOATING,
+        floating_groups={"n": ("trim_n",)},
+    )  # fmt: skip
+    assert rec.status is MappingRunStatus.OK and rec.floating_groups == {"n": ("trim_n",)}
+
+
+def test_downstream_use_requires_converged_coupling_provenance() -> None:
+    from dataclasses import replace
+
+    from vtrim.core.interfaces import (
+        CouplingQuantity,
+        FieldResult,
+        MeshConvergence,
+        ModelLevel,
+        SimStatus,
+    )
+
+    mesh, eps = fixture_mesh(4)
+    plain = map_polarization_to_vth(mesh, eps, subdivisions=4, is_fixture=True)
+    assert plain.status is MappingRunStatus.OK
+    assert plain.downstream_use_allowed is False
+    assert plain.mapping_status == "unvalidated_mapping"
+    assert plain.K_psi_V_m2_per_C is not None and plain.alpha_g is not None
+
+    good = MeshConvergence("K_psi_V_m2_per_C+alpha_g", 3, 2.0, True, True, 0.001, 0.02)
+    bad = replace(good, gci_fine_max=0.5)
+    ref = extract_coupling(mesh, eps, subdivisions=4, is_fixture=True)
+    common = dict(
+        phi_V=np.zeros(1), E_V_per_m=np.zeros((1, 2)), terminal_charge_C_per_m={},
+        residuals={}, model_level=ModelLevel.F1, status=SimStatus.OK,
+    )  # fmt: skip
+    base = FieldResult(
+        **common,  # type: ignore[arg-type]
+        K_rows=("n", "p"), K_columns=("trim_n", "trim_p"),
+        K_V_m2_per_C=ref.K_psi_V_m2_per_C, K_quantity=CouplingQuantity.CHANNEL_POTENTIAL,
+        K_metric="area_mean", alpha_g=ref.alpha_g,
+        K_singular_values=ref.singular_values_V_m2_per_C, K_rank=ref.rank,
+        K_condition_number=ref.condition_number,
+        coupling_status=SimStatus.OK, K_convergence=good,
+    )  # fmt: skip
+    ok = map_polarization_to_vth(
+        mesh, eps, subdivisions=4, is_fixture=True, coupling_provenance=base
+    )
+    assert ok.downstream_use_allowed is True and ok.mapping_status == "unvalidated_mapping"
+    unconverged = FieldResult(
+        **common,
+        K_V_m2_per_C=None,
+        coupling_status=SimStatus.NONCONVERGED,
+        K_convergence=bad,  # type: ignore[arg-type]
+    )
+    mismatched = replace(base, K_V_m2_per_C=2.0 * ref.K_psi_V_m2_per_C)
+    for prov in (unconverged, mismatched):
+        r = map_polarization_to_vth(
+            mesh, eps, subdivisions=4, is_fixture=True, coupling_provenance=prov
+        )
+        assert r.downstream_use_allowed is False
+    fl = map_polarization_to_vth(
+        mesh, eps, subdivisions=4, is_fixture=True, coupling_provenance=base,
+        read_condition=ReadCondition.FLOATING,
+    )  # fmt: skip
+    assert fl.downstream_use_allowed is False

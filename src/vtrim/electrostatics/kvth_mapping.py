@@ -35,7 +35,18 @@ has no pre-registered threshold yet, so the record states ``area_mean_validity``
 The record is ``mapping_status = "unvalidated_mapping"`` (ADR 0006 route P not yet passed,
 ``agreement`` is None): consumers must label results ``F1-informed F0``, never F2.
 Failures return a record whose numeric fields are None and whose ``status`` names the cause;
-a failure is never zero.
+a failure is never zero. Invalid arguments (non-finite or out-of-range inputs, bad floating groups)
+give status ``invalid_input``; non-finite or overflowing results give ``nonfinite``.
+
+Provenance (ADR 0003 A18): K computed from one mesh is a DIAGNOSTIC. ``downstream_use_allowed``
+is False by default and becomes True only if the caller passes ``coupling_provenance``, a
+``FieldResult`` from ``assemble_validated_coupling`` with ``coupling_status`` OK and passing
+``K_convergence``, whose K and alpha_g match this record's (rtol 1e-6, same rows and columns), and
+the read condition is not floating (the convergence evidence covers the grounded K, not the
+constant-charge elimination). The ``unvalidated_mapping`` label is kept in every case.
+
+Floating boundary condition: trim terminals not listed in any floating group are held at 0 V
+(grounded) in every solve; the logic gate may not be in a group.
 """
 
 from __future__ import annotations
@@ -46,7 +57,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from vtrim.core.interfaces import FloatArray, IntArray
+from vtrim.core.interfaces import FieldResult, FloatArray, IntArray, SimStatus
 from vtrim.device.mesh import RectilinearMesh
 from vtrim.electrostatics.coupling import (
     ROWS,
@@ -85,6 +96,7 @@ class MappingRunStatus(StrEnum):
     COUPLING_FAILED = "coupling_failed"  # the F1 solve raised or produced non-finite values
     FLOATING_SINGULAR = "floating_singular"  # C_ff not invertible
     NONFINITE = "nonfinite"
+    INVALID_INPUT = "invalid_input"
 
 
 @dataclass(frozen=True)
@@ -123,6 +135,8 @@ class KVthMappingResult:
     parasitic_F_per_m: float | None
     trim_voltage_V: float | None
     temperature_K: float | None = None  # F1 has no temperature
+    downstream_use_allowed: bool = False  # True only with converged-coupling provenance
+    provenance_detail: str = "diagnostic: no converged mesh-validated coupling provenance supplied"
     agreement: None = None  # no direct extraction: not validated (ADR 0005 M2)
     units: Mapping[str, str] = field(default_factory=lambda: dict(UNITS))
 
@@ -218,6 +232,7 @@ def map_polarization_to_vth(
     rank_rtol: float = 1e-9,
     quantum_thickness_m: float = QUANTUM_THICKNESS_M,
     classification: str = "assumed",
+    coupling_provenance: FieldResult | None = None,
 ) -> KVthMappingResult:
     """Map dP to signed dVth for rows ("n", "p") at the stated bias point (F1, unvalidated).
 
@@ -226,32 +241,22 @@ def map_polarization_to_vth(
     ``trim_*`` terminal); ``V2`` shared trim: ``{"trim": ("trim_n", "trim_p")}``. Input misuse
     raises ValueError; numerical failures return a null record with a status.
     """
-    if gate_step_V <= 0 or alpha_min <= 0:
-        raise ValueError("gate_step_V and alpha_min must be positive")
-    if parasitic_F_per_m < 0:
-        raise ValueError("parasitic capacitance must be non-negative")
     read_condition = ReadCondition(read_condition)
     ny, nx = mesh.y_edges_m.size - 1, mesh.x_edges_m.size - 1
     ids = mesh.geometry.region_ids.reshape(ny, nx)
     terminals = mesh.geometry.terminals
-    if gate_terminal not in terminals:
-        raise ValueError(f"gate terminal {gate_terminal!r} is not in the mesh")
     columns = tuple(controls)
-    dP = None if delta_P_C_per_m2 is None else np.asarray(delta_P_C_per_m2, dtype=float)
-    if dP is not None and dP.shape != (len(columns),):
-        raise ValueError(f"delta_P must have shape ({len(columns)},)")
-    trim_names = tuple(t for t in terminals if t.startswith("trim_"))
-    groups = {k: tuple(v) for k, v in (floating_groups or {t: (t,) for t in trim_names}).items()}
-    if read_condition is ReadCondition.FLOATING:
-        used = [t for g in groups.values() for t in g]
-        if len(set(used)) != len(used) or not set(used) <= set(terminals):
-            raise ValueError("floating groups must be disjoint existing terminals")
     floating = read_condition is ReadCondition.FLOATING
+    trim_names = tuple(t for t in terminals if t.startswith("trim_"))
+    groups = {
+        k: tuple(v)
+        for k, v in (
+            floating_groups if floating_groups is not None else {t: (t,) for t in trim_names}
+        ).items()
+    }
     clamp = trim_voltage_V if read_condition is not ReadCondition.GROUNDED else 0.0
     thickness = _min_sheet_thickness_m(mesh, ids)
-    bias = {gate_terminal: gate_bias_V} | (
-        {} if read_condition is ReadCondition.FLOATING else dict.fromkeys(trim_names, clamp)
-    )
+    bias = {gate_terminal: gate_bias_V} | ({} if floating else dict.fromkeys(trim_names, clamp))
     base: dict[str, object] = {
         "model_level": MODEL_LEVEL, "mapping_status": MAPPING_STATUS,
         "trim_read_condition": read_condition, "psi_metric": PSI_METRIC,
@@ -266,6 +271,20 @@ def map_polarization_to_vth(
         "parasitic_F_per_m": parasitic_F_per_m if floating else None,
         "trim_voltage_V": clamp if read_condition is ReadCondition.CLAMPED else None,
     }  # fmt: skip
+
+    dP = None if delta_P_C_per_m2 is None else np.asarray(delta_P_C_per_m2, dtype=float)
+    problem = _validate(
+        terminals, gate_terminal, columns, dP, groups if floating else None, subdivisions,
+        scalars={
+            "gate_bias_V": gate_bias_V, "trim_voltage_V": trim_voltage_V,
+            "gate_step_V": gate_step_V, "parasitic_F_per_m": parasitic_F_per_m,
+            "alpha_min": alpha_min, "rank_rtol": rank_rtol,
+            "quantum_thickness_m": quantum_thickness_m,
+        },
+        linear_range=linear_range_dP_C_per_m2,
+    )  # fmt: skip
+    if problem:
+        return _failed(MappingRunStatus.INVALID_INPUT, problem, base)
 
     try:
         K = extract_coupling(
@@ -288,7 +307,8 @@ def map_polarization_to_vth(
         ) / (2 * h)
         if not (np.all(np.isfinite(K)) and np.all(np.isfinite(alpha))):
             return _failed(MappingRunStatus.NONFINITE, "non-finite K_psi or alpha_g", base)
-        if read_condition is ReadCondition.FLOATING:
+        K_grounded, alpha_grounded = K, alpha
+        if floating:
             K, alpha = _floating_effective(
                 mesh, ids, grid, zero, groups, controls, K, alpha, gate_terminal,
                 parasitic_F_per_m,
@@ -298,29 +318,121 @@ def map_polarization_to_vth(
     except (ValueError, FloatingPointError, KeyError) as exc:
         return _failed(MappingRunStatus.COUPLING_FAILED, str(exc), base)
 
-    K_Vth = threshold_map(K, alpha, alpha_min=alpha_min)
-    if K_Vth is None or not np.all(np.isfinite(K_Vth)):
-        detail = f"alpha_g={alpha.tolist()} not finite or below alpha_min={alpha_min:g}"
-        return _failed(MappingRunStatus.ALPHA_G_SINGULAR, detail, base)
-    sigma = np.zeros(len(ROWS))
-    s = np.linalg.svd(K_Vth, compute_uv=False)
-    sigma[: s.size] = s
-    floor = rank_rtol * float(sigma[0])
-    dpsi = None if dP is None else K @ dP
-    dvth = None if dP is None else K_Vth @ dP
+    try:
+        with np.errstate(all="raise"):
+            K_Vth = threshold_map(K, alpha, alpha_min=alpha_min)
+            if K_Vth is None:
+                detail = f"alpha_g={alpha.tolist()} not finite or below alpha_min={alpha_min:g}"
+                return _failed(MappingRunStatus.ALPHA_G_SINGULAR, detail, base)
+            sigma = np.zeros(len(ROWS))
+            s = np.linalg.svd(K_Vth, compute_uv=False)
+            sigma[: s.size] = s
+            floor = rank_rtol * float(sigma[0])
+            dpsi = None if dP is None else K @ dP
+            dvth = None if dP is None else K_Vth @ dP
+    except (FloatingPointError, np.linalg.LinAlgError) as exc:
+        return _failed(MappingRunStatus.NONFINITE, f"overflow or SVD failure: {exc}", base)
+    finite = [K_Vth, sigma, dpsi, dvth]
+    if not all(x is None or np.all(np.isfinite(x)) for x in finite):
+        return _failed(MappingRunStatus.NONFINITE, "non-finite mapped quantity", base)
     extrapolated = None
     if dP is not None and linear_range_dP_C_per_m2 is not None:
         lo, hi = linear_range_dP_C_per_m2
         extrapolated = bool(np.any((dP < lo) | (dP > hi)))
-    base_clean = {k: v for k, v in base.items()}
+    allowed, detail = _provenance(
+        coupling_provenance, K_grounded, alpha_grounded, columns, floating
+    )
     return KVthMappingResult(
         status=MappingRunStatus.OK, status_detail="", K_psi_V_m2_per_C=K, alpha_g=alpha,
         K_Vth_V_m2_per_C=K_Vth, singular_values_V_m2_per_C=sigma,
         singular_value_floor_V_m2_per_C=floor,
         controllable_directions=int(np.count_nonzero(sigma > floor)),
         delta_P_C_per_m2=dP, delta_psi_V=dpsi, delta_Vth_V=dvth, extrapolated=extrapolated,
-        **base_clean,  # type: ignore[arg-type]
+        downstream_use_allowed=allowed, provenance_detail=detail,
+        **base,  # type: ignore[arg-type]
     )  # fmt: skip
+
+
+def _validate(
+    terminals: Mapping[str, object],
+    gate_terminal: str,
+    columns: tuple[str, ...],
+    dP: FloatArray | None,
+    groups: Mapping[str, tuple[str, ...]] | None,
+    subdivisions: int,
+    *,
+    scalars: Mapping[str, float],
+    linear_range: tuple[float, float] | None,
+) -> str:
+    """Return a description of the first invalid argument, or the empty string."""
+    if gate_terminal not in terminals:
+        return f"gate terminal {gate_terminal!r} is not in the mesh"
+    bad = [k for k, v in scalars.items() if not np.isfinite(v)]
+    if bad:
+        return f"non-finite argument(s): {bad}"
+    if scalars["gate_step_V"] <= 0 or scalars["alpha_min"] <= 0:
+        return "gate_step_V and alpha_min must be positive"
+    if scalars["quantum_thickness_m"] <= 0 or not 0 < scalars["rank_rtol"] < 1:
+        return "quantum_thickness_m must be positive and rank_rtol in (0, 1)"
+    if scalars["parasitic_F_per_m"] < 0:
+        return "parasitic capacitance must be non-negative"
+    if isinstance(subdivisions, bool) or subdivisions < 1:
+        return "subdivisions must be an integer >= 1"
+    if dP is not None:
+        if dP.shape != (len(columns),):
+            return f"delta_P must have shape ({len(columns)},)"
+        if not np.all(np.isfinite(dP)):
+            return "delta_P must be finite"
+    if linear_range is not None:
+        lo, hi = linear_range
+        if not (np.isfinite(lo) and np.isfinite(hi) and lo <= hi):
+            return "linear_range_dP_C_per_m2 must be finite with lo <= hi"
+    if groups is not None:
+        used: list[str] = []
+        for name, members in groups.items():
+            if not members:
+                return f"floating group {name!r} is empty"
+            if gate_terminal in members:
+                return f"floating group {name!r} contains the gate terminal {gate_terminal!r}"
+            used.extend(members)
+        if not groups:
+            return "floating read needs at least one floating group"
+        if len(set(used)) != len(used) or not set(used) <= set(terminals):
+            return "floating groups must be disjoint existing terminals"
+    return ""
+
+
+def _provenance(
+    field: FieldResult | None,
+    K: FloatArray,
+    alpha: FloatArray,
+    columns: tuple[str, ...],
+    floating: bool,
+) -> tuple[bool, str]:
+    """(downstream_use_allowed, detail): True only for converged, mesh-validated, matching K."""
+    if field is None:
+        return False, "diagnostic: no converged mesh-validated coupling provenance supplied"
+    if floating:
+        return False, "diagnostic: convergence evidence covers the grounded K, not floating"
+    conv = field.K_convergence
+    if (
+        field.coupling_status is not SimStatus.OK
+        or field.K_V_m2_per_C is None
+        or field.alpha_g is None
+        or conv is None
+        or not conv.passed
+    ):
+        return False, "diagnostic: supplied coupling is not OK with passing mesh convergence"
+    if (
+        field.K_rows != ROWS
+        or field.K_V_m2_per_C.shape != K.shape
+        or field.alpha_g.shape != alpha.shape
+        or len(field.K_columns or ()) != len(columns)
+        or not np.allclose(field.K_V_m2_per_C, K, rtol=1e-6, atol=0.0)
+        or not np.allclose(field.alpha_g, alpha, rtol=1e-6, atol=0.0)
+    ):
+        return False, "diagnostic: supplied coupling does not match this mapping's K and alpha_g"
+    return True, "K and alpha_g match a converged mesh-validated coupling result"
 
 
 def _floating_effective(
