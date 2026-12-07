@@ -85,7 +85,7 @@ WALL = TrimWall(2 * _NM, 10 * _NM)
 EPS_R = {"si": 11.7, "hfo2": 25.0, "sio2": 3.9, "hzo": 30.0}  # configs/materials (assumed)
 LEVELS = (4, 8, 16)  # mesh-refinement study, ratio 2 ((2, 4, 8) is non-monotone and fails)
 REFINEMENT_RATIO = 2.0
-GCI_LIMIT = 0.05  # assumed pass limit on the scaled fine-grid GCI of K_psi and alpha_g
+GCI_LIMIT = 0.02  # V-E01-13 pass limit (<= 2%) on the scaled fine-grid GCI of K_psi and alpha_g
 
 # Trim plant (assumed scenario inputs).
 P_MAX_C_PER_M2 = 0.14  # hzo.remanent_polarization (assumed, H-10)

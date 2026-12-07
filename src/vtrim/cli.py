@@ -20,7 +20,7 @@ from vtrim.core.results import RunManifest, RunStatus
 from vtrim.execution.artifacts import new_run_id, read_manifest, utc_now_iso
 from vtrim.execution.config import ENV_VARS, ExecutionConfigError, ResolvedConfig, resolve_config
 from vtrim.execution.environment import capture_environment, python_ok
-from vtrim.execution.executor import JobSpec, _resolve_target, select_executor
+from vtrim.execution.executor import JobSpec, resolve_target, select_executor
 from vtrim.execution.loading import config_sha256
 from vtrim.execution.probes import ProbeResult, run_probes
 from vtrim.execution.rundir import RunDirectory
@@ -274,7 +274,7 @@ def _run_jobs(
             None if out is None else {"metrics": out.metrics, **out.data.get("sample", {})}
         )
     if aggregate is not None:
-        reducer = _resolve_target(aggregate)
+        reducer = resolve_target(aggregate)
         metrics.update({f"agg.{k}": v for k, v in reducer(records).items()})
     done = n_samples - len(failed)
     status = _roll_up(done, unavailable, n_samples)

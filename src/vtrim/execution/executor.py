@@ -150,7 +150,7 @@ class Executor(Protocol):
     def result(self, handle: JobHandle) -> JobResult: ...
 
 
-def _resolve_target(target: str) -> Callable[..., Any]:
+def resolve_target(target: str) -> Callable[..., Any]:
     module, _, name = target.partition(":")
     fn = getattr(importlib.import_module(module), name)
     if not callable(fn):
@@ -171,7 +171,7 @@ class SerialExecutor:
             raise JobSpecError(f"duplicate job id {job_id!r}")
         t0 = time.perf_counter()
         try:
-            out = _resolve_target(spec.target)(dict(spec.inputs), spec.seed, runtime=self._runtime)
+            out = resolve_target(spec.target)(dict(spec.inputs), spec.seed, runtime=self._runtime)
             if isinstance(out, TargetOutput):
                 dt = time.perf_counter() - t0
                 if out.failed_cases:
