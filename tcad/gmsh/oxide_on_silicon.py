@@ -8,6 +8,7 @@ missing install reports `unavailable`. Output is MSH 2.2 ASCII, which DEVSIM's r
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 
@@ -131,40 +132,126 @@ def build_structured_stack_mesh(
     return out_file
 
 
+def _mesh_sections(msh_file: Path) -> dict[str, list[str]]:
+    """Read the three required sections and check section boundaries."""
+    required = {"$MeshFormat", "$Nodes", "$Elements"}
+    sections: dict[str, list[str]] = {}
+    lines = iter(line.strip() for line in msh_file.read_text(encoding="utf-8").splitlines())
+    for section in lines:
+        if not section:
+            continue
+        if not section.startswith("$") or section.startswith("$End"):
+            raise ValueError(f"expected an MSH section, got {section!r}")
+        if section in sections:
+            raise ValueError(f"duplicate {section} section")
+        rows: list[str] = []
+        end = f"$End{section[1:]}"
+        for line in lines:
+            if line == end:
+                break
+            if line.startswith("$"):
+                raise ValueError(f"missing {end} before {line}")
+            if section in required:
+                rows.append(line)
+        else:
+            raise ValueError(f"missing {end}")
+        if section in required:
+            sections[section] = rows
+    if missing := required.difference(sections):
+        raise ValueError(f"missing MSH section(s): {', '.join(sorted(missing))}")
+    return sections
+
+
+def _counted_mesh_rows(section: str, rows: list[str]) -> list[str]:
+    count = rows[0].split() if rows else []
+    if len(count) != 1 or not count[0].isdecimal():
+        raise ValueError(f"invalid {section} count")
+    if int(count[0]) != len(rows) - 1:
+        raise ValueError(f"{section} count does not match the number of rows")
+    return rows[1:]
+
+
 def mesh_quality(msh_file: Path) -> dict[str, float]:
     """Node count, triangle count, largest angle (deg) and number of obtuse triangles.
 
-    Parses the MSH 2.2 ASCII file written above; no gmsh import needed. A triangle is counted
-    obtuse if its largest angle exceeds 90 deg by more than 1e-6 deg.
+    Supports XY-planar MSH 2.2 ASCII meshes and counts first-order triangles. Raises
+    ValueError for malformed sections, invalid coordinates/connectivity, or no triangles.
+    A triangle is counted obtuse if its largest angle exceeds 90 deg by more than 1e-6 deg.
     """
-    import math
-
-    lines = msh_file.read_text().split("\n")
-    i = lines.index("$Nodes")
-    n_nodes = int(lines[i + 1])
+    sections = _mesh_sections(msh_file)
+    header = sections["$MeshFormat"]
+    if len(header) != 1 or header[0].split() != ["2.2", "0", "8"]:
+        raise ValueError("expected MSH 2.2 ASCII format with 8-byte coordinates")
     xy: dict[int, tuple[float, float]] = {}
-    for row in lines[i + 2 : i + 2 + n_nodes]:
-        a = row.split()
-        xy[int(a[0])] = (float(a[1]), float(a[2]))
-    j = lines.index("$Elements")
-    max_angle, n_obtuse, n_tri = 0.0, 0, 0
-    for row in lines[j + 2 : j + 2 + int(lines[j + 1])]:
-        a = row.split()
-        if a[1] != "2":  # gmsh element type 2 = 3-node triangle
+    positions: set[tuple[float, float]] = set()
+    plane_z: float | None = None
+    for row in _counted_mesh_rows("$Nodes", sections["$Nodes"]):
+        tokens = row.split()
+        if len(tokens) != 4:
+            raise ValueError(f"invalid node record: {row!r}")
+        try:
+            node = int(tokens[0])
+            x, y, z = map(float, tokens[1:])
+        except ValueError as exc:
+            raise ValueError(f"invalid node record: {row!r}") from exc
+        if node <= 0 or not all(map(math.isfinite, (x, y, z))):
+            raise ValueError(f"invalid node ID or nonfinite coordinates: {row!r}")
+        if node in xy or (x, y) in positions:
+            raise ValueError(f"duplicate node ID or coordinates: {row!r}")
+        if plane_z is not None and z != plane_z:
+            raise ValueError("mesh nodes must lie in one XY plane")
+        plane_z = z
+        xy[node] = (x, y)
+        positions.add((x, y))
+
+    element_ids: set[int] = set()
+    triangles: set[tuple[int, ...]] = set()
+    max_angle, n_obtuse = 0.0, 0
+    node_counts = {1: 2, 2: 3, 3: 4, 15: 1}  # first-order planar elements
+    for row in _counted_mesh_rows("$Elements", sections["$Elements"]):
+        try:
+            element, element_type, n_tags, *values = map(int, row.split())
+        except ValueError as exc:
+            raise ValueError(f"invalid element record: {row!r}") from exc
+        if (
+            element <= 0
+            or element in element_ids
+            or element_type <= 0
+            or not 0 <= n_tags < len(values)
+        ):
+            raise ValueError(f"invalid element ID, type or tag count: {row!r}")
+        element_ids.add(element)
+        ids = values[n_tags:]
+        if any(node not in xy for node in ids) or len(ids) != node_counts.get(
+            element_type, len(ids)
+        ):
+            raise ValueError(f"invalid node connectivity for element {element}")
+        if element_type != 2:
             continue
-        n_tri += 1
-        ids = [int(v) for v in a[3 + int(a[2]) :]]
+        face = tuple(sorted(ids))
+        if len(set(ids)) != 3 or face in triangles:
+            raise ValueError(f"duplicate triangle or vertex in element {element}")
+        triangles.add(face)
         worst = 0.0
         for q in range(3):
             o, u, w = xy[ids[q]], xy[ids[(q + 1) % 3]], xy[ids[(q + 2) % 3]]
-            ux, uy, wx, wy = u[0] - o[0], u[1] - o[1], w[0] - o[0], w[1] - o[1]
-            cosang = (ux * wx + uy * wy) / math.hypot(ux, uy) / math.hypot(wx, wy)
-            worst = max(worst, math.degrees(math.acos(max(-1.0, min(1.0, cosang)))))
+            offsets = (u[0] - o[0], u[1] - o[1], w[0] - o[0], w[1] - o[1])
+            if not all(map(math.isfinite, offsets)):
+                raise ValueError(f"nonfinite triangle extent in element {element}")
+            # Power-of-two scaling protects the dot and cross products without an area cutoff.
+            exponent = math.frexp(max(map(abs, offsets)))[1]
+            ux, uy, wx, wy = (math.ldexp(value, -exponent) for value in offsets)
+            cross = abs(ux * wy - uy * wx)
+            if cross == 0:
+                raise ValueError(f"zero-area triangle in element {element}")
+            worst = max(worst, math.degrees(math.atan2(cross, ux * wx + uy * wy)))
         max_angle = max(max_angle, worst)
         n_obtuse += worst > 90.0 + 1e-6
+    if not triangles:
+        raise ValueError("mesh contains no first-order triangles")
     return {
-        "n_nodes": float(n_nodes),
-        "n_triangles": float(n_tri),
+        "n_nodes": float(len(xy)),
+        "n_triangles": float(len(triangles)),
         "max_angle_deg": max_angle,
         "n_obtuse": float(n_obtuse),
     }

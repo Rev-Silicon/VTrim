@@ -11,6 +11,8 @@
 `uv sync --locked --extra tcad --extra mesh`. On Windows the wheel imports and meshes without extra setup. On Linux the wheel needs `libglu1-mesa` and `libxcursor1` (installed with `apt-get` in the CI `tcad` job only).
 Meshes are written as MSH 2.2 ASCII (`Mesh.MshFileVersion = 2.2`), which DEVSIM's reader accepts. Lengths are in cm (DEVSIM convention).
 
+`mesh_quality(Path("stack.msh"))` reports the node count, first-order triangle count, largest angle and count of triangles whose largest angle exceeds 90° by more than `1e-6` degrees. It reads XY-planar MSH 2.2 ASCII without importing Gmsh and raises `ValueError` for malformed or degenerate geometry. These diagnostics describe the mesh used by the stack fixture. Mesh convergence requires its own solution-based check. [Gmsh MSH 2 format](https://gmsh.info/doc/texinfo/#MSH-file-format-version-2)
+
 ## What was verified
 A 2D stack (width 1e-5 cm, silicon 1e-6 cm, oxide 2e-7 cm) with physical groups `silicon`, `oxide`, `body_contact`, `gate_contact`, `si_ox_interface` is imported via `create_gmsh_mesh`, `add_gmsh_region`, `add_gmsh_contact` and `add_gmsh_interface` (API as in the official `examples/mobility/gmsh_mos2d_create.py`). Both layers are undoped dielectrics (eps_r 11.7 and 3.9), so the analytic value is the series capacitor C = W / (t_ox/eps_ox + t_si/eps_si) per cm depth. Tolerance: relative error < 1e-3, set before the runs; it is not derived from an error estimate.
 
