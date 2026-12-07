@@ -8,7 +8,9 @@ For an independent analytic comparison, let `tᵢ` and `εᵢ` denote layer thic
 
 The preselected absolute tolerances are `1e-9` times the characteristic scales `|P|·t_film/ε_film` for voltage, that scale divided by the thinner dielectric thickness for electric field, and `|P|` for displacement, jump and electrode charge. Those tolerances allow native-solver and round-off error for the piecewise-linear, interface-aligned solution. They are also applied to exact-zero quantities. Tests cover grounded plates, prescribed unequal plate voltage, both polarization signs, the zero-polarization limit, and a bias that cancels electrode charge.
 
-The first backend run of `4a0eb46` failed all six electrostatic cases with a singular matrix. The initial fixture registered derivatives of `D` before providing derivatives of its `ElectricField` edge model. The assembly correction adds those derivatives with the same geometry, cases, and tolerances.
+The first backend run of `4a0eb46` failed all six electrostatic cases with a singular matrix. Registering the missing `ElectricField` derivatives in `35be35f` resolved the singular matrix. In that revision the cancellation case still failed the relative Newton convergence check at a zero-potential plateau despite absolute updates near `1e-16 V`.
+
+The fixture now adds the same positive voltage reference to both contacts inside DEVSIM and removes it from returned potentials. The pure dielectric equations depend only on potential differences, so this gauge choice preserves fields, displacement, and terminal charge. Geometry, test cases, solver settings, and comparison tolerances remained fixed.
 
 Run in WSL with the locked `tcad` extra and DEVSIM's native BLAS/LAPACK libraries installed. [Tool setup](DEVSIM.md)
 

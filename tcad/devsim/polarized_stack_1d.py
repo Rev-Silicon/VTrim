@@ -88,6 +88,13 @@ def _solve_stack(
     d.finalize_mesh(mesh=mesh)
     d.create_device(mesh=mesh, device=device)
 
+    # Shift both plate potentials in this charge-free dielectric so DEVSIM's
+    # relative Newton norm stays well defined even when a plateau lies at 0 V.
+    reference_V = (
+        1.0
+        + max(abs(left_V), abs(right_V))
+        + abs(polarization_C_per_m2) * THICKNESSES_M[1] / PERMITTIVITIES_F_PER_M[1]
+    )
     polarization = (0.0, polarization_C_per_m2, 0.0)
     for region, eps, pol in zip(REGIONS, PERMITTIVITIES_F_PER_M, polarization, strict=True):
         CreateSolution(device, region, "Potential")
@@ -110,7 +117,7 @@ def _solve_stack(
             variable_update="default",
         )
     for contact, bias in zip(contacts, (left_V, right_V), strict=True):
-        d.set_parameter(device=device, name=f"{contact}_bias", value=bias)
+        d.set_parameter(device=device, name=f"{contact}_bias", value=bias + reference_V)
         name = f"{contact}_bc"
         CreateContactNodeModel(device, contact, name, f"Potential - {contact}_bias")
         CreateContactNodeModel(device, contact, f"{name}:Potential", "1")
@@ -142,7 +149,7 @@ def _solve_stack(
         layers.append(
             LayerSolution(
                 tuple(value / M_TO_CM for value in x),
-                tuple(potential),
+                tuple(value - reference_V for value in potential),
                 tuple(value * sign * M_TO_CM for value, sign in zip(field, direction, strict=True)),
                 tuple(
                     value * sign * CM2_PER_M2 for value, sign in zip(flux, direction, strict=True)
