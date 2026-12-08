@@ -19,9 +19,15 @@ Algorithm per call (first match wins):
   1. last observation not OK                     -> stop SIM_FAILURE / MEASUREMENT_INVALID
   2. |e| <= tolerance_V                          -> stop SUCCESS
   3. pulse or exposure budget exhausted          -> stop PULSE_LIMIT / EXPOSURE_LIMIT
-  4. stalled at the amplitude cap                -> stop SATURATION
+  4. stalled at the amplitude cap                -> stop SATURATION (sign known). With the sign
+     unknown, a stall in one polarity first triggers a probe of the other polarity (step 6);
+     SATURATION is declared only once both polarities have stalled
   5. offset repeatedly grew without a sign flip  -> stop NO_IMPROVEMENT
-  6. sens_sign unknown                           -> probe with a ramping positive pulse
+  6. sens_sign unknown                           -> probe with a ramping positive pulse; if that
+     stalls (n_stall quiet pulses at the cap, no significant change) ramp a negative pulse from
+     v_start_V instead. A rail-saturated plant (every relay already at +1) shows no change under
+     positive pulses but moves under negative ones, so a positive-only probe would stop on a
+     reachable target. The first significant change in either polarity learns sens_sign
   7. otherwise polarity = -sign(e) * sens_sign. First corrective pulse starts at the onset
      amplitude with step ``dv_coarse_V``. A significant overshoot (sign flip) reverses
      polarity, divides the step by ``shrink`` (floor ``dv_min_V``) and restarts one step above
@@ -104,6 +110,7 @@ class _Replay:
     onset: dict[int, float] = field(default_factory=dict)  # smallest significant amplitude
     quiet: dict[int, list[float]] = field(default_factory=dict)  # non-significant amplitudes
     stall: int = 0
+    stall_pol: dict[int, int] = field(default_factory=dict)  # per-polarity quiet streak at cap
     regress: int = 0
 
 
@@ -142,9 +149,12 @@ def _replay(history: MeasurementHistory, cfg: CFISPPConfig, cap_V: float) -> _Re
             else:
                 st.regress = 0
             st.stall = 0
+            st.stall_pol = {}
         else:
             st.quiet.setdefault(pol, []).append(amp)
-            st.stall = st.stall + 1 if amp >= cap_V - 1e-12 else 0
+            at_cap = amp >= cap_V - 1e-12
+            st.stall = st.stall + 1 if at_cap else 0
+            st.stall_pol[pol] = st.stall_pol.get(pol, 0) + 1 if at_cap else 0
         st.prev_pol, st.prev_amp = pol, amp
     return st
 
@@ -184,15 +194,23 @@ class CFISPPController:
             return ProgrammingAction(None, StopReason.SATURATION)
 
         st = _replay(history, cfg, cap)
-        if st.stall >= cfg.n_stall:
+        if st.sens_sign is not None and st.stall >= cfg.n_stall:
+            return ProgrammingAction(None, StopReason.SATURATION)
+        pos_stalled = st.stall_pol.get(1, 0) >= cfg.n_stall
+        neg_stalled = st.stall_pol.get(-1, 0) >= cfg.n_stall
+        if st.sens_sign is None and pos_stalled and neg_stalled:
             return ProgrammingAction(None, StopReason.SATURATION)
         if st.regress >= cfg.n_regress:
             return ProgrammingAction(None, StopReason.NO_IMPROVEMENT)
 
         start = min(cfg.v_start_V, cap)
-        if st.sens_sign is None:  # direction unknown: probe upward with a ramping positive pulse
-            amp = start if st.prev_amp is None else min(st.prev_amp + st.step, cap)
-            return ProgrammingAction(Pulse(cfg.electrode_id, amp, duration))
+        if st.sens_sign is None:  # direction unknown: ramp positive, then negative if it stalls
+            probe = -1 if pos_stalled else 1
+            if st.prev_pol == probe and st.prev_amp is not None:
+                amp = min(st.prev_amp + st.step, cap)
+            else:
+                amp = start
+            return ProgrammingAction(Pulse(cfg.electrode_id, probe * amp, duration))
 
         pol = -_sign(e) * st.sens_sign
         if st.prev_pol is None or pol != st.prev_pol:
