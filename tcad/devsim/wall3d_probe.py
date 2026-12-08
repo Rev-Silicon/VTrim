@@ -31,10 +31,13 @@ Missing backends are reported as `unavailable`; the script never raises for that
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib
 import importlib.util
 import json
 import math
+import platform
+import subprocess
 import sys
 import time
 from dataclasses import asdict, dataclass
@@ -112,6 +115,43 @@ def backend_status() -> dict[str, Any]:
         except Exception as exc:  # optional backend: report, never raise
             out[name] = {"available": False, "reason": f"{type(exc).__name__}: {exc}"}
     return out
+
+
+def provenance(config: dict[str, Any]) -> dict[str, Any]:
+    """Run provenance: git commit (and dirty flag), config sha256, run environment."""
+    root = HERE.parents[1]
+
+    def git(*args: str) -> str | None:
+        try:
+            out = subprocess.run(
+                ["git", *args], cwd=root, capture_output=True, text=True, check=True, timeout=30
+            )
+            return out.stdout.strip()
+        except Exception:
+            return None
+
+    dirty = git("status", "--porcelain")
+    env: dict[str, Any] = {
+        "python": sys.version.split()[0],
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "cpu_count": __import__("os").cpu_count(),
+        "backends": backend_status(),
+    }
+    try:
+        import numpy
+
+        env["numpy"] = numpy.__version__
+    except Exception:
+        env["numpy"] = None
+    blob = json.dumps(config, sort_keys=True, default=str).encode()
+    return {
+        "git_commit": git("rev-parse", "HEAD"),
+        "git_dirty": None if dirty is None else bool(dirty),
+        "config": config,
+        "config_sha256": hashlib.sha256(blob).hexdigest(),
+        "run_env": env,
+    }
 
 
 def peak_rss_mb() -> float | None:
@@ -914,6 +954,24 @@ def wall_crosscheck(
     return out
 
 
+def wall_crosscheck_series(
+    workdir: Path, h_nm_list: tuple[float, ...] = (2.0, 1.0, 0.7)
+) -> dict[str, Any]:
+    """`wall_crosscheck` at several h. No refinement study of the difference is implied."""
+    runs = [wall_crosscheck(workdir, h) for h in h_nm_list]
+    ok = all(r["status"] == "ok" for r in runs)
+    return {
+        "status": "ok" if ok else "not_converged",
+        "statement": (
+            "no disagreement larger than "
+            f"{max((r.get('max_abs_diff_mV', math.nan) for r in runs), default=math.nan):.1f} mV "
+            "observed at the probe points; trend not established; the meshes differ and there is "
+            "no refinement study of the difference"
+        ),
+        "runs": runs,
+    }
+
+
 # ---------------------------------------------------------------------------------------------
 # W0b: extruded MOS capacitor, 3D Kuhn (stock couplings) vs 2D DEVSIM. Criteria in
 # WALL3D_PILOT.md ("W0b pre-registration"), committed before the first run.
@@ -1174,8 +1232,23 @@ def w0b_run(workdir: Path) -> dict[str, Any]:
                 and abs(row["refine_dpsi_mV"]) * 1e-3 <= w["refine_tol_V"]
             )
         table.append(row)
+    cox = w["eps_r_ox"] * 8.854187817e-12 / (w["t_ox_nm"] * 1e-9)  # F/m^2
+    k_dep = math.sqrt(2.0 * w["eps_r_si"] * 8.854187817e-12 * Q_C * w["na_cm3"] * 1e6) / cox
+    psi_b = -_vt(FIXTURE["temperature_K"]) * math.asinh(w["na_cm3"] / (2.0 * w["ni_cm3"]))
+    vgb = 0.0 + w["gate_offset_V"] - psi_b  # gate minus body potential at Vg = 0
+    x = (-k_dep + math.sqrt(k_dep**2 + 4.0 * vgb)) / 2.0  # psi_s + k sqrt(psi_s) = Vgb
+    dep = {
+        "vg_V": 0.0,
+        "psi_s_depletion_V": x * x,
+        "note": (
+            "informational, not a criterion: depletion approximation (no mobile charge, no kT "
+            "term) psi_s + sqrt(2 eps_si q N_A psi_s)/C_ox = Vg + offset - psi_body; an "
+            "independent closed form that does not share the numerical Poisson path"
+        ),
+    }
     return {
         "status": "MET" if all(r["passed"] for r in table) else "NOT MET",
+        "analytic_depletion": dep,
         "criteria": {k: v for k, v in w.items()},
         "nodes": {
             "3d": r3[0].get("nodes") if r3 else None,
@@ -1219,25 +1292,68 @@ def run_probe(h_nm: float, workdir: Path, geo: WallGeometry | None = None) -> di
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--h-nm", type=float, default=2.0, help="target cell size in nm")
+    ap.add_argument("--h-list", type=float, nargs="+", default=None, help="h values (nm)")
     ap.add_argument("--workdir", type=Path, default=Path("wall3d_work"))
     ap.add_argument("--json", type=Path, default=None)
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--w0", action="store_true", help="run only the W0 refinement table")
     mode.add_argument("--w0b", action="store_true", help="run only the W0b MOS benchmark")
     mode.add_argument("--crosscheck", action="store_true", help="wall: Kuhn vs Gmsh+P1-FEM")
+    mode.add_argument(
+        "--cost", action="store_true", help="Kuhn wall cost table (one process per h)"
+    )
     args = ap.parse_args(argv)
+    geo = WallGeometry()
+    cfg: dict[str, Any] = {"geometry_nm": asdict(geo), "fixture": FIXTURE, "plate_tol": PLATE_TOL}
     if args.w0:
         rep: dict[str, Any] = w0_refinement(args.workdir)
         ok = {"pass", "unavailable"}
+        cfg["mode"] = "w0"
     elif args.w0b:
         rep = w0b_run(args.workdir)
         ok = {"MET", "unavailable"}
+        cfg = {"mode": "w0b", "w0b": W0B}
     elif args.crosscheck:
-        rep = wall_crosscheck(args.workdir, args.h_nm)
+        hs = tuple(args.h_list or (2.0, 1.0, 0.7))
+        rep = wall_crosscheck_series(args.workdir, hs)
         ok = {"ok"}
+        cfg.update(mode="crosscheck", h_nm_list=hs, probe_points_nm=wall_probe_points_nm(geo))
+    elif args.cost:
+        hs = tuple(args.h_list or (2.0, 1.0, 0.7, 0.5))
+        runs = []
+        for h in hs:
+            tmp = args.workdir / f"cost_{h}.json"
+            args.workdir.mkdir(parents=True, exist_ok=True)
+            subprocess.run(
+                [sys.executable, str(Path(__file__)), "--h-nm", str(h), "--json", str(tmp),
+                 "--workdir", str(args.workdir / f"cost_{h}")],
+                capture_output=True, check=False,
+            )  # fmt: skip
+            run = json.loads(tmp.read_text(encoding="utf-8"))
+            runs.append(
+                {
+                    "h_nm": h,
+                    "status": run.get("status"),
+                    "nodes": run.get("mesh", {}).get("nodes"),
+                    "tets": run.get("mesh", {}).get("tets"),
+                    "mesh_seconds": run.get("mesh", {}).get("mesh_seconds"),
+                    "import_seconds": run.get("solve", {}).get("import_seconds"),
+                    "solve_seconds": run.get("solve", {}).get("solve_seconds"),
+                    "peak_rss_mb": run.get("peak_rss_mb"),
+                }
+            )
+        rep = {
+            "label": "cost of the Kuhn + stock-coupling equilibrium Poisson solve; no dVth",
+            "status": "converged" if all(r["status"] == "converged" for r in runs) else "error",
+            "runs": runs,
+        }
+        ok = {"converged"}
+        cfg.update(mode="cost", h_nm_list=hs)
     else:
         rep = run_probe(args.h_nm, args.workdir)
         ok = {"converged", "unavailable"}
+        cfg.update(mode="probe", h_nm=args.h_nm)
+    rep["provenance"] = provenance(cfg)
     text = json.dumps(rep, indent=2, default=str)
     if args.json:
         args.json.write_text(text, encoding="utf-8")

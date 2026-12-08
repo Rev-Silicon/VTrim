@@ -59,8 +59,8 @@ def _parse_msh(path: Path) -> tuple[np.ndarray, np.ndarray]:
 
 
 def test_kuhn_mesh_is_conforming_delaunay_and_exact_volume(tmp_path: Path) -> None:
-    """Numpy only: graded grid with a void cell. Volumes exact; P1 off-diagonals all <= 0
-    (every dihedral angle <= 90 deg, i.e. non-negative Voronoi couplings)."""
+    """Numpy only: graded grid with a void block. Exact volume, face multiplicity 1 or 2,
+    empty circumspheres, and all P1 off-diagonals <= 0 (dihedral angles <= 90 deg)."""
     km = _load("kuhn_mesh")
     xs = km.geometric_lines(0.0, 10.0, 1.0, 1.4, fine_at="a")
     ys = km.geometric_lines(0.0, 6.0, 0.7, 1.3, fine_at="b")
@@ -92,6 +92,19 @@ def test_kuhn_mesh_is_conforming_delaunay_and_exact_volume(tmp_path: Path) -> No
     mat = np.concatenate([np.ones((len(p), 4, 1)), p], axis=2)
     grad = np.transpose(np.linalg.inv(mat)[:, 1:, :], (0, 2, 1))
     stiff = np.abs(vol)[:, None, None] * np.einsum("tik,tjk->tij", grad, grad)
+    # conforming: every tet face is shared by exactly 2 tets (interior) or 1 (boundary), never 3+
+    faces = np.sort(tets[:, [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]]], axis=2).reshape(-1, 3)
+    _, mult = np.unique(faces, axis=0, return_counts=True)
+    assert set(mult) <= {1, 2} and 2 in set(mult)
+    # empty circumsphere: no node strictly inside any tet's circumsphere (Delaunay, degenerate ok)
+    a0 = p[:, 0]
+    rows = 2.0 * (p[:, 1:] - a0[:, None])
+    rhs = (p[:, 1:] ** 2).sum(2) - (a0**2).sum(1)[:, None]
+    centre = np.linalg.solve(rows, rhs[..., None])[..., 0]
+    r2 = ((centre - a0) ** 2).sum(1)
+    nodes_nm = pts / km.NM_TO_CM
+    d2 = ((nodes_nm[None, :, :] - centre[:, None, :]) ** 2).sum(2)
+    assert (d2 - r2[:, None]).min() > -1e-9 * r2.max()
     off = stiff[:, ~np.eye(4, dtype=bool)]
     assert off.max() <= 1e-9 * np.abs(vol).max() ** (1 / 3)  # no positive off-diagonal entry
 
@@ -169,7 +182,8 @@ def test_w0_gmsh_contrast_and_p1fem_cross_check(tmp_path: Path, structured: bool
 @pytest.mark.needs_gmsh
 @pytest.mark.physics
 def test_wall_crosscheck_reports_both_discretisations(tmp_path: Path) -> None:
-    """Two-way wall Poisson (Kuhn+stock vs Gmsh+P1-FEM): both converge; difference is reported."""
+    """Two-way wall Poisson at one h (Kuhn+stock vs Gmsh+P1-FEM). Only the status and finite
+    differences are asserted: the meshes differ and no refinement trend or tolerance is claimed."""
     probe = _load()
     rep = probe.wall_crosscheck(tmp_path, 3.0)
     assert rep["status"] == "ok", rep
@@ -177,3 +191,18 @@ def test_wall_crosscheck_reports_both_discretisations(tmp_path: Path) -> None:
     assert all(
         math.isfinite(v) for v in rep["diff_mV"]
     )  # agreement level is reported, not asserted
+
+
+@pytest.mark.needs_devsim
+@pytest.mark.physics
+def test_2d_meshes_have_consistent_voronoi_couplings() -> None:
+    """2D sanity: volume ratio 1 to round-off on every region of every 2D case (all print)."""
+    mod = _load("coupling_consistency_2d")
+    rep = mod.run(echo=False)
+    assert rep["status"] == "ok", [c for c in rep["cases"] if c["status"] != "ok"]
+    assert len(rep["cases"]) == 6
+    for case in rep["cases"]:
+        for r in case["regions"]:
+            assert abs(r["volume_ratio_minus_1"]) < 1e-9, (case["case"], r)
+            assert abs(r["node_volume_ratio_minus_1"]) < 1e-9, (case["case"], r)
+            assert r["max_angle_deg"] < 90.0 + 1e-6  # right triangles: Delaunay
