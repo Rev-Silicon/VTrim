@@ -22,7 +22,7 @@ Every `parameter_id` entry has `classification: unresolved`, `value: null`, `sou
 
 H-10 in OPEN_QUESTIONS cites 54 (devices only); the true count is 64 (54 device + 10 material). OPEN_QUESTIONS.md is owned by Codex and is not edited here; the correction is pending with that owner. `configs/experiments/E01–E10.yaml` hold no parameter entries (E06 has `samples: null`, `success_thresholds: null`). `configs/circuits/` and `configs/calibration/` are empty.
 
-The 28 rows in [parameter_registry.csv](parameter_registry.csv) were not wired at planning time; the H-10 proposal inputs have since been wired into configs (57 of 64 values, including HZO Ec+, Ec− and Ps from PR #49; 7 remain unresolved).
+The 28 rows in [parameter_registry.csv](parameter_registry.csv) were not wired at planning time; the H-10 proposal inputs have since been wired into configs (69 of 70 values after the 2026-12-07 sheet-pitch, work-function and kinetics wiring; 1 remains unresolved, the stand-alone HZO tau).
 
 ## 2. Groups and priority
 

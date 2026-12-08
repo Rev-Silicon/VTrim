@@ -100,7 +100,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 - **Ranked risks:** [SCIENTIFIC_RISKS.md](SCIENTIFIC_RISKS.md).
 - **Limitations and claim boundaries:** [LIMITATIONS.md](LIMITATIONS.md).
 - **Open questions** (Q-, and H- for items that need a person): [research/OPEN_QUESTIONS.md](../research/OPEN_QUESTIONS.md).
-- **Parameters:** [research/parameter_registry.csv](../research/parameter_registry.csv) has 28 rows. The H-10 proposal inputs (57 of 64 config values, including HZO Ec+, Ec− and Ps from PR #49) are wired into `configs/`; 7 stay unresolved (H-10). Task breakdown: PARAMETER_RESEARCH_PLAN (added in the roadmap PR).
+- **Parameters:** [research/parameter_registry.csv](../research/parameter_registry.csv) has 28 rows. The H-10 proposal inputs are wired into `configs/`: 69 of 70 config values (57 assumed, 10 derived, 2 literature), including the five `sheet_pitch` values, the B2 work function and two joint HZO switching-kinetics scenario sets (6 new entries); 1 stays unresolved, the stand-alone `hzo.switching_time_constant`, which is superseded by the two sets (H-10). Task breakdown: PARAMETER_RESEARCH_PLAN (added in the roadmap PR).
 
 ### Experiment dependencies
 
@@ -136,7 +136,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 
 ```mermaid
 flowchart TD
-  CFG["configs, registry<br/>(57 H-10 proposal inputs, 7 unresolved)"] --> MESH["mesh<br/>(built; Gmsh optional, absent)"]
+  CFG["configs, registry<br/>(69 wired config inputs, 1 unresolved)"] --> MESH["mesh<br/>(built; Gmsh optional, absent)"]
   MESH --> F1["F1 finite-volume solver<br/>(built)"]
   MESH -.-> DS["DEVSIM reference MOSFET<br/>(not installed)"]
   F1 --> K["coupling matrix K<br/>(built, fixture)"]

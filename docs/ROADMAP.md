@@ -49,6 +49,7 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | #46 | E07 closed-loop calibration on an F0 fixture plant and the unvalidated mapping; 29/30 converged, median abs offset 1.24 mV; post-hoc deviations documented in METHODOLOGY.md | merged |
 | #48 | CI workaround for a spurious DEVSIM FPE on AVX-512 runners | merged |
 | #49, #53 | HZO Ec+, Ec−, Ps evidence, then wired into configs as `assumed`; 57 of 64 values wired, 7 unresolved | merged |
+| params/wire-tau-pitch-wf | Lead-approved 2026-12-07: `sheet_pitch` x5, B2 work function and two tau scenario sets wired; 69 of 70 values wired, 1 unresolved (stand-alone tau) | open (Tier 2) |
 | #51 | Pre-registered follow-ups (a)–(d) to #39: 11/15 pass, 4 fail, reported | merged |
 | #52 | Route P (fixed-polarization HZO film in the z–y MOSFET): A11 single-film FAIL (6.7 mV residual vs 2.6 mV limit); all other route-P checks pass (ROUTE_P.md); **G3 not met** | merged |
 | `docs/q-cir-01` | Q-CIR-01 answer (researcher role) | local branch, not pushed |
