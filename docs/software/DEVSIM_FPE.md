@@ -29,7 +29,24 @@ We did not inspect the upper-lane value itself. The gdb trap location and the tu
 - **Development WSL host:** an Intel Core Ultra 9 288V, which has no AVX-512, so it is not affected. On any AVX-512 host used for DEVSIM runs (`grep -w avx512f /proc/cpuinfo`), export the same `GLIBC_TUNABLES` before starting Python.
 - **Rejected alternative:** clearing FP flags before each test (the first version of PR #48) does not help, because the flag is raised during the test.
 
+## Verification of the workaround
+
+The tcad job, with the tunable set, ran green 4 times on 2026-12-07 (run 47949186507 and its reruns):
+
+| CPU | AVX-512 | Result |
+|---|---|---|
+| AMD EPYC 9V74 | yes | 19 passed |
+| AMD EPYC 7763 | no | 19 passed |
+| AMD EPYC 7763 | no | 19 passed |
+| Intel Xeon 6975P-C | yes | 19 passed |
+
+Two caveats:
+- We have not shown that these particular AVX-512 runners fail without the tunable. The failing run was on a Xeon 8370C.
+- The claim that numerical results are unaffected rests on reasoning, not on a test. The tunable changes only glibc's ifunc selection. OpenBLAS ignores it, and libm variant selection depends on FMA/AVX2 rather than AVX-512.
+
 ## Follow-ups
+
+- Add a test that deliberately raises an invalid operation inside a DEVSIM model and checks that DEVSIM still reports it.
 
 - Report this upstream to python-build-standalone or CPython, with the gdb trace, once it has been reproduced outside CI.
 - Optional: have `vtrim doctor` warn when the CPU supports AVX-512 and the tunable is not set.
