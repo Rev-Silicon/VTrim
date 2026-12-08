@@ -162,10 +162,9 @@ def test_jobspec_validation(kw: dict[str, Any]) -> None:
 
 def test_executor_selection() -> None:
     assert isinstance(select_executor("serial"), SerialExecutor)
-    with pytest.raises(NotImplementedError, match="0004"):
-        ProcessExecutor()
-    with pytest.raises(NotImplementedError):
-        select_executor("process")
+    assert isinstance(select_executor("process", 2), ProcessExecutor)
+    with pytest.raises(ValueError):
+        ProcessExecutor(0)
     with pytest.raises(ValueError):
         select_executor("slurm")
 
