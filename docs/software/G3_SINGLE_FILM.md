@@ -60,4 +60,30 @@ uv run --locked --extra tcad --extra mesh python tcad/devsim/g3_single_film.py -
 ```
 
 ## Results
-(none yet)
+
+Run on WSL2 Ubuntu 22.04, DEVSIM, 7 workers, 221 s wall. Report: `docs/software/g3_single_film_report.json`. Config sha256 `fc0bad99...1ef1` (pre-registration commit ddc8f5c). All points converged, every root find converged (|psi residual| <= 1e-6 V). No tolerance or criterion was changed after the run. Label: F1-informed F0, classical, fixture parameters.
+
+Pre-run note (not a deviation): a unit-test run before the study caught a bug in my first `tol_ok` call (it compared the transport value, not the residual, to the A11 limit) and a status-handling bug (non-OK points gave FAIL instead of NOT_EVALUATED). Both were fixed in code before the study; the frozen criteria text was unchanged.
+
+### n device, dVth in mV (top-only; bottom-only identical to the digit)
+
+| dP (uC/cm^2) | transport | M1 (new) | M1 residual | M0 old K-map | M3 | M2 |
+|---|---|---|---|---|---|---|
+| -2.0 (ext.) | +81.604 | +81.543 | +0.061 | +105.240 | +81.807 | +78.748 |
+| -1.0 | +45.980 | +45.951 | +0.029 | +52.620 | +46.067 | +45.997 |
+| -0.5 | +24.592 | +24.579 | +0.013 | +26.310 | +24.622 | +24.654 |
+| +0.5 | -28.053 | -28.036 | -0.017 | -26.310 | -27.933 | -27.966 |
+| +1.0 | -59.294 | -59.280 | -0.014 | -52.620 | -58.502 | -59.243 |
+| +2.0 (ext.) | -128.954 | -128.924 | -0.030 | -105.240 | -118.297 | -131.732 |
+
+p device is the exact mirror (dVth_p(dP) = -dVth_n(-dP)). Both films n at +-1: transport +-112.94, M1 within 0.006 mV. Mesh 1.5 and 0.6667 at +1.0: transport -59.332 / -59.275, M1 -59.319 / -59.261, map change 0.058 mV.
+
+### Checks against the frozen criteria
+
+G3A1 to G3A10: all PASS, including the extended +-2 levels (G3A4). Largest M1 residual 0.061 mV against a limit of 1 mV (5 % of the map exceeds 1 mV only above 20 mV). The old M0 K-map fails at every non-zero single-film level except as shown; M2 and M3 are informational (M3 degrades at +-2, M2 fails the 5 % rule at +-2).
+
+**G3 single-film verdict: MET** for the z-y gate-stack single-film case.
+
+### Limits of this evidence
+
+M1 and transport share one DEVSIM device and solver, and constant-current Vth at fixed small Vd in weak inversion is essentially a constant-psi_eff criterion, so the agreement is expected and tests the nonlinearity and the Vth criterion, not an independent solver. M1 needs a nonlinear solve of the device per dP; it is not the closed-form K/alpha_g map and is not yet a surrogate-ready formula. It does not cover wall films (3D pilot), floating or separately biased trim, operating Vds, switching, quantum effects or any measured device.
