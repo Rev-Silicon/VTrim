@@ -70,29 +70,54 @@ Benchmark first: a 3D two-slab parallel plate (20 nm square, 4 nm Si-like plus 6
 1. Units (hypothesis a) and the flux/field models are right: the same models as DEVSIM's own `examples/capacitance/cap2d.py` (`ElectricField = dPsi*EdgeInverseLength`, `DField = Permittivity*ElectricField`). The upstream repository ships only `cap1d.py` and `cap2d.py` under `examples/capacitance`; there is no official 3D capacitance example to diff against (checked via the GitHub contents API, 2026-12-07), and the PyPI wheel (2.12.0) ships no examples.
 2. Contacts, interfaces and import are right (hypotheses b, c): the interface potentials agree node by node (max coordinate-wise difference 0), the nodal mean per z-plane is on the exact line, and region volumes are exact in Gmsh.
 3. The edge couplings are inconsistent (hypothesis d): on the structured mesh `sum(EdgeCouple*EdgeLength)/3` equals 4/3 of the true region volume (2.133e-18 vs 1.6e-18 cm^3), and the interior `NodeVolume` is 4/3 of the cell volume; `min ElementEdgeCouple = 0` exactly (negative per-element contributions are not carried). On the h = 2 nm wall mesh the same ratio is 1.17 (silicon), 1.23 (gate oxide), 1.42 (separation), 1.17 (HZO). The P1 cotangent weights of these meshes are negative on 17 to 24 % of the edges (obtuse dihedral angles), also on the "structured" mesh, whose tet split is not the Kuhn split.
-4. Same code, same models, unmodified DEVSIM, hand-built Kuhn tet mesh (6 tets per cube, all dihedral angles <= 90 degrees, so Voronoi couplings are non-negative): relative capacitance error 4.4e-16 (216 nodes) and 1.7e-15 (1331 nodes). So the setup is correct and the error comes from the mesh/coupling combination.
+4. Same code, same models, unmodified DEVSIM, on a Kuhn tet mesh (6 tets per box cell, all dihedral angles <= 90 degrees, so Voronoi couplings are non-negative): relative capacitance error 4e-16 to 6e-15 (table below), on uniform and on graded grids. So the setup is correct and the error comes from the mesh/coupling combination. Stock DEVSIM shows no negative couplings on the Gmsh meshes either (0 in every row), consistent with negative contributions being discarded rather than carried.
 5. Extraction method (hypothesis e) is not at fault: contact charge from `get_contact_charge` gives the same error as the potential departure.
 
-**Fix** (`apply_p1_fem_couples` in `wall3d_probe.py`): `EdgeCouple_ij = L_ij * w_ij` with `w_ij = -sum_T V_T grad(lambda_i).grad(lambda_j)` (exact P1 stiffness; written through the public `set_edge_values`), and `NodeVolume = sum_T V_T/4` (lumped, positive). The flux models are unchanged. The override is read back and checked. This is a change of discretisation (P1 FEM stiffness inside DEVSIM's edge assembly), not DEVSIM's Voronoi finite volume; it is therefore labelled, and `coupling="devsim"` keeps the stock behaviour for contrast. Caveats: weights are negative on obtuse tets (no M-matrix), so for drift-diffusion with Scharfetter-Gummel the monotonicity is not guaranteed (Tier T risk); for Poisson with Boltzmann carriers nothing is lost at this stage; the lumped `NodeVolume` is first-order for the carrier charge.
+**Method choice (orchestrator decision 2026-12-08): the Kuhn tensor-product mesh with stock DEVSIM couplings is the primary 3D path; P1-FEM on Gmsh tets is a labelled cross-check.** Why: a Kuhn (path-simplex) subdivision of any rectilinear grid, uniform or not, is Delaunay (all 6 tets of a cell share the cell circumsphere, which contains no other grid node), so DEVSIM's Voronoi couplings are non-negative and exact in volume, and Scharfetter-Gummel remains monotone for Tier T; no override of DEVSIM internals is needed. The wall geometry is rectilinear layers, so the tensor grid has planes at every material interface and conforms exactly (`kuhn_mesh.py`, `build_wall_mesh_kuhn`, numpy only, no Gmsh). Limits: it cannot represent curved or non-rectilinear features without staircase error, and refinement is tensor-wise (planes extend through the whole box), so node counts grow faster than with local refinement.
 
-**W0 result** (fixture geometry 20 nm x 20 nm, 4 nm eps 11.7 plus 6 nm eps 3.9, 1 V; `uniform` = both slabs eps 11.7; limit 2 %; dev = max |psi - exact piecewise-linear| over all nodes):
+**W0 result, primary path** (fixture geometry 20 nm x 20 nm, 4 nm eps 11.7 plus 6 nm eps 3.9, 1 V; limit 2 %; "graded 1.4" = non-uniform grid, geometric growth 1.4 in x, y and z in different directions; volume ratio = sum(EdgeCouple*EdgeLength)/3 over the true volume, per region):
 
-| mesh | h (nm) | nodes | FEM couplings: C error | FEM: dev (mV) | stock DEVSIM: C error | stock: dev (mV) |
+| grid | h (nm) | nodes | C error (2-slab) | max dev from linear (uniform slab, mV) | max abs(volume ratio - 1) | negative couplings |
 |---|---|---|---|---|---|---|
-| unstructured | 4.0 | 528 | 1.2e-15 | 3.6e-13 | 29.6 % | 34.0 |
-| unstructured | 2.0 | 2,235 | 4.1e-16 | 5.6e-13 | 19.9 % | 45.6 |
-| unstructured | 1.0 | 12,375 | 1.2e-15 | 4.4e-13 | 14.7 % | 31.9 |
-| unstructured | 0.5 | 81,795 | 2.7e-15 | 4.4e-13 | 12.7 % | 17.9 |
-| structured | 4.0 | 432 | 8.2e-16 | 2.5e-13 | 26.9 % | 87.3 |
-| structured | 2.0 | 2,178 | 1.0e-15 | 5.6e-13 | 32.5 % | 97.4 |
-| structured | 1.0 | 14,553 | 4.3e-15 | 3.3e-13 | 32.4 % | 103.2 |
-| structured | 0.5 | 105,903 | 1.1e-14 | 5.0e-13 | 32.3 % | 104.8 |
+| Kuhn uniform | 4.0 | 144 | 4.1e-16 | 1.1e-13 | 1.1e-15 | 0 |
+| Kuhn uniform | 2.0 | 726 | 1.6e-15 | 1.1e-13 | 3.3e-16 | 0 |
+| Kuhn uniform | 1.0 | 4,851 | 6.1e-15 | 1.1e-13 | 1.9e-15 | 0 |
+| Kuhn uniform | 0.5 | 35,301 | 2.9e-15 | 1.1e-13 | 1.7e-15 | 0 |
+| Kuhn graded 1.4 | 4.0 | 100 | 2.0e-16 | 1.1e-13 | 6.7e-16 | 0 |
+| Kuhn graded 1.4 | 2.0 | 216 | 4.1e-16 | 1.1e-13 | 2.0e-15 | 0 |
+| Kuhn graded 1.4 | 1.0 | 512 | 4.1e-16 | 1.1e-13 | 4.4e-16 | 0 |
+| Kuhn graded 1.4 | 0.5 | 1,200 | 4.1e-16 | 1.1e-13 | 2.2e-16 | 0 |
 
-Uniform charge-free slab (linear test): FEM couplings give a maximum departure from linear of 2.2e-13 to 6.1e-13 mV across all eight mesh cases (limit asserted in the test: 1e-6 mV); stock couplings 13.7 to 101 mV (the earlier 96 mV is the structured case). Full rows including the uniform slab and both couplings are written by `--w0 --json`.
+Wall mesh (Kuhn, h = 2 nm, 1,728 nodes): volume ratio - 1 by region: silicon +3.3e-15, gate_ox +2.0e-15, wall_sep +3.6e-15, hzo +3.6e-15; negative couplings: 0. The earlier Gmsh values were 0.17 to 0.42 above 1.
 
-Reading: the FEM result is exact to round-off at every h because P1 elements reproduce a piecewise-linear potential exactly; the table demonstrates mesh independence and absence of the inconsistency, not a convergence order. A benchmark with a non-linear solution (W0b, plan section 6) remains the check of the carrier-charge terms. The wall Poisson solve with the override converges at h = 2 nm (4,611 nodes, 0.12 s solve), with the in-probe plate check at 4.1e-16.
+**Contrast and cross-check on Gmsh tets** (same plate; `stock` = stock DEVSIM couplings, `P1-FEM` = `coupling="p1fem"`; both reported by `--w0`):
 
-**W0 status: PASS (benchmark at 2 %), with the FEM-coupling discretisation. Tier 2 (a discretisation change), lead approval required before downstream use.** Fidelity F0 numerics; no wall physics claim.
+| mesh | h (nm) | nodes | stock DEVSIM: C error | stock: volume ratio - 1 | stock: dev (mV, uniform slab) | P1-FEM: C error | P1-FEM: negative weights |
+|---|---|---|---|---|---|---|---|
+| Gmsh unstructured | 4.0 | 528 | 29.6 % | 0.36 | 56.7 | 1.2e-15 | 259 |
+| Gmsh unstructured | 2.0 | 2,235 | 19.9 % | 0.23 | 36.8 | 4.1e-16 | 799 |
+| Gmsh unstructured | 1.0 | 12,375 | 14.7 % | 0.17 | 27.0 | 1.2e-15 | 5,568 |
+| Gmsh unstructured | 0.5 | 81,795 | 12.7 % | 0.14 | 13.7 | 2.7e-15 | 44,051 |
+| Gmsh transfinite | 4.0 | 432 | 26.9 % | 0.33 | 95.6 | 8.2e-16 | 165 |
+| Gmsh transfinite | 2.0 | 2,178 | 32.4 % | 0.33 | 95.7 | 1.0e-15 | 1,050 |
+| Gmsh transfinite | 1.0 | 14,553 | 32.4 % | 0.33 | 99.7 | 4.3e-15 | 8,200 |
+| Gmsh transfinite | 0.5 | 105,903 | 32.3 % | 0.33 | 101.0 | 1.1e-14 | 64,800 |
+
+The Gmsh stock volume ratio exceeds 1 by 0.14 to 0.36, and 17 to 24 % of edges have negative P1 weights (h = 2 nm meshes) when the override is used; the override is exact but loses monotonicity (see the `apply_p1_fem_couples` docstring).
+
+**Wall cross-check** (`--crosscheck`): equilibrium Poisson of the wall geometry solved two ways, Kuhn + stock couplings versus unstructured Gmsh + P1-FEM, potential interpolated (P1 barycentric) at five silicon probe points (nm: (8.0, 2.5, 8.0), (4.0, 2.5, 8.0), (12.0, 2.5, 8.0), (8.0, 1.25, 4.0), (8.0, 2.5, 14.4)); difference = Kuhn minus Gmsh+P1-FEM, same target h in both:
+
+| h (nm) | Kuhn nodes | Gmsh nodes | P1 (mV) | P2 (mV) | P3 (mV) | P4 (mV) | P5 (mV) | max abs (mV) |
+|---|---|---|---|---|---|---|---|---|
+| 2.0 | 1,728 | 4,611 | -7.72 | -5.10 | -3.08 | +8.26 | -5.00 | 8.26 |
+| 1.0 | 9,384 | 23,415 | -1.13 | -0.05 | +0.74 | -2.07 | -1.09 | 2.07 |
+| 0.7 | 27,840 | 61,482 | +0.26 | +0.80 | +1.26 | +0.59 | +3.49 | 3.49 |
+
+Reading: the two discretisations on different meshes agree to a few mV at h = 2 nm and to about 0.3 to 3.5 mV at h = 0.7 nm. The difference is not monotone in h at P5 (z = 0.9 L_g, 1.6 nm from the 1 nm-wide doping step, steep potential gradient, different local mesh sizes), so this is evidence of discretisation independence at the few-mV level, not a convergence proof; no tolerance was pre-registered for it and none is claimed.
+
+**2D sanity check (report only, nothing changed).** The same consistency metrics on the 2D DEVSIM meshes of route P / M1 / E07 / G3 (`MosfetZY` at mesh_scale 1.0 and 0.5, `RoutePDevice` with films top+bottom, top, bottom, and the p-device): every region (air, silicon, bot_ox, top_ox, bot_fe, top_fe) has sum(EdgeCouple*EdgeLength)/2 equal to the triangle area to <= 2.2e-16 relative, the same for NodeVolume, zero negative couplings, and a maximum triangle angle of exactly 90.00 degrees (DEVSIM's 2D mesher splits each rectangle into right triangles, which is Delaunay). The 2D Voronoi couplings are therefore consistent and the merged 2D results are not affected by this issue. `src/vtrim/experiments/_electrostatics.py` uses the numpy rectilinear solver (`vtrim.device.mesh`), not DEVSIM Voronoi couplings, so the metric does not apply to it.
+
+**W0 status: PASS on the primary path (Kuhn + stock couplings, uniform and non-uniform grids, every refinement, plate and linear slab at round-off). Tier 2 (scientific reference and discretisation choice), lead approval required before downstream use.** Fidelity F0 numerics; no wall physics claim.
 
 ### W0b pre-registration (nonlinear benchmark; committed before the first W0b run, 2026-12-08)
 
@@ -107,6 +132,21 @@ Fixed before the run:
 - 3D grid (nm): normal lines geometric from 0.1 nm at the interface growing by 1.15 in silicon, 0.25 nm cells in the oxide; lateral 3 equal cells of 4 nm in y and a geometric grid in z (first cell 1.5 nm, ratio 1.3), so the grid is non-uniform in all three axes. 2D grid: mesh-line spacings 0.25 nm (gate), 0.1 nm (interface), 0.5 nm at 32 nm, 3 nm at 100 nm, 20 nm at 202 nm; lateral 3 nm.
 - Verdict rule: W0b is MET iff all three pass at all five biases. Any nonconvergence is a status, counted as not passed. Failure is reported as found; the tolerances are not tuned after the run. Fidelity F0 numerics, classical, fixture parameters (`is_fixture: true`, `classification: assumed`).
 
+
+
+### W0b result (run after the commit that fixed the criteria above)
+
+`python tcad/devsim/wall3d_probe.py --w0b`: 3D Kuhn mesh 1,200 nodes (refined x1.5: 2,394), 2D DEVSIM silicon region 915 nodes. Stock couplings on the 3D mesh: volume ratio - 1 below 1e-15 in both regions, zero negative couplings. Lateral spread of psi_s over the interface nodes of the 3D result: 0 (one-dimensional, as expected for free side faces). Gate charge per area at the five biases: -4.97e-4, +1.06e-3, +1.66e-3, +7.39e-3, +1.54e-2 C/m^2 (3D).
+
+| Vg (V) | psi_s 3D (V) | psi_s 2D (V) | diff (mV) | Q diff / max abs Q | 3D refined x1.5: change in psi_s (mV) | verdict |
+|---|---|---|---|---|---|---|
+| -0.5 | -0.04451 | -0.04453 | +0.022 | -2.5e-05 | -0.002 | pass |
+| +0.0 | 0.36515 | 0.36521 | -0.056 | +6.3e-05 | +0.000 | pass |
+| +0.5 | 0.83057 | 0.83065 | -0.080 | +9.0e-05 | +0.001 | pass |
+| +1.0 | 0.99836 | 0.99850 | -0.140 | +1.6e-04 | +0.122 | pass |
+| +1.5 | 1.03672 | 1.03689 | -0.167 | +1.9e-04 | +0.446 | pass |
+
+**W0b: MET** at all five biases (maximum |psi_s difference| 0.17 mV against the 2 mV limit; maximum charge difference 1.9e-4 of the largest |Q| against 1 %; largest 3D refinement change 0.45 mV against 1 mV, at Vg = +1.5 V in strong inversion). The agreement tests the Boltzmann charge, NodeVolume and Newton path on a non-uniform Kuhn grid against an independent 2D mesh; it does not test transport, 3D corner effects, or quantum confinement. Process note: the first execution used an unreachable absolute Newton tolerance (1e-40) and reported nonconvergence at every bias (a status, not a number); only that solver criterion was changed to `absolute_error = 1.0, relative_error = 1e-10` (the same convention as the W0 plate solve), and no criterion above was altered.
 
 ## 4. Observable
 
@@ -131,7 +171,7 @@ No pilot run exists at the time of writing. These criteria and tolerances are fr
 
 Preconditions (all variants):
 
-- **W0** 3D parallel-plate benchmark within 2 % at the working mesh size (PASSES with P1-FEM edge couplings, section 3; fails with DEVSIM's stock Voronoi couplings). Later items are `NOT_EVALUATED` if W0 is not met.
+- **W0** 3D parallel-plate benchmark within 2 % at the working mesh size (PASSES on the Kuhn tensor-product mesh with stock DEVSIM couplings, section 3; fails on Gmsh tets with stock couplings; P1-FEM on Gmsh tets is the cross-check). Later items are `NOT_EVALUATED` if W0 is not met.
 - **W1** zero-P identity: dP = 0 gives dVth_3D = 0 to 1e-6 V (root finder identity).
 - **W2** mesh: two refinements (h and h/1.5) change dVth_3D(+1 uC/cm^2) by at most 1 mV; GCI over three levels reported when run, status `nonconverged` otherwise (ADR 0003 A18).
 - **W3** sign: dVth_3D(dP > 0) < 0 and dVth_3D(dP < 0) > 0 for the n device; all points converged (a gap is `NOT_EVALUATED`, counted not passed).
@@ -157,7 +197,7 @@ If DEVSIM 3D cannot pass W0, replace the 3D discretisation (for example a linear
 
 ## 7. Risks
 
-1. **W0 (resolved, with a caveat).** Cause isolated (section 3); the FEM-coupling override passes. Residual risk: negative edge weights on obtuse tets for drift-diffusion (Tier T).
+1. **W0 (resolved, with a caveat).** Cause isolated (section 3); the Kuhn tensor-product mesh with stock couplings passes and keeps Voronoi couplings non-negative (SG monotone). Residual risk: staircase-only geometry and tensor refinement growth; P1-FEM cross-check is not for transport.
 2. Mesh: 2 nm layers in a micron-scale box is not an issue at this size, but thin-film refinement plus a 3-level study multiplies nodes about 8x per level in uniform refinement; use graded refinement.
 3. Convergence of drift-diffusion in 3D (junction doping step, inversion), no measured data beyond Poisson.
 4. Fixture dependence: doping, work functions, wall z-extent, S/D length and permittivities are assumed; the result is a method check at fixture values.
@@ -184,17 +224,20 @@ Today is 2026-12-07; 20 days. Effort in working days for one modeler, estimates 
 ## 9. Recommendation
 
 - **Tier P (3D Poisson, frozen quasi-Fermi) for V1 is feasible before 12-27**, contingent on W0. Cost at about 60k nodes is seconds per Poisson solve, so the V1 grid (four dP levels, secant roots, two mesh levels) is hours at most.
-- **Full 3D drift-diffusion transport for all wall variants is not shown feasible before 12-27.** It may be possible for a single V1 bias-point series, but nothing yet measures a drift-diffusion solve in 3D, and the Poisson benchmark passes only with the FEM-coupling override. I would plan on Tier P as the deliverable and treat Tier T as an optional upgrade decided on 12-21 from a measured probe.
-- W0 now passes with the FEM-coupling override; its lead approval is pending, and until then treat wall results as pre-registration only.
+- **Full 3D drift-diffusion transport for all wall variants is not shown feasible before 12-27.** It may be possible for a single V1 bias-point series, but nothing yet measures a drift-diffusion solve in 3D, and the Poisson benchmark passes on the Kuhn mesh (W0, W0b). I would plan on Tier P as the deliverable and treat Tier T as an optional upgrade decided on 12-21 from a measured probe.
+- W0 and W0b pass on the Kuhn path; their lead approval is pending, and until then treat wall results as pre-registration only.
 
 ## 10. Probe usage
 
 ```bash
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_CORETYPE=Haswell
-uv run --locked --extra tcad --extra mesh python tcad/devsim/wall3d_probe.py --h-nm 1.0 --json wall3d_report.json
+uv run --locked --extra tcad --extra mesh python tcad/devsim/wall3d_probe.py --h-nm 1.0 --json wall3d_report.json   # Kuhn mesh, stock couplings (default)
+... wall3d_probe.py --w0 --json w0.json          # W0 refinement tables (Gmsh rows need Gmsh)
+... wall3d_probe.py --w0b --json w0b.json        # W0b MOS capacitor, 3D Kuhn vs 2D
+... wall3d_probe.py --crosscheck --h-nm 1.0      # wall: Kuhn+stock vs Gmsh+P1-FEM (needs Gmsh)
 ```
 
-Equations in the module docstring. Test: `tests/unit/test_wall3d_probe.py` (`needs_gmsh`, skips cleanly; the unavailable path is tested without backends).
+Equations in the module docstring. Tests: `tests/unit/test_wall3d_probe.py` (Kuhn and W0b tests need DEVSIM only; Gmsh contrast and cross-check tests are `needs_gmsh`; all skip cleanly; the mesh-writer test and the unavailable path need no backends).
 
 ## Deviation log
 
