@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import multiprocessing
 import os
 import time
@@ -201,5 +202,7 @@ def test_cli_process_executor_matches_serial(
         m = read_manifest(path)
         assert rc == 0, m.warnings
         assert m.sample_count_completed == 4
+        execution = json.loads((path.parent / "config.json").read_text())["execution"]
+        assert execution["executor"]["value"] == name  # no silent fallback to serial
         metrics[name] = m.metrics
     assert metrics["serial"] and metrics["process"] == metrics["serial"]
