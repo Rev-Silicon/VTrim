@@ -1,6 +1,6 @@
 # ADR 0004: Portable execution environment and layered architecture
 
-- **Status:** proposed, rev. 2 after independent review (the project lead approved the direction on 2026-12-04)
+- **Status:** proposed, rev. 2 after independent review (the project lead approved the direction on 2026-12-04). Update 2026-12-07: `ProcessExecutor` implemented; the executor kind and worker count are recorded in `config.json` (resolved config), not in the environment block
 - **Date:** 2026-12-04
 - **Decision owner:** Workstream E (interim approver: project lead; H-05)
 - **Related:** [ADR 0001](0001-monorepo-scaffold.md), [ADR 0003](0003-interface-v0.1-signoff.md)
@@ -72,7 +72,7 @@ The machine file is TOML, read with the standard-library `tomllib`, so no new de
 | Executor | Scope |
 |---|---|
 | `SerialExecutor` | v0.1, the default |
-| `ProcessExecutor` (local multiprocessing, `spawn` start method for Windows) | Interface-ready in v0.1, implemented when E08 needs it |
+| `ProcessExecutor` (local multiprocessing, `spawn` start method for Windows) | Implemented (Tier 1, 2026-12-07): one spawned process per job (at most `max_workers` live), per-job timeout enforced by killing the process tree (TIMEOUT status), results identical to serial |
 | SSH, Slurm | Optional future plugins: same `JobSpec`, identical manifests, never a core dependency |
 
 A job target reports a missing tool by raising `JobUnavailable(reason)`, which becomes a `JobResult` with status UNAVAILABLE and no outputs; any other exception is FAILED. The run status is rolled up and never upgraded: all jobs OK gives `passed`; all UNAVAILABLE gives `unavailable`; at least one OK mixed with failed or unavailable jobs gives `partial`; otherwise `failed`. Targets receive the `SimulatorRuntime` as a `runtime=` keyword, never through the persisted `JobSpec.inputs`.
