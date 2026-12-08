@@ -17,6 +17,11 @@ Variant models (all F0 surrogates on the E07 plant; every parameter assumed):
 * V2: shared electrode; both trim electrodes at the same P, so k_eff = sum of the n-tier row of
   K_Vth (cannot trim the two tiers independently). If |k_eff| is small the trim saturates and
   the failure is counted.
+* Mapping (``mapping`` input, default ``e07.MAPPING_OPTION``, see the E07 docstring): V1 and B2
+  use the n-tier trim law of ``e07.resolve_mapping`` (K-map, or the M1 lookup when forced with
+  ``m1_table``; both are wall variants, so ``auto`` keeps the K-map). V2's shared electrode has no
+  M1 analogue (cross-tier coupling), so V2 keeps the K-map ratio ``k_shared / k_n`` and is scaled
+  to the same trim range. The labels name the mapping each run used.
 * UB: labelled oracle bound (uses the hidden mismatch): residual = max(|m| - reach, 0), signed
   like m. It is the E07 oracle, not a physical implementation.
 
@@ -67,8 +72,8 @@ LABELS = {
 class VolatileBiasPlant(e07.TrimPlant):
     """B2: P follows the last applied bias, no memory (volatile, no hysteresis)."""
 
-    def __init__(self, k: float, mismatch_V: float, sigma_V: float, seed: int) -> None:
-        super().__init__(k, mismatch_V, sigma_V, seed)
+    def __init__(self, k: float, mismatch_V: float, sigma_V: float, seed: int, **kw: Any) -> None:
+        super().__init__(k, mismatch_V, sigma_V, seed, **kw)
         self._p = 0.0
 
     @property
@@ -76,7 +81,7 @@ class VolatileBiasPlant(e07.TrimPlant):
         return self._p
 
     def apply(self, pulse: Pulse) -> None:
-        self._p = e07.P_MAX_C_PER_M2 * float(np.clip(pulse.voltage_V / e07.V_HI, -1.0, 1.0))
+        self._p = self._p_max * float(np.clip(pulse.voltage_V / e07.V_HI, -1.0, 1.0))
         self.exposure_s += pulse.duration_s
         self.n_pulses += 1
 
@@ -97,9 +102,14 @@ def _entry(
 
 
 def run_variants(
-    mismatch_V: float, k_n: float, k_shared: float, seed: int, tol_V: float, reach_V: float
-) -> dict[str, dict[str, Any]]:
-    """All variants on one shared latent mismatch. ``mismatch_V`` never reaches a controller."""
+    mismatch_V: float, k_n: float, k_shared: float, seed: int, tol_V: float, reach_V: float,
+    *, m1: e07.PlantModel | None = None,
+) -> dict[str, dict[str, Any]]:  # fmt: skip
+    """All variants on one shared latent mismatch. ``mismatch_V`` never reaches a controller.
+
+    ``m1`` (a :class:`e07.PlantModel` from the M1 table) replaces the linear K-map plant of V1 and
+    B2; V2 keeps ``k_shared`` with its polarization amplitude scaled to the same trim range.
+    """
     sigma = e07.NOISE_FRAC * reach_V
     out: dict[str, dict[str, Any]] = {}
     for v in VARIANTS:
@@ -114,7 +124,14 @@ def run_variants(
             out[v] = _entry("ok", "oracle", read, res, abs(res) <= tol_V, 0, 0.0)
         else:
             plant_cls = VolatileBiasPlant if v == "B2" else e07.TrimPlant
-            plant = plant_cls(k_shared if v == "V2" else k_n, mismatch_V, sigma, vs)
+            kw: dict[str, Any] = {}
+            if m1 is not None and v in ("V1", "B2"):
+                kw = {
+                    "dvth_fn": m1.dvth_fn, "p_max_C_per_m2": m1.p_max_C_per_m2, "reach_V": reach_V,
+                }  # fmt: skip
+            elif m1 is not None:  # V2 under M1: K-map ratio, same trim range
+                kw = {"p_max_C_per_m2": reach_V / abs(k_n), "reach_V": reach_V}
+            plant = plant_cls(k_shared if v == "V2" else k_n, mismatch_V, sigma, vs, **kw)
             cfg = CFISPPConfig(
                 e07.ELECTRODE, tol_V, e07.V_START, e07.DV_COARSE, e07.SHRINK, e07.DV_MIN,
                 e07.V_MAX, e07.PULSE_S, sigma, sens_sign_prior=None,
@@ -136,18 +153,38 @@ def _metric_names() -> tuple[str, ...]:
 
 def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
     """One paired Monte Carlo sample; ``seed`` is ``sample_seed(master, index)``."""
-    bundle = e07.build_mapping()
-    m = bundle.mapping
-    base: dict[str, Any] = {
-        "labels": LABELS,
-        "mapping": {
-            "status": m.status.value,
-            "mapping_status": m.mapping_status,
-            "downstream_use_allowed": m.downstream_use_allowed,
-            "provenance_detail": m.provenance_detail,
-            "gci_fine_max": bundle.gci_fine_max,
-            "gci_limit": e07.GCI_LIMIT,
+    option = str(inputs.get("mapping", e07.MAPPING_OPTION))
+    choices = {v: e07.resolve_mapping(option, v) for v in ("V1", "V2", "B2")}
+    ch = choices["V1"]  # V1 and B2 share a geometry class; V2 follows V1's choice below
+    labels = {
+        **LABELS,
+        "mapping_status": ch.mapping_status,
+        "mapping_used": ch.used,
+        "mapping_option": option,
+        "mapping_by_variant": {
+            "V1": ch.used,
+            "B2": ch.used,
+            "V2": "k_map" if ch.used == "m1_table" else ch.used,  # V2: K-map ratio, see docstring
         },
+    }
+    base: dict[str, Any] = {
+        "labels": labels,
+        "mapping_choice": {v: c.record() for v, c in choices.items()},
+    }
+    if ch.used == "refused":
+        return TargetOutput(
+            dict.fromkeys(_metric_names()), {}, (ch.reason,),
+            {**base, "sample": {"stop_reason": "refused"}},
+        )  # fmt: skip
+    bundle = e07.build_mapping()  # V2 and the K-map path need the K-map
+    m = bundle.mapping
+    base["mapping"] = {
+        "status": m.status.value,
+        "mapping_status": m.mapping_status,
+        "downstream_use_allowed": m.downstream_use_allowed,
+        "provenance_detail": m.provenance_detail,
+        "gci_fine_max": bundle.gci_fine_max,
+        "gci_limit": e07.GCI_LIMIT,
     }
     if not m.downstream_use_allowed or m.K_Vth_V_m2_per_C is None:
         why = f"refused: downstream_use_not_allowed ({m.status.value}: {m.provenance_detail})"
@@ -157,11 +194,16 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         )  # fmt: skip
     k_row = np.asarray(m.K_Vth_V_m2_per_C, dtype=float)[0]
     k_n, k_shared = float(k_row[0]), float(k_row.sum())
-    reach = abs(k_n) * e07.P_MAX_C_PER_M2  # scenario scale, shared by all variants
+    model = None
+    if ch.used == "m1_table":
+        assert ch.table is not None
+        model = e07.m1_model(ch.table)
+        k_n = model.k_eff_V_m2_per_C
+    reach = model.reach_V if model is not None else abs(k_n) * e07.P_MAX_C_PER_M2
     sigma_mm = e07.SIGMA_MM_FRAC * reach
     mismatch = float(np.random.default_rng([seed, 1]).normal(0.0, sigma_mm))  # shared draw
     tol = e07.TOL_FRAC * reach
-    res = run_variants(mismatch, k_n, k_shared, seed, tol, reach)
+    res = run_variants(mismatch, k_n, k_shared, seed, tol, reach, m1=model)
     metrics: dict[str, float | None] = {}
     for v, r in res.items():
         metrics[f"{v}.pre_offset_V"] = r["pre_offset_V"]
@@ -171,6 +213,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         metrics[f"{v}.exposure_s"] = r["exposure_s"]
     sample = {
         "stop_reason": "ok",
+        "mapping_used": ch.used,
         "variants": {v: {k: r[k] for k in ("status", "stop_reason")} for v, r in res.items()},
         "draw_sha256": hashlib.sha256(repr(mismatch).encode()).hexdigest(),
         "trim_range_V": reach,

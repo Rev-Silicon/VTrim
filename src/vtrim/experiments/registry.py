@@ -70,6 +70,12 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             notes=(
                 "E07 mapping_status: unvalidated_mapping (K to dVth map not validated; ADR 0006 "
                 "route P pending); re-run after the Dec 27 route-P check",
+                "E07 mapping option (input `mapping`: auto|k_map|m1_table; default auto): auto "
+                "keeps "
+                "the K-map for wall variants (all of E07/V1/V2/B2); m1_table forces the DEVSIM M1 "
+                "lookup (data/mappings/m1_dvth_table.json; F1-informed F0, DEVSIM-derived, "
+                "unvalidated for walls) as a labelled what-if; the mapping used is recorded in "
+                "every sample's labels and mapping_choice",
                 "E07 fidelity is F1-informed F0: synthetic hysteron trim plant, F0 linear "
                 "surrogate offset readout (no ngspice), H-10 proposal inputs (mostly assumed); "
                 "sensitivity scenario, not a device prediction and not experiment evidence",
@@ -89,6 +95,9 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "E08 V1/V2 inherit the small-signal F1 K-map error (about 13% at +1 uC/cm2 for "
                 "single-sided films, #52; a DEVSIM large-signal M1 map is planned, #56); reach and "
                 "tolerance are built from k_n, so it rescales the pass/fail threshold itself",
+                "E08 mapping option as E07 (`mapping`); V2 keeps the K-map ratio under m1_table "
+                "(no M1 analogue for a cross-tier shared electrode); the mapping per variant is "
+                "recorded in labels.mapping_by_variant",
                 "E08 UB is trivially 0 / 100%: |m| > R is a 3.3 sigma event at sigma = 0.3 R and "
                 "UB's post value has no read noise; not a result",
                 "E08 fidelity is F1-informed F0: paired variants on E07's synthetic trim plant, "
