@@ -9,8 +9,17 @@ only) and a final read:
    too; elapsed time is a label, there is no kinetic law);
 2. imprint: shift both switching thresholds by ``imprint_shift_V`` and relax at zero bias;
 3. quasi-static read disturb at ``read_bias_V`` (A-030); the time-dependent part is "unavailable"
-   (H-10), never zero;
+   unless ``read_pulse_s``, ``n_reads`` and ``kinetics_set`` are all given (see below), never zero;
 4. additive offset drift ``drift_frac * R`` (R = trim range).
+
+Time-dependent read disturb (A-062, ``reliability/kinetics.py``): after the quasi-static read, the
+relays still opposing the read polarity are exposed to cumulative time ``n_reads * read_pulse_s``
+under set A (Merz/KAI) and/or set B (inferred-form NLS, no distribution width) from
+``configs/materials/hzo.yaml``, field E = V/t_FE (uniform; no depolarization or dielectric
+division). ``kinetics_set = both`` runs two separate branches from the same state and reports
+prefixed ``kin.<set>.`` keys: flips, true and measured offset change, within-tolerance share after
+the disturb, re-trim recovery, and the ``extrapolated`` flag. Delta = kinetic-disturbed minus
+post-scenario state. The write path stays quasi-static (A-020).
 
 Every scenario input is an assumed sensitivity value (A-018): no defaults, no lifetime claim. A
 scenario whose input is absent is NOT applied (status "not_applied"); at least one is required and
@@ -42,10 +51,12 @@ import numpy as np
 
 from vtrim.analysis import statistics as st
 from vtrim.calibration.controller import CFISPPConfig, CFISPPController
+from vtrim.core.config import REPO_ROOT
 from vtrim.core.interfaces import Observation, SimStatus
 from vtrim.execution.executor import TargetOutput
+from vtrim.execution.loading import load_yaml
 from vtrim.experiments import e07, e08
-from vtrim.reliability import retention, scenarios
+from vtrim.reliability import kinetics, retention, scenarios
 
 SWEEPABLE: dict[str, str] = {
     "retention_loss_frac": "1",  # fraction of retained trim polarization lost, in [0, 1]
@@ -53,7 +64,13 @@ SWEEPABLE: dict[str, str] = {
     "imprint_shift_V": "V",  # shift of both relay thresholds (signed; > 0 favours s = -1)
     "read_bias_V": "V",  # quasi-static read bias on the trim terminal (signed)
     "drift_frac": "1",  # additive offset drift as a signed fraction of the trim range R
+    # time-dependent read disturb (A-062): all three plus read_bias_V, or none
+    "read_pulse_s": "s",  # duration of one read pulse
+    "n_reads": "1",  # number of reads (integer >= 0); cumulative time = n_reads * read_pulse_s
+    "kinetics_set": "enum:" + "|".join((*kinetics.SETS, "both")),
 }
+KINETICS_KEYS = ("read_pulse_s", "n_reads", "kinetics_set")
+HZO_YAML = REPO_ROOT / "configs" / "materials" / "hzo.yaml"
 RETENTION_KEYS = ("retention_loss_frac", "elapsed_time_s")
 LABELS = {
     **e08.LABELS,
@@ -62,25 +79,30 @@ LABELS = {
     "scenario_note": "sensitivity scenarios (A-018), not fitted models; no lifetime claim; "
     "elapsed time is a label, there is no kinetic law (Q-FE-07)",
     "order": "retention, imprint (+ zero-bias relaxation), read disturb, drift; then re-trim",
-    "read_disturb_time_dependent": scenarios.TIME_DEPENDENT_DISTURB["status"],
+    "read_disturb_time_dependent": scenarios.TIME_DEPENDENT_DISTURB["status"],  # unless kinetics
     "paired": "pre state is E08's V1 state for the same sample seed; noise keyed (seed, 6)",
 }
 _METRICS = (
     "pre_offset_V", "scn_offset_V", "retrim_offset_V", "pre_converged", "retrim_converged",
     "retrim_pulses", "retrim_exposure_s", "retention_flips", "imprint_flips", "disturb_flips",
-    "pre_true_offset_V", "scn_true_offset_V", "retrim_true_offset_V",
+    "pre_true_offset_V", "scn_true_offset_V", "retrim_true_offset_V", "retrim_controller_limited",
 )  # fmt: skip
 
 
-def resolve_scenario(inputs: dict[str, Any]) -> dict[str, float]:
+def resolve_scenario(inputs: dict[str, Any]) -> dict[str, Any]:
     # Deliberately duplicates sweep.resolve_inputs validation because imprint, read bias and drift
     # are signed; replace with a `signed=` option after PR #60 merges.
     """Validate scenario inputs: known keys, finite numbers, no defaults, >= 1 scenario."""
     unknown = sorted(set(inputs) - set(SWEEPABLE))
     if unknown:
         raise ValueError(f"unknown input keys {unknown}; allowed {sorted(SWEEPABLE)}")
-    out: dict[str, float] = {}
+    out: dict[str, Any] = {}
     for k, v in inputs.items():
+        if k == "kinetics_set":
+            if v not in (*kinetics.SETS, "both"):
+                raise ValueError(f"kinetics_set must be {(*kinetics.SETS, 'both')}, got {v!r}")
+            out[k] = v
+            continue
         if isinstance(v, bool) or not isinstance(v, int | float) or not math.isfinite(v):
             raise ValueError(f"input {k!r} must be a finite number, got {v!r}")
         out[k] = float(v)
@@ -91,6 +113,17 @@ def resolve_scenario(inputs: dict[str, Any]) -> dict[str, float]:
         raise ValueError("retention_loss_frac must be in [0, 1]")
     if all(has) and out["elapsed_time_s"] <= 0.0:
         raise ValueError("elapsed_time_s must be > 0")
+    hk = [k in out for k in KINETICS_KEYS]
+    if any(hk) and not all(hk):
+        raise ValueError(f"time-dependent disturb needs all of {KINETICS_KEYS} (no defaults)")
+    if all(hk):
+        if "read_bias_V" not in out:
+            raise ValueError("time-dependent disturb needs read_bias_V (the read field)")
+        if not out["read_pulse_s"] > 0.0:
+            raise ValueError("read_pulse_s must be > 0")
+        n = out["n_reads"]
+        if n < 0.0 or n != round(n):
+            raise ValueError("n_reads must be a non-negative integer")
     if not out:
         raise ValueError(
             "E09 needs at least one explicit scenario input (--set / --sweep): "
@@ -119,9 +152,87 @@ class ScenarioPlant(e07.TrimPlant):
         return Observation(pulse_id, self.exposure_s, e, self._sigma_V, SimStatus.OK)
 
 
+CONTROLLER_LIMITED_REASON = "saturation"
+CONTROLLER_LIMITED_NOTE = (
+    "re-trim stop reason 'saturation' is classified controller_limited: the known CF-ISPP "
+    "one-polarity probing limitation (with sens_sign_prior=None and every relay at +1 it probes "
+    "positive pulses only and never tries negative ones); not 'not recovered', excluded from the "
+    "recovery fraction"
+)
+
+
+def is_controller_limited(stop_reason: str) -> bool:
+    """True when a re-trim stopped on the CF-ISPP one-polarity saturation limitation."""
+    return stop_reason == CONTROLLER_LIMITED_REASON
+
+
 def _true_offset_V(plant: e07.TrimPlant, drift_V: float = 0.0) -> float:
     """ORACLE-ONLY noise-free state offset (post-hoc; uses the hidden mismatch)."""
     return plant._mismatch_V + plant.dVth_trim_V + drift_V
+
+
+def load_kinetics(set_name: str) -> tuple[kinetics.Law, float]:
+    """One kinetics set and the FE thickness (m) from configs/materials/hzo.yaml (no defaults)."""
+    doc = load_yaml(HZO_YAML)
+    vals = {r["parameter_id"]: r for r in doc["parameters"]}
+    pre = f"hzo.switching_kinetics.{set_name}."
+    members = {k: r["value"] for k, r in vals.items() if k.startswith(pre)}
+    law = kinetics.law_from_params(set_name, members)
+    t = vals["hzo.thickness_nominal"]
+    if t["value"] is None or t["unit"] != "m":
+        raise ValueError("hzo.thickness_nominal must be resolved, in m")
+    return law, float(t["value"])
+
+
+def _kinetic_branch(
+    law: kinetics.Law, t_FE: float, plant: e07.TrimPlant, s: Any, up: Any, down: Any,
+    drift_V: float, p: dict[str, Any], seed: int, tol: float, sigma: float,
+    scn_true: float, scn_meas: float | None,
+) -> tuple[dict[str, float | None], dict[str, Any]]:  # fmt: skip
+    """Apply the time-dependent disturb for one set to the post-scenario state, read, re-trim.
+
+    The set's state starts from the same post-scenario relay state (so ``both`` is two paired
+    branches, never a mixture). Returns (prefixed metrics, record)."""
+    v = p["read_bias_V"]
+    pos = v >= 0.0
+    sus = (s == -1) if pos else (s == 1)
+    cum_t = p["n_reads"] * p["read_pulse_s"]
+    u = np.random.default_rng([seed, 8]).random(s.shape[0])  # common across sets and inputs
+    flips, rec = kinetics.kinetic_disturb(
+        law,
+        s,
+        susceptible=sus,
+        read_bias_V=v,
+        t_FE_m=t_FE,
+        cumulative_time_s=cum_t,
+        read_pulse_s=p["read_pulse_s"],
+        u=u,
+    )
+    s2 = np.where(flips, -s, s).astype(np.int8)
+    pl = ScenarioPlant(plant, s2, up, down, drift_V, seed)
+    pl._noise = np.random.default_rng([seed, 7, kinetics.SETS.index(law.name)])
+    time_flag = law.extrapolation(abs(v) / t_FE, p["read_pulse_s"])
+    rec["extrapolated_read_pulse"] = time_flag.time
+    rec["extrapolated"] = bool(rec["extrapolated"] or time_flag.time)
+    k = f"kin.{law.name}."
+    m: dict[str, float | None] = {}
+    m[k + "flips"] = float(flips.sum())
+    m[k + "scn_true_offset_V"] = _true_offset_V(pl, drift_V)
+    m[k + "scn_offset_V"] = pl.measure(None).offset_V
+    m[k + "delta_true_V"] = _true_offset_V(pl, drift_V) - scn_true
+    kin_meas = m[k + "scn_offset_V"]
+    m[k + "delta_measured_V"] = (
+        None if kin_meas is None or scn_meas is None else kin_meas - scn_meas
+    )
+    rt = e07.calibrate(pl, _controller(tol, sigma), e07.BUDGET, tol)
+    m[k + "retrim_offset_V"] = rt.final_offset_V
+    m[k + "retrim_true_offset_V"] = _true_offset_V(pl, drift_V)
+    m[k + "retrim_converged"] = 1.0 if rt.converged else 0.0
+    m[k + "retrim_controller_limited"] = 1.0 if is_controller_limited(rt.stop_reason) else 0.0
+    m[k + "extrapolated"] = 1.0 if rec["extrapolated"] else 0.0
+    rec["retrim_stop_reason"] = rt.stop_reason
+    rec["retrim_controller_limited"] = is_controller_limited(rt.stop_reason)
+    return m, rec
 
 
 def _controller(tol: float, sigma: float) -> CFISPPController:
@@ -147,7 +258,24 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
     bundle = e07.build_mapping()
     m = bundle.mapping
     base: dict[str, Any] = {
-        "labels": LABELS,
+        "labels": {
+            **LABELS,
+            **(
+                {
+                    "read_disturb_time_dependent": "scenario_applied (A-062): "
+                    + str(p["kinetics_set"]),
+                    "kinetics_note": "assumed literature scenario sets, never mixed; set B form "
+                    "inferred, no distribution width; uniform field E = V/t_FE; F0 voltage-domain "
+                    "relays; relay coupling is an unsourced F0 assumption (A-062: every at-risk "
+                    "relay sees E_read, spread only through shared draws u); severe stress "
+                    "scenario at 1.5 V on 10 nm (above the configured coercive fields), not a "
+                    "realistic read; A-030 stays open; " + CONTROLLER_LIMITED_NOTE + "; "
+                    "no lifetime claim",
+                }
+                if "kinetics_set" in p
+                else {}
+            ),
+        },
         "inputs": p,
         "scenario_classification": "assumed",
         "mapping": {
@@ -184,6 +312,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         "draw_sha256": hashlib.sha256(repr(mismatch).encode()).hexdigest(),
         "scenario_status": {},
         "read_disturb_time_dependent": scenarios.TIME_DEPENDENT_DISTURB,
+        "retrim_controller_limited_note": CONTROLLER_LIMITED_NOTE,
         "P_post_trim_C_per_m2": plant.P_C_per_m2,
         "latent_mismatch_V_post_hoc_oracle_only": mismatch,
     }
@@ -211,12 +340,32 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
     status["drift"] = "applied" if "drift_frac" in p else "not_applied"
     scn = ScenarioPlant(plant, s, up, down, drift_V, seed)
     sample["P_after_scenario_C_per_m2"] = scn.P_C_per_m2
-    metrics["scn_true_offset_V"] = _true_offset_V(scn, drift_V)
-    metrics["scn_offset_V"] = scn.measure(None).offset_V  # independent read after the scenarios
+    kin_sets: tuple[str, ...] = ()
+    if "kinetics_set" in p:
+        kin_sets = kinetics.SETS if p["kinetics_set"] == "both" else (p["kinetics_set"],)
+    scn_true = _true_offset_V(scn, drift_V)
+    scn_meas = scn.measure(None).offset_V  # independent read after the scenarios
+    metrics["scn_true_offset_V"], metrics["scn_offset_V"] = scn_true, scn_meas
     rt = e07.calibrate(scn, _controller(tol, sigma), e07.BUDGET, tol)
     metrics["retrim_offset_V"] = rt.final_offset_V
+    kin_rec: dict[str, Any] = {}
+    for name in kin_sets:  # each set branches from the same post-scenario state; never mixed
+        law, t_FE = load_kinetics(name)
+        km, kin_rec[name] = _kinetic_branch(
+            law, t_FE, plant, s, up, down, drift_V, p, seed, tol, sigma,
+            scn_true, scn_meas,
+        )  # fmt: skip
+        metrics.update(km)
+        kin_rec[name]["thickness_m"] = t_FE
+    if kin_rec:
+        sample["read_disturb_time_dependent"] = {
+            "status": "scenario_applied",
+            "assumed": "A-062; uniform field E = V/t_FE, F0 voltage-domain relays",
+            "sets": kin_rec,
+        }
     metrics["retrim_true_offset_V"] = _true_offset_V(scn, drift_V)
     metrics["retrim_converged"] = 1.0 if rt.converged else 0.0
+    metrics["retrim_controller_limited"] = 1.0 if is_controller_limited(rt.stop_reason) else 0.0
     metrics["retrim_pulses"] = float(rt.pulses)
     metrics["retrim_exposure_s"] = rt.exposure_s
     sample["retrim_stop_reason"] = rt.stop_reason
@@ -258,6 +407,7 @@ def _view(
     cols: dict[str, list[float | None]],
     tol: float | None,
     n: int,
+    limited: list[float | None] | None = None,
 ) -> None:
     """One view's statistics under ``prefix`` (``measured.`` = noisy reads, ``true.`` = oracle-only
     noise-free state offsets). Degraded = within tolerance at pre and out of tolerance after the
@@ -293,9 +443,13 @@ def _view(
         x = cols[tag][i]
         return x is not None and tol is not None and abs(x) <= tol
 
-    degraded = [i for i in range(n) if _in("pre", i) and _out("scn", i)]
+    lim = limited if limited is not None else [None] * n
+    degraded_all = [i for i in range(n) if _in("pre", i) and _out("scn", i)]
+    # controller_limited re-trims (CF-ISPP one-polarity saturation) are excluded from recovery
+    degraded = [i for i in degraded_all if lim[i] != 1.0]
+    out[f"{prefix}retrim_recovery.n_controller_limited"] = float(len(degraded_all) - len(degraded))
     rec_k = sum(1 for i in degraded if _in("retrim", i))
-    out[f"{prefix}n_degraded_by_scenario"] = float(len(degraded))
+    out[f"{prefix}n_degraded_by_scenario"] = float(len(degraded_all))
     out[f"{prefix}retrim_recovery.n_recovered"] = float(rec_k)
     out[f"{prefix}retrim_recovery.fraction"] = rec_k / len(degraded) if degraded else None
     if degraded:
@@ -331,9 +485,54 @@ def aggregate(samples: Sequence[dict[str, Any] | None]) -> dict[str, float | Non
     }
     for prefix, suffix in (("measured.", "offset_V"), ("true.", "true_offset_V")):
         cols = {tag: _col(samples, f"{tag}_{suffix}") for tag in ("pre", "scn", "retrim")}
-        _view(out, prefix, cols, tol, n)
+        _view(out, prefix, cols, tol, n, _col(samples, "retrim_controller_limited"))
+    kin_names = sorted(
+        {
+            k.split(".")[1]
+            for s in samples
+            if s is not None
+            for k in s.get("metrics", {})
+            if k.startswith("kin.") and k.endswith(".flips")
+        }
+    )
+    if kin_names:
+        del out["read_disturb_time_dependent.offset_p95_V"]  # replaced by the per-set keys below
+    for name in kin_names:
+        k = f"kin.{name}."
+        cols = {
+            "pre": _col(samples, "pre_offset_V"),
+            "scn": _col(samples, k + "scn_offset_V"),
+            "retrim": _col(samples, k + "retrim_offset_V"),
+        }
+        lim_k = _col(samples, k + "retrim_controller_limited")
+        _view(out, k + "measured.", cols, tol, n, lim_k)
+        cols_t = {
+            "pre": _col(samples, "pre_true_offset_V"),
+            "scn": _col(samples, k + "scn_true_offset_V"),
+            "retrim": _col(samples, k + "retrim_true_offset_V"),
+        }
+        _view(out, k + "true.", cols_t, tol, n, lim_k)
+        out[f"{k}retrim.n_controller_limited"] = float(sum(1 for x in lim_k if x == 1.0))
+        for key, col in (
+            ("flips", _col(samples, k + "flips")),
+            ("delta_true_V", _col(samples, k + "delta_true_V")),
+            ("delta_measured_V", _col(samples, k + "delta_measured_V")),
+        ):
+            v = [x for x in col if x is not None]
+            out[f"{k}{key}.n_valid"] = float(len(v))
+            out[f"{k}{key}.mean"] = float(np.mean(v)) if v else None
+            if key != "flips":
+                out[f"{k}{key}.mean_abs"] = float(np.mean(np.abs(v))) if v else None
+        ex = [x for x in _col(samples, k + "extrapolated") if x is not None]
+        out[f"{k}n_extrapolated"] = float(sum(1 for x in ex if x == 1.0))
+        out[f"{k}n_evaluated"] = float(len(ex))
+        rc = [x for x in _col(samples, k + "retrim_converged") if x is not None]
+        out[f"{k}retrim.n_converged"] = float(sum(1 for x in rc if x == 1.0))
     pre_conv = [x for x in _col(samples, "pre_converged") if x is not None]
     rt_conv = [x for x in _col(samples, "retrim_converged") if x is not None]
+    out["retrim.n_controller_limited"] = float(
+        sum(1 for x in _col(samples, "retrim_controller_limited") if x == 1.0)
+    )
     out["pre.n_converged"] = float(sum(1 for x in pre_conv if x == 1.0))
     out["retrim.n_converged"] = float(sum(1 for x in rt_conv if x == 1.0))
     pulses = [x for x in _col(samples, "retrim_pulses") if x is not None]
