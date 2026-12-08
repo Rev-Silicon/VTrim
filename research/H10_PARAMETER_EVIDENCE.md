@@ -13,8 +13,8 @@ Null entries need a model-specific input or evidence before use.
 Status (2026-12-07): the project lead adopted the non-null proposals into the
 executable configs (PR #41), including the Si and SiO₂ permittivities. HZO Ec+,
 Ec− and Ps were then adopted as assumed inputs from
-[HZO_FE_EVIDENCE.md](HZO_FE_EVIDENCE.md) (PR #49). Current totals: 57 of 64
-values wired (45 assumed, 10 derived, 2 literature) and 7 `unresolved`. Mentor review is still pending; see H-10 in
+[HZO_FE_EVIDENCE.md](HZO_FE_EVIDENCE.md) (PR #49). Current totals (recounted from configs after the 2026-12-07 sheet-pitch, work-function and kinetics wiring): 69 of 70
+values wired (57 assumed, 10 derived, 2 literature) and 1 `unresolved` (stand-alone HZO tau; six kinetic-set entries were added). Mentor review is still pending; see H-10 in
 [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
 ## Paired geometry and dielectric
