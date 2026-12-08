@@ -136,3 +136,34 @@ Registered in `tcad/devsim/mosfet_zy_deviations_config.json`, committed before a
 | d | max-gm AMBIGUOUS | separate fixture with the Philips surface mobility (DEVSIM `Philips_Surface_Mobility`, shipped default parameters, constant bulk mobility, no velocity saturation); d1 status OK, d2 window within 0.2..2.3 V, d3 fit residual <= 0.02, d4 constant-mobility control on the same sweep stays AMBIGUOUS, d5 no gaps | as listed | Vg = 0..2.5 V step 0.05, Vds = 0.05 V. Constant-current Vth stays on the original device |
 
 Fidelity F0, classical, assumed fixture. Interpretation limits registered with the checks: a pass in (a) says the residual is within a measured numerical floor, not that deep-subthreshold currents are accurate; (b) and (c) test whether stated extension corrections explain the GCA mismatch, not device behaviour; (d) shows the extractor works when a gm peak exists in a library-model fixture, and carries no calibration.
+
+### 2026-12-07 results of the pre-registered follow-ups
+
+Run with `tcad/devsim/mosfet_zy_deviations.py` on the head that contains this section, WSL2, DEVSIM 2.12.0, one core. Registration sha256 and parent blob `a66bb89` are written into each report. Criteria are exactly those registered above. F0, classical, assumed fixture. Reports are not committed (generated output).
+
+| Check | Measured | Registered criterion | Result |
+|---|---|---|---|
+| a1 controls and floor | A_floor = 2.9e-29 A/m (C1 equilibrium 1.4e-29, C2 reversal 0, C3 solver precision 0; 11 tight re-solves converged) | controls complete | PASS |
+| a2 non-vacuity guard | 2.9e-29 A/m | <= 3.3e-5 A/m | PASS |
+| a3 mixed bound | max ratio 313.4 (idvg_high[0], Vg = -0.1 V) | <= 1.0 | **FAIL** |
+| a4 gaps | 0 of 145 | 0 | PASS |
+| b1 internal-voltage Id-Vg, 450 nm | 6.98 % (uncorrected 6.73 %) | <= 10 % | PASS |
+| b2 internal-voltage Id-Vg, 900 nm | 3.45 % (uncorrected 3.33 %) | <= 10 % | PASS |
+| b3 trend | dev(900) - dev(450) = -3.5 points | <= 0 | PASS |
+| c0 fit valid | R_fit = 3.76e-6 ohm m (interior, 24/24 points, max abs ln residual 0.043) | valid | PASS |
+| c1 corrected held-out Id-Vd | 11.74 % (Vg 0.5 V, Vd 1.0 V) | <= 10 % | **FAIL** |
+| c2 corrected not worse than uncorrected | +0.05 points (uncorrected 11.70 %) | <= 0 | **FAIL** |
+| d1 max-gm status | OK, Vth_gm = 0.447 V, fit window 0.6 to 0.8 V | OK | PASS |
+| d2 peak margin | window 0.6 to 0.8 V | within 0.2 to 2.3 V | PASS |
+| d3 fit residual | 6.3e-4 | <= 0.02 | PASS |
+| d4 constant-mobility control | status OK (interior peak, window 0.95 to 1.15 V, Vth_gm = 0.511 V) | AMBIGUOUS | **FAIL** |
+| d5 convergence | 102 of 102 | all | PASS |
+
+Reading, without changing any criterion:
+
+- **(a) The residual is not numerical resolution.** The controls give a floor of 3e-29 A/m: equilibrium currents are zero to roundoff, bias reversal and tighter Newton tolerance reproduce Id and Id+Is exactly. The mixed bound therefore reduces to the original relative bound and fails as before. The original relative residual is 0.313 at Vg = -0.1 V; it falls to 4.2e-5 for `abs(Id) >= I0*1e-4`, 1.4e-5 for 1e-3, 1.2e-6 for 1e-2, and 8.2e-9 for `abs(Id) >= I0`. The absolute residual stays at or below 2.2e-9 A/m at 145 points, so it is a deterministic, bias-dependent offset of the contact-current evaluation (not noise); its cause was not diagnosed here.
+- **(b) The length series passes, but the internal-voltage correction does nothing.** The uncorrected and corrected deviations are nearly equal (0.2 to 0.3 points apart), because the source and drain extension drops are a few mV. The pass at 450 nm and 900 nm comes from the longer gate (the deviation falls with L, which fits the fixed effective-length offset noted in the frozen diagnosis), not from the correction. These lengths do not show that the 300 nm failure is an access-voltage effect.
+- **(c) Access resistance does not explain the Id-Vd mismatch.** The low-field fit gives a small R (3.8e-6 ohm m; at the held-out currents it moves Id by well under 1 %), and the held-out error is unchanged at the Vg = 0.5 V, Vd = 1.0 V worst point. The remaining mismatch there is not a series-resistance effect.
+- **(d) The extractor works with the library mobility, but the control assumption failed.** With the Philips surface terms the sweep has an interior gm peak (window 0.6 to 0.8 V) and Vth_gm - Vth_cc = +0.117 V (informational); Id at 1.1 V is 0.546 of the constant-mobility value. The registered control expected the constant-mobility device to stay AMBIGUOUS over 0 to 2.5 V. It does not: with the wider window it also has an interior peak at 0.95 to 1.15 V (Vth_gm = 0.511 V), so a gm maximum exists without mobility roll-off (inversion-layer screening in the 10 nm film). The frozen result (AMBIGUOUS on the 41-point grid ending at 1.1 V) stands; this extended-window finding means the d4 expectation was wrong and the peak is not attributable to the mobility model alone. Constant-current Vth is 0.3297 V (Philips) and 0.3295 V (constant), against the frozen 0.3294 V.
+
+Implementation notes disclosed (no registered value changed): the Philips fixture uses a Newton iteration cap of 200 and bias bisection depth 9 because DEVSIM's normal-field projection gives an approximate Jacobian (the relative error criterion 1e-10 is unchanged); the doping expression is rewritten as the exactly equal `(1 - tanh)/2` form only when the gate is long enough for `exp` to overflow (900 nm), so the 300 nm record is unchanged. A first b/c attempt stopped at 900 nm on that overflow; its 450 nm result was identical. The GCA table (Vg 0 to 1.3 V, v 0 to 1.0 V, 0.01 V steps) matches direct `id_gca` to 8.3e-8 relative (gate 5e-3). Exploratory Philips probes (single points at 0.5 to 2.5 V) were run before the registered run while developing the fixture; they are not used as evidence.
