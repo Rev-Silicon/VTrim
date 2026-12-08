@@ -17,7 +17,7 @@ Variant models (all F0 surrogates on the E07 plant; every parameter assumed):
 * V2: shared electrode; both trim electrodes at the same P, so k_eff = sum of the n-tier row of
   K_Vth (cannot trim the two tiers independently). If |k_eff| is small the trim saturates and
   the failure is counted.
-* Mapping (``mapping`` input, default ``e07.MAPPING_OPTION``, see the E07 docstring): V1 and B2
+* Mapping (``mapping`` input, declared in ``SWEEPABLE``, default ``auto``, see E07): V1 and B2
   use the n-tier trim law of ``e07.resolve_mapping`` (K-map, or the M1 lookup when forced with
   ``m1_table``; both are wall variants, so ``auto`` keeps the K-map). V2's shared electrode has no
   M1 analogue (cross-tier coupling), so V2 keeps the K-map ratio ``k_shared / k_n`` and is scaled
@@ -48,6 +48,8 @@ from vtrim.core.interfaces import Pulse, SimStatus
 from vtrim.execution.executor import TargetOutput
 from vtrim.experiments import e07
 
+# Declared inputs (key -> unit); ``mapping`` is categorical, see the E07 docstring.
+SWEEPABLE: dict[str, str] = {"mapping": e07.SWEEPABLE["mapping"]}
 VARIANTS = ("B0", "B1", "B2", "V1", "V2", "UB")
 CALIBRATED = ("B2", "V1", "V2")
 # (a, b): paired difference a - b on shared sample indices. First entry is the primary (P).
@@ -153,7 +155,10 @@ def _metric_names() -> tuple[str, ...]:
 
 def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
     """One paired Monte Carlo sample; ``seed`` is ``sample_seed(master, index)``."""
-    option = str(inputs.get("mapping", e07.MAPPING_OPTION))
+    unknown = sorted(set(inputs) - set(SWEEPABLE))
+    if unknown:
+        raise ValueError(f"unknown input keys {unknown}; allowed {sorted(SWEEPABLE)}")
+    option = str(inputs.get("mapping", e07.MAPPING_DEFAULT))
     choices = {v: e07.resolve_mapping(option, v) for v in ("V1", "V2", "B2")}
     ch = choices["V1"]  # V1 and B2 share a geometry class; V2 follows V1's choice below
     labels = {

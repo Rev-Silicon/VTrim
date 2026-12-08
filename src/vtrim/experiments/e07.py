@@ -28,8 +28,9 @@ Gate: the run proceeds only if the mapping reports ``downstream_use_allowed`` Tr
 mesh-converged coupling ``FieldResult`` (``assemble_validated_coupling``). Otherwise every job
 fails with the case ``refused: downstream_use_not_allowed`` and null metrics (never zero).
 
-Mapping selection (``mapping`` input, default ``MAPPING_OPTION`` = ``auto``): ``k_map`` is the F1
-small-signal map above; ``m1_table`` is the DEVSIM large-signal constant-psi_eff lookup
+Mapping selection (categorical input ``mapping``, declared in ``SWEEPABLE``, default ``auto``;
+``vtrim run E07 --set mapping=m1_table``): ``k_map`` is the F1 small-signal
+map above; ``m1_table`` is the DEVSIM large-signal constant-psi_eff lookup
 (``vtrim.electrostatics.m1_table``, label "F1-informed F0, DEVSIM-derived, unvalidated for
 walls"); ``auto`` uses ``m1_table`` only for variants whose geometry class is ``gate_stack`` and
 only if the table loads (hash pinned), otherwise ``k_map``. Every variant of this repo (E07's
@@ -70,8 +71,7 @@ from vtrim.core.interfaces import (
     SimStatus,
     StopReason,
 )
-from vtrim.device.geometry import CrossSectionDimensions, TrimWall
-from vtrim.device.mesh import RectilinearMesh, build_cfet_mesh
+from vtrim.device.mesh import RectilinearMesh
 from vtrim.electrostatics import m1_table as m1t
 from vtrim.electrostatics.backends.f1_fv import F1FiniteVolumeBackend
 from vtrim.electrostatics.coupling import extract_coupling
@@ -79,9 +79,20 @@ from vtrim.electrostatics.coupling_study import assemble_validated_coupling
 from vtrim.electrostatics.kvth_mapping import KVthMappingResult, map_polarization_to_vth
 from vtrim.electrostatics.m1_table import DEFAULT_PATH, LoadStatus, M1Load, M1Table, parse_table
 from vtrim.execution.executor import TargetOutput
+from vtrim.experiments._electrostatics import (
+    EPS0 as _EPS0,
+)
+from vtrim.experiments._electrostatics import (
+    EPS_R,
+    LEVELS,
+    REFINEMENT_RATIO,
+    build_mesh,
+)
+from vtrim.experiments._electrostatics import (
+    GCI_LIMIT as GCI_LIMIT,
+)
+from vtrim.experiments.sweep import resolve_inputs
 
-_NM = 1e-9
-_EPS0 = 8.8541878128e-12
 # Labels recorded in every result.
 MAPPING_STATUS = "unvalidated_mapping"
 OFFSET_READOUT = "f0_linear_surrogate"
@@ -94,14 +105,7 @@ LABELS = {
     "rerun": "re-run after the Dec 27 route-P check",
 }
 
-# Geometry: H-10 V1 values where they exist (width, sheet thickness, oxide, isolation, film,
-# trim-channel separation); metal thickness and padding have no H-10 entry (assumed here).
-DIMS = CrossSectionDimensions(16 * _NM, 5 * _NM, 2.337e-9, 3 * _NM, 10 * _NM, 10 * _NM)
-WALL = TrimWall(2 * _NM, 10 * _NM)
-EPS_R = {"si": 11.7, "hfo2": 25.0, "sio2": 3.9, "hzo": 30.0}  # configs/materials (assumed)
-LEVELS = (4, 8, 16)  # mesh-refinement study, ratio 2 ((2, 4, 8) is non-monotone and fails)
-REFINEMENT_RATIO = 2.0
-GCI_LIMIT = 0.02  # V-E01-13 pass limit (<= 2%) on the scaled fine-grid GCI of K_psi and alpha_g
+# Geometry, permittivities and the mesh-study levels live in _electrostatics (shared with E01/E03).
 
 # Trim plant (assumed scenario inputs).
 P_MAX_C_PER_M2 = 0.14  # hzo.remanent_polarization (assumed, H-10)
@@ -110,6 +114,30 @@ N_RELAYS = 400
 SIGMA_MM_FRAC = 0.3  # mismatch sigma / R
 NOISE_FRAC = 0.005  # readout noise sigma / R
 TOL_FRAC = 0.04  # stop tolerance / R (>= 3 sigma noise guard)
+# Mapping selection: categorical input ``mapping`` (``--set mapping=...``), default ``auto``.
+MAPPING_DEFAULT = "auto"
+MAPPING_CHOICES = ("auto", "k_map", "m1_table")
+M1_GEOMETRY = "n_top"  # n tier, single film (top and bottom are identical in the table)
+M1_LABEL = "F1-informed F0, DEVSIM-derived, unvalidated for walls"
+# Geometry class per variant, from configs/devices descriptions ("Ferroelectric wall" for V1/V2;
+# B2 "uses the same wall footprint"). M1 covers z-y gate-stack films only (docs G3_SINGLE_FILM.md).
+VARIANT_GEOMETRY = {"E07": "wall", "V1": "wall", "V2": "wall", "B2": "wall"}
+
+
+# Sweepable assumed scenario inputs (key -> SI unit); the defaults are the constants above.
+SWEEPABLE: dict[str, str] = {
+    "sigma_mm_frac": "1",  # mismatch sigma / R
+    "noise_frac": "1",  # readout noise sigma / R; 0 is the deliberate noiseless limit
+    "tol_frac": "1",  # stop tolerance / R
+    "p_max_C_per_m2": "C/m^2",  # saturation polarization of the relay population
+    "mapping": "enum:" + "|".join(MAPPING_CHOICES),  # trim mapping, categorical (docstring)
+}
+DEFAULTS: dict[str, float] = {
+    "sigma_mm_frac": SIGMA_MM_FRAC,
+    "noise_frac": NOISE_FRAC,
+    "tol_frac": TOL_FRAC,
+    "p_max_C_per_m2": P_MAX_C_PER_M2,
+}
 # Controller and budget (assumed scenario inputs).
 V_START, DV_COARSE, DV_MIN, SHRINK, V_MAX = 1.0, 0.25, 0.01, 2.0, 3.5
 PULSE_S = 1e-7
@@ -120,15 +148,6 @@ BUDGET = PulseBudget(
     max_total_exposure_s=60 * PULSE_S,
 )
 ELECTRODE = "trim_n"
-
-# Mapping selection (module constant; overridden per run by inputs["mapping"], e.g. PR #59 --set).
-MAPPING_OPTION = "auto"
-MAPPING_CHOICES = ("auto", "k_map", "m1_table")
-M1_GEOMETRY = "n_top"  # n tier, single film (top and bottom are identical in the table)
-M1_LABEL = "F1-informed F0, DEVSIM-derived, unvalidated for walls"
-# Geometry class per variant, from configs/devices descriptions ("Ferroelectric wall" for V1/V2;
-# B2 "uses the same wall footprint"). M1 covers z-y gate-stack films only (docs G3_SINGLE_FILM.md).
-VARIANT_GEOMETRY = {"E07": "wall", "V1": "wall", "V2": "wall", "B2": "wall"}
 
 
 # ----------------------------------------------------------------------------- mapping
@@ -142,10 +161,7 @@ class MappingBundle:
 
 
 def _mesh(sub: int) -> tuple[RectilinearMesh, Any]:
-    mesh = build_cfet_mesh("V1", DIMS, upper_tier="n", wall=WALL, subdivisions=sub)
-    ids = mesh.geometry.region_ids.reshape(mesh.y_edges_m.size - 1, mesh.x_edges_m.size - 1)
-    eps = np.vectorize(lambda r: EPS_R.get(mesh.geometry.materials[int(r)], 3.9) * _EPS0)(ids)
-    return mesh, eps
+    return build_mesh(sub)
 
 
 @functools.lru_cache(maxsize=1)
@@ -169,9 +185,6 @@ def build_mapping() -> MappingBundle:
     return MappingBundle(
         mapping, None if conv is None else conv.gci_fine_max, conv is not None and conv.passed
     )
-
-
-# ----------------------------------------------------------------------------- mapping choice
 
 
 @dataclass(frozen=True)
@@ -249,16 +262,18 @@ class PlantModel:
     dvth_fn: Callable[[float], float] | None
 
 
-def k_map_model(k: float) -> PlantModel:
-    return PlantModel(k, P_MAX_C_PER_M2, abs(k) * P_MAX_C_PER_M2, None)
+def k_map_model(k: float, p_max: float = P_MAX_C_PER_M2) -> PlantModel:
+    return PlantModel(k, p_max, abs(k) * p_max, None)
 
 
-def m1_model(table: M1Table, geometry: str = M1_GEOMETRY) -> PlantModel:
+def m1_model(
+    table: M1Table, geometry: str = M1_GEOMETRY, p_max_input: float = P_MAX_C_PER_M2
+) -> PlantModel:
     """M1 trim law: P clamped to the table grid, R = the smaller one-sided reach."""
     rng = table.grid_range_C_per_m2(geometry)
     if rng is None:
         raise ValueError(f"geometry {geometry} not in the M1 table")
-    p_max = min(P_MAX_C_PER_M2, -rng[0], rng[1])
+    p_max = min(p_max_input, -rng[0], rng[1])
 
     def fn(p: float) -> float:
         r = table.lookup(geometry, p)
@@ -277,14 +292,20 @@ class TrimPlant:
     """Synthetic trim plant. The latent mismatch is private; only ``measure`` exposes data."""
 
     def __init__(
-        self, k_n_V_m2_per_C: float, mismatch_V: float, sigma_V: float, seed: int,
-        *, dvth_fn: Callable[[float], float] | None = None, p_max_C_per_m2: float = P_MAX_C_PER_M2,
+        self,
+        k_n_V_m2_per_C: float,
+        mismatch_V: float,
+        sigma_V: float,
+        seed: int,
+        p_max_C_per_m2: float = P_MAX_C_PER_M2,
+        *,
+        dvth_fn: Callable[[float], float] | None = None,
         reach_V: float | None = None,
-    ) -> None:  # fmt: skip
-        self._k = k_n_V_m2_per_C
-        self._dvth_fn = dvth_fn  # None: linear K-map, dVth = k P; else M1 lookup dVth(P)
+    ) -> None:
         self._p_max = p_max_C_per_m2
+        self._dvth_fn = dvth_fn  # None: linear K-map, dVth = k P; else M1 lookup dVth(P)
         self._reach_V = abs(k_n_V_m2_per_C) * p_max_C_per_m2 if reach_V is None else reach_V
+        self._k = k_n_V_m2_per_C
         self._mismatch_V = mismatch_V  # latent: never passed to a controller
         self._sigma_V = sigma_V
         u = V_LO + (V_HI - V_LO) * (np.arange(N_RELAYS) + 0.5) / N_RELAYS
@@ -363,8 +384,20 @@ def calibrate(
 
 
 def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
-    """One Monte Carlo sample; ``seed`` is ``sample_seed(master, index)``."""
-    option = str(inputs.get("mapping", MAPPING_OPTION))
+    """One Monte Carlo sample; ``seed`` is ``sample_seed(master, index)``.
+
+    ``inputs`` may override the assumed scenario parameters in ``SWEEPABLE`` (SI; dimensionless
+    fractions relative to the trim range R) and the categorical ``mapping``; unknown keys raise
+    (job FAILED).
+    """
+    numeric = dict(inputs)
+    option = str(numeric.pop("mapping", MAPPING_DEFAULT))
+    p = resolve_inputs(
+        numeric,
+        DEFAULTS,
+        positive=("sigma_mm_frac", "tol_frac", "p_max_C_per_m2"),
+        bounds={"tol_frac": (0.0, 1.0)},
+    )
     choice = resolve_mapping(option, "E07")
     labels = {
         **LABELS,
@@ -373,13 +406,15 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         "mapping_option": option,
     }
     names = ("converged", "pulses", "exposure_s", "final_offset_V", "oracle_residual_V")
-    base: dict[str, Any] = {"labels": labels, "mapping_choice": choice.record()}
+    base: dict[str, Any] = {
+        "labels": labels, "inputs": {**p, "mapping": option}, "mapping_choice": choice.record(),
+    }  # fmt: skip
     if choice.used == "refused":
         refused = {**base, "sample": {"stop_reason": "refused"}}
         return TargetOutput(dict.fromkeys(names), {}, (choice.reason,), refused)
     if choice.used == "m1_table":
         assert choice.table is not None
-        model = m1_model(choice.table)
+        model = m1_model(choice.table, p_max_input=p["p_max_C_per_m2"])
         base["mapping"] = {"mapping_status": choice.mapping_status, "m1_label": M1_LABEL}
     else:
         bundle = build_mapping()
@@ -397,18 +432,18 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
             why = f"refused: downstream_use_not_allowed ({m.status.value}: {m.provenance_detail})"
             return TargetOutput(
                 dict.fromkeys(names), {}, (why,), {**base, "sample": {"stop_reason": "refused"}}
-            )  # fmt: skip
-        model = k_map_model(float(m.K_Vth_V_m2_per_C[0, 0]))
+            )
+        model = k_map_model(float(m.K_Vth_V_m2_per_C[0, 0]), p["p_max_C_per_m2"])
     reach = model.reach_V
     rng = np.random.default_rng([seed, 1])
-    mismatch = float(rng.normal(0.0, SIGMA_MM_FRAC * reach))
+    mismatch = float(rng.normal(0.0, p["sigma_mm_frac"] * reach))
     plant = TrimPlant(
-        model.k_eff_V_m2_per_C, mismatch, NOISE_FRAC * reach, seed,
-        dvth_fn=model.dvth_fn, p_max_C_per_m2=model.p_max_C_per_m2, reach_V=reach,
+        model.k_eff_V_m2_per_C, mismatch, p["noise_frac"] * reach, seed, model.p_max_C_per_m2,
+        dvth_fn=model.dvth_fn, reach_V=reach,
     )  # fmt: skip
-    tol = TOL_FRAC * reach
+    tol = p["tol_frac"] * reach
     cfg = CFISPPConfig(
-        ELECTRODE, tol, V_START, DV_COARSE, SHRINK, DV_MIN, V_MAX, PULSE_S, NOISE_FRAC * reach,
+        ELECTRODE, tol, V_START, DV_COARSE, SHRINK, DV_MIN, V_MAX, PULSE_S, p["noise_frac"] * reach,
         sens_sign_prior=None,
     )  # fmt: skip
     res = calibrate(plant, CFISPPController(cfg), BUDGET, tol)

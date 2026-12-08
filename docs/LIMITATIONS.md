@@ -34,7 +34,7 @@ The ladder is from spec §13. It is implemented as `vtrim.core.results.Fidelity`
 The first electrostatics and mesh code exists and passes its fixture tests ([VALIDATION.md §2.1](VALIDATION.md)). It sits **below** the F1 row above:
 - It solves Poisson's equation with *prescribed* polarization (bound charge) and free charge, with no mobile carriers and no self-consistent ferroelectric coupling (A-048). The polarization path passes the fixture benchmarks in `tests/physics/test_polarization.py` (ELECTROSTATICS.md §7 B3, B5, B6, B8, B9: closed-form MFIM stack, bound charge counted once, P = 0 reproduces Laplace). MMS order tests (V-E01-1) are still planned, so the F1 "leverage per unit polarization" claim is not yet supported.
 - All field tests use one synthetic permittivity (A-051) and synthetic nanometre-scale dimensions (A-056), with an insulating outer boundary (A-049), ideal electrodes without work functions (A-050) and one sheet per tier (A-046).
-- Output is per metre out of plane (A-001), and the fixture preview prints JSON labelled `is_fixture: true` / `classification: assumed`. It writes no run manifest, and `vtrim run E01` still reports `unavailable` (see SETUP.md).
+- Output is per metre out of plane (A-001), and the fixture preview prints JSON labelled `is_fixture: true` / `classification: assumed`. It writes no run manifest, and the fixture preview is separate from `vtrim run E01`, which now runs the F1 gate-capacitance mesh study.
 
 So the passing tests show only that the solver reproduces closed-form cases, conserves charge and respects mirror symmetry **on test inputs**. They say nothing yet about VTrim's coupling, leverage or offset.
 

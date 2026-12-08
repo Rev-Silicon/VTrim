@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from vtrim.core.results import Fidelity
+from vtrim.experiments import e01, e03, e07, e08
 
 
 @dataclass(frozen=True)
@@ -20,6 +22,10 @@ class ExperimentSpec:
     notes: tuple[str, ...] = ()  # recorded in manifest.warnings
     # Optional "module:function" run-level reducer over per-sample records (None = crashed job).
     aggregate: str | None = None
+    # Parameters a run may override (``vtrim run --set/--sweep``): key -> SI unit ("1" = none).
+    sweepable: Mapping[str, str] = field(default_factory=dict)
+    # Config parameter_ids of assumed inputs, recorded in manifest.parameter_sources.
+    parameter_sources: tuple[str, ...] = ()
 
 
 EXPERIMENTS: dict[str, ExperimentSpec] = {
@@ -30,6 +36,21 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             "Geometry and electrostatics",
             "Analytic benchmarks, field maps, coupling vs mesh / dimensions",
             "A",
+            "vtrim.experiments.e01:run",
+            model_fidelity=Fidelity.F1_ELECTROSTATIC,
+            is_fixture=True,
+            notes=(
+                "E01 is an F1 fixture: H-10 V1 geometry, assumed relative permittivities; gate "
+                "capacitance and field from a 3-level mesh study; no analytic benchmark here "
+                "(see tests); not experiment evidence",
+            ),
+            sweepable=e01.SWEEPABLE,
+            parameter_sources=(
+                "si.relative_permittivity",
+                "hfo2.relative_permittivity",
+                "sio2.relative_permittivity",
+                "hzo.relative_permittivity",
+            ),
         ),
         ExperimentSpec(
             "E02", "FE model", "Major/minor loops, pulse state trace, parameter source", "B"
@@ -39,6 +60,21 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             "Threshold/coupling",
             "K matrix, signed shifts, range, screening sensitivity",
             "A+C",
+            "vtrim.experiments.e03:run",
+            model_fidelity=Fidelity.F1_ELECTROSTATIC,
+            is_fixture=True,
+            notes=(
+                "E03 is an F1 fixture: K matrix gated by a mesh-convergence GCI check; assumed "
+                "permittivities; K to dVth map is unvalidated_mapping (ADR 0006 route P "
+                "pending); not experiment evidence",
+            ),
+            sweepable=e03.SWEEPABLE,
+            parameter_sources=(
+                "si.relative_permittivity",
+                "hfo2.relative_permittivity",
+                "sio2.relative_permittivity",
+                "hzo.relative_permittivity",
+            ),
         ),
         ExperimentSpec(
             "E04",
@@ -81,6 +117,7 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "sensitivity scenario, not a device prediction and not experiment evidence",
             ),
             aggregate="vtrim.experiments.e07:aggregate",
+            sweepable=e07.SWEEPABLE,
         ),
         ExperimentSpec(
             "E08",
@@ -107,6 +144,7 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "measured value",
             ),
             aggregate="vtrim.experiments.e08:aggregate",
+            sweepable=e08.SWEEPABLE,
         ),
         ExperimentSpec(
             "E09",
