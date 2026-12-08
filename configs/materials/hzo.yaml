@@ -21,7 +21,7 @@ parameters:
   value: 110000000.0
   unit: V/m
   classification: assumed
-  source: 'registry: hzo.coercive_field_positive.chouprik2023_type1 (doi:10.3390/nano13233063), hzo.coercive_field_positive.kondratyuk2022 (doi:10.3390/nano12234126), hzo.coercive_field_positive.tin_mfm (doi:10.1021/acsomega.2c06237); nominal chosen within the 10 nm range 1.0 to 1.5 MV/cm'
+  source: 'registry: hzo.coercive_field_positive.chouprik2023_type1 (doi:10.3390/nano13233063), hzo.coercive_field_positive.kondratyuk2022 (doi:10.3390/nano12234126), hzo.coercive_field_positive.tin_mfm (doi:10.1021/acsomega.2c06237), sweep low end hzo.coercive_field_magnitude.park2026_5nm (doi:10.1038/s41467-026-78705-4, abstract only); nominal chosen within the 10 nm range 1.0 to 1.5 MV/cm'
   uncertainty: null
   applicability: 'Lead-approved 2026-12-07 (PR #49 follow-up) as an assumed, literature-anchored sensitivity input; not measured or calibrated for a VTrim device. See research/HZO_FE_EVIDENCE.md. Preserve branch asymmetry. sweep 60000000 to 150000000 V/m (assumed sweep; the low end is a 5 nm abstract-only value, doi:10.1038/s41467-026-78705-4)'
 - parameter_id: hzo.coercive_field_negative
