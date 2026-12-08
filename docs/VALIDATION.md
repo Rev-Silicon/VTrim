@@ -309,10 +309,11 @@ Statistical method in §9. Gates:
 
 | Gate | Check | Tolerance | Marker | Status |
 |---|---|---|---|---|
-| V-E10-1 | Matched comparison: identical sample indices, V_DD, load, V_CM, timing across B0/B1/B2/V1/V2/UB (spec §03) | hash-equal shared fields | unit | *planned* |
+| V-E10-1 | Matched comparison: identical sample indices, V_DD, load, V_CM, timing across B0/B1/B2/V1/V2/UB (spec §03) | hash-equal shared fields | unit | partial (**PASS (fixture)** for sample index and latent draw: `test_e10.py::test_paired_with_e08_same_seed`; V_DD, load, V_CM, timing not applicable, no circuit path) |
 | V-E10-2 | UB residual at calibration point ≤ resolution, and ≤ every physical config per sample | exact up to resolution | integration | *planned* |
-| V-E10-3 | Every offset improvement is reported next to its delay, energy, leakage and programming-energy deltas | exact (table check) | unit | *planned* |
+| V-E10-3 | Every offset improvement is reported next to its delay, energy, leakage and programming-energy deltas | exact (table check) | unit | partial: the keys exist per variant and are `None` with a stated reason (unavailable at F0); programming time is reported; `test_e10.py::test_unavailable_overheads_are_none_with_reason` |
 | V-E10-4 | Fidelity of each row is the **lowest** fidelity of any stage in its pipeline (A-038; weakest-link rule) | exact | unit | *planned* |
+| V-E10-5 | The iso-offset area factor (`iso_offset_area_factor_assumed_inputs`) is not evidence until A_VT is sourced and V1's residual comes from a measured stopping criterion; until then it is reported only with its assumption-only expectation, suppressed below n = 30, and labelled "do not quote" | exact (label and suppression check) | unit | **PASS (fixture)** for labelling: `test_e10.py::test_iso_area_caveat_label_present`, `test_aggregate_suppresses_factor_below_30_pairs` |
 
 ---
 
