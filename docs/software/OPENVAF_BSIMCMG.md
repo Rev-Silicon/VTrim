@@ -42,7 +42,17 @@ bash tcad/compact/fetch_build_bsimcmg_osdi.sh
 The script reuses the pinned, clean source checkout in `WORK` (default `$HOME/.cache/vtrim-osdi`).
 It preserves a dirty checkout and prints a command using a fresh directory. Each invocation builds
 the compiler in a fresh Cargo target directory under `WORK` and publishes the model only after
-compilation succeeds. Compiler build directories remain in `WORK`. The build is manual.
+compilation succeeds. The script removes its temporary target and staging directories on exit.
+It preserves the source cache and any previous model when a build fails. The build is manual.
+
+On December 7, 2026, the manual check on Ubuntu 22.04.5 WSL2 ran
+`bash tcad/compact/fetch_build_bsimcmg_osdi.sh` with the script now in
+`adc72a365403c6f6eb9e9984bc5093f06ce2c7ff`. The check used a new `CARGO_HOME`,
+`CARGO_BUILD_JOBS=2`, and paths with spaces for `WORK` and `OUT_DIR`. Cargo built OpenVAF
+in 1 minute 43 seconds. OpenVAF reported `Finished building bsimcmg.va in 5.55s` and
+reproduced the OSDI SHA-256 above. Cleanup removed only the directories created by that invocation.
+An earlier invocation with `CARGO_NET_OFFLINE=true` and the empty Cargo cache failed before
+compilation. An `openvaf-target.keepthis` directory was present and survived both invocations. The repository history and the available notes do not record when or why it was created, so this document makes no claim that it predates the cleanup trap or was created deliberately. The failed invocation also preserved the previous model.
 
 ## Plumbing check
 
@@ -55,7 +65,39 @@ module `bsimcmg_va` (terminals d g s e t with t tied to ground via 1 kohm), sets
 `TYPE=+1/-1`, and runs Id-Vg at |Vds| = 0.05 V and 0.8 V (|Vg| 0 to 0.8 V, 10 mV steps; the range is a
 nominal sweep, not a design value). OSDI 0.5 descriptors, as emitted by this OpenVAF version, loaded in ngspice 45.2.
 
-| Device | Vds (V) | Id at Vg=0 | Id at |Vg|=0.8 V | Vth (max-gm extrapolation) |
+For the manual WSL check (`$testroot` is an uncommitted local scratch directory; the raw files are not in the repository), `VTRIM_BSIMCMG_OSDI` pointed to the rebuilt `bsimcmg.osdi`,
+`testroot` was the validation directory, and the independently built ngspice 45.2 was on
+`PATH`. The invocation was
+
+```bash
+uv run --locked --offline python tcad/compact/run_plumbing_check.py \
+  --osdi "$VTRIM_BSIMCMG_OSDI" --workdir "$testroot/raw evidence"
+```
+
+The header below was copied from the 0.05 V NMOS rawfile of a re-run on December 7, 2026, with
+the rebuilt `bsimcmg.osdi` and the local ngspice 45.2 (`ngspice -v` creation date Sun Dec  6 03:24:48
+UTC 2026). That `out.raw` has 4,431 bytes and SHA-256
+`a8831e27d796b4d40891fb2b24d03b03e58c2f7ed3feb4393bfee266b1ab971e`. The digest is specific to that file,
+because the header holds the run date, so another run gives a different digest. ngspice writes the deck's
+first line (`* F0 plumbing check, ...`, the `LABEL` in `tcad/compact/run_plumbing_check.py`) to the
+`Title` in lowercase. The raw file of the earlier validation run was not kept, and its digest is not
+recorded. The real-model test checks these variable declarations in all four sweeps.
+
+```text
+Title: * f0 plumbing check, default bsim-cmg parameters, not a calibrated device
+Date: Mon Dec  7 17:08:51  2026
+Command: ngspice-45.2, Build Sun Dec  6 03:24:48 UTC 2026
+Plotname: DC transfer characteristic
+Flags: real
+No. Variables: 2
+No. Points: 81
+Variables:
+	0	v(v-sweep)	voltage
+	1	i(vd)	current
+Values:
+```
+
+| Device | Vds (V) | Id at Vg=0 | Id at 0.8 V gate magnitude | Vth (max-gm extrapolation) |
 |---|---|---|---|---|
 | NMOS | 0.05 | 6.4e-14 A | +1.01e-5 A | +0.48 V |
 | NMOS | 0.8 | 1.1e-13 A | +2.80e-5 A | +0.57 V |

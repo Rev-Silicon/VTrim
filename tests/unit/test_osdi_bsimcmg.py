@@ -242,6 +242,15 @@ def test_bsimcmg_default_params_signs(tmp_path: Path) -> None:
     res = json.loads(proc.stdout)
     assert res["is_fixture"] is True and res["fidelity"] == "F0"
     assert proc.returncode == 0 and len(res["runs"]) == 4
+    rawfiles = sorted(tmp_path.glob("*/out.raw"))
+    assert len(rawfiles) == 4
+    for rawfile in rawfiles:
+        variables = rawfile.read_text(encoding="utf-8").split("Variables:\n", 1)[1]
+        rows = variables.split("Values:", 1)[0].splitlines()
+        assert [row.split() for row in rows] == [
+            ["0", "v(v-sweep)", "voltage"],
+            ["1", "i(vd)", "current"],
+        ]
     for run in res["runs"]:
         assert run["status"] == "passed" and run["n_points"] == 81
         if run["tag"].startswith("n"):
