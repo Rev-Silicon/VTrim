@@ -207,7 +207,7 @@ def test_run_records_git_dirty_and_no_unused_setting_warnings(
     monkeypatch.setattr("vtrim.cli.capture_environment", _fake_env_factory(None))
     rc = main(
         ["--results-dir", str(tmp_path / "out"), "--ngspice", str(exe),
-         "--ngspice-timeout-s", "5", "run", "E09"]
+         "--ngspice-timeout-s", "5", "run", "E04"]
     )  # fmt: skip
     assert rc == 3
     (path,) = (tmp_path / "out").glob("*/manifest.json")
@@ -215,7 +215,7 @@ def test_run_records_git_dirty_and_no_unused_setting_warnings(
     assert m.git_dirty is True and m.schema_version == "0.2.0"
     assert not any("not yet used" in w for w in m.warnings)
     validate(json.loads(path.read_text(encoding="utf-8")), "run_manifest")
-    assert main(["--results-dir", str(tmp_path / "out2"), "run", "E09"]) == 3
+    assert main(["--results-dir", str(tmp_path / "out2"), "run", "E04"]) == 3
     (p2,) = (tmp_path / "out2").glob("*/manifest.json")
     assert not any("not yet used" in w for w in read_manifest(p2).warnings)
 

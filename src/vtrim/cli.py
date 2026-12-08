@@ -192,7 +192,7 @@ def _run_point(
     exp: ExperimentSpec,
     rc: ResolvedConfig,
     runtime: SimulatorRuntime,
-    overrides: dict[str, float],
+    overrides: dict[str, float | str],
     sweep: dict[str, Any] | None,
 ) -> int:
     cfg = (

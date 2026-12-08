@@ -64,7 +64,7 @@ The **Status** column of every table in §3–§5 uses these labels.
 | E01 geometry and mesh | **PASS**: region areas, terminal tags vs `configs/devices`, tier swap, input rejection | [`tests/unit/test_device_mesh.py`](../tests/unit/test_device_mesh.py) |
 | E01 preview command | **PASS**: fixture labelling and status reporting | [`tests/integration/test_e01_fixture.py`](../tests/integration/test_e01_fixture.py) (runs [`scripts/e01_fixture.py`](../scripts/e01_fixture.py)) |
 | E01 solution verification (GCI) | **PASS (fixture)**: K_psi on the synthetic V1 fixture, subdivisions 4/8/16 (V-E01-13). **PARTIAL**: V-E01-14 | [`tests/physics/test_coupling.py`](../tests/physics/test_coupling.py) |
-| E02 FE model (F0 relay, fixture populations) | **PASS (fixture)**: V-E02-1, -2, -3, -4, -5, -7, -8. **PARTIAL**: V-E02-10 (major loop only), V-E02-12. *Planned*: V-E02-6, V-E02-9, V-E02-11, accumulating/stochastic NLS | [`tests/physics/test_ferroelectric.py`](../tests/physics/test_ferroelectric.py) |
+| E02 FE model (F0 relay, fixture populations) | **PASS (fixture)**: V-E02-1, -2, -3, -4, -5, -7, -8. **PARTIAL**: V-E02-10 (major loop only), V-E02-12. **PASS (fixture)**: V-E02-11. *Planned*: V-E02-6, V-E02-9, accumulating/stochastic NLS | [`tests/physics/test_ferroelectric.py`](../tests/physics/test_ferroelectric.py) |
 | E03 coupling (F1 K_psi = Δψ/P, not ΔVth) | **PASS (fixture)**: V-E03-5, V-E03-6. **PARTIAL**: V-E03-1, V-E03-2, V-E03-4 | [`tests/physics/test_coupling.py`](../tests/physics/test_coupling.py) |
 | E04–E10 | *planned*, except V-E07-1 (**PASS**) | [`tests/unit/test_import_rules.py`](../tests/unit/test_import_rules.py) |
 | Scaffold contracts (not catalogue gates) | Pass: schemas, units, refusal of unresolved parameters, manifest round-trip, import rules, registry, CLI. These back A-044 and part of V-E02-12 | `tests/unit/test_core.py`, `test_configs.py`, `test_import_rules.py`, `test_interfaces_and_cli.py` |
@@ -217,7 +217,7 @@ Gates V-E01-1 … 16 above. Also:
 | V-E02-7 | Monotonicity | Larger same-polarity pulse from the same start never gives less switching | exact | new · unit | **PASS (fixture)**: non-decreasing in amplitude and in width (`nls_deterministic`); `tests/physics/test_ferroelectric.py` |
 | V-E02-8 | Finite switching time | A pulse shorter than the duration criterion does not switch | exact, per model definition | new · unit | **PASS (fixture)**: t_p < τ∞(ln 2)^(1/n) at 1e12 V/m; longer pulses switch at lower amplitude; `tests/physics/test_ferroelectric.py` |
 | V-E02-10 | Odd symmetry (symmetric hysteron distribution only) | P(−history) = −P(history) | exact | new · unit | **PARTIAL**: major loop exact with E_b = 0 and shifted by exactly −E_b with imprint; general histories *planned*; `tests/physics/test_ferroelectric.py` |
-| V-E02-11 | Retention/imprint scenario requires explicit elapsed time and parameters | Call without them | raises an error; no default lifetime | new · unit | *planned* |
+| V-E02-11 | Retention/imprint scenario requires explicit elapsed time and parameters | Call without them | raises an error; no default lifetime | new · unit | **PASS (fixture)**: `test_e09.py::test_retention_requires_explicit_time_and_loss` (missing arguments raise `TypeError`, invalid values `ValueError`), `test_retention_loses_requested_fraction_and_ignores_time` (elapsed time is a label), `test_scenario_input_validation`, `test_run_without_scenario_raises` |
 | V-E02-12 | Parameter provenance | Every hysteron-distribution parameter is in the registry with its source, or is a labelled assumed scenario | exact (`UnresolvedParameterError` otherwise) | unit | **PARTIAL**: generic refusal of unresolved/assumed parameters passes (`test_core.py`, `test_configs.py`); FE-specific: `PopulationSpec` refuses `unresolved` and carries `classification`/`is_fixture`; registry linkage *planned* |
 
 Rationale for V-E02-5/6: wiping-out and congruency together characterize the classical Preisach model [Mayergoyz 1986, *Mathematical Models of Hysteresis*, Phys. Rev. Lett. 56, 1518, DOI 10.1103/PhysRevLett.56.1518]. A correct classical implementation must pass both. If workstream B adds time-dependent, imprint or depolarization effects, these tests are *expected* to fail for that model variant. They must then be re-scoped by ADR, not deleted. Artifacts: major/minor loop CSVs, pulse-train trace, parameter source table.
@@ -299,18 +299,21 @@ Statistical method in §9. Gates:
 
 | Gate | Check | Tolerance | Marker | Status |
 |---|---|---|---|---|
-| V-E09-1 | Each scenario states elapsed time, temperature and parameter sources; no lifetime extrapolation | exact | unit | *planned* |
-| V-E09-2 | Direction sanity: more modelled depolarization drift never *reduces* post-drift residual offset in the fixture | sign exact | physics | *planned* |
-| V-E09-3 | Re-uses E08 paired samples (same indices) | exact | unit | *planned* |
+| V-E09-1 | Each scenario states elapsed time, temperature and parameter sources; no lifetime extrapolation | exact | unit | **PARTIAL (fixture)**: scenario inputs are required with no defaults and recorded in the job data with `classification: assumed` (`test_scenario_input_validation`, `test_unapplied_scenarios_are_none_not_zero`); temperature scenarios not implemented |
+| V-E09-2 | Direction sanity: more modelled depolarization drift never *reduces* post-drift residual offset in the fixture | sign exact | physics | **PASS (fixture) with caveat**: per sample on the noise-free column only when the pre residual and the loss-induced shift have the same sign (`test_e09.py::test_true_offset_non_decreasing_in_loss_when_sign_aligned`); in general a loss can cancel an opposite-sign residual, so "never reduces" is not a per-sample guarantee. Aggregate median of measured reads over 12 fixed seeds, loss 0, 0.3, 0.6: `test_more_retention_loss_does_not_reduce_median_offset` |
+| V-E09-3 | Re-uses E08 paired samples (same indices) | exact | unit | **PASS (fixture)**: `test_e09.py::test_pre_state_is_e08_v1_state` (pre offset, converged flag and draw hash equal E08's V1 for the same sample seeds) |
+| V-E09-4 | Read disturb is quasi-static: flips exactly the relays whose threshold the read bias reaches, repeated reads idempotent; the time-dependent part is `None` with status `unavailable`, never 0 | exact | unit | **PASS (fixture)**: `test_e09.py::test_read_disturb_quasi_static_threshold`, `test_unapplied_scenarios_are_none_not_zero`, `test_aggregate_all_crashed_is_none` |
+| V-E09-5 | Failure accounting: crashed jobs and nonconverged runs stay in every denominator; recovery fraction is `None` when no sample is degraded | exact | unit | **PASS (fixture)**: `test_e09.py::test_aggregate_counts_and_failures_stay_in_denominators`, `test_aggregate_all_crashed_is_none`; zero-loss no-op on the true view: `test_zero_loss_is_noop_on_true_state_and_noise_only_on_measured` |
 
 ### E10: Baseline comparison (owner E)
 
 | Gate | Check | Tolerance | Marker | Status |
 |---|---|---|---|---|
-| V-E10-1 | Matched comparison: identical sample indices, V_DD, load, V_CM, timing across B0/B1/B2/V1/V2/UB (spec §03) | hash-equal shared fields | unit | *planned* |
+| V-E10-1 | Matched comparison: identical sample indices, V_DD, load, V_CM, timing across B0/B1/B2/V1/V2/UB (spec §03) | hash-equal shared fields | unit | partial (**PASS (fixture)** for sample index and latent draw: `test_e10.py::test_paired_with_e08_same_seed`; V_DD, load, V_CM, timing not applicable, no circuit path) |
 | V-E10-2 | UB residual at calibration point ≤ resolution, and ≤ every physical config per sample | exact up to resolution | integration | *planned* |
-| V-E10-3 | Every offset improvement is reported next to its delay, energy, leakage and programming-energy deltas | exact (table check) | unit | *planned* |
+| V-E10-3 | Every offset improvement is reported next to its delay, energy, leakage and programming-energy deltas | exact (table check) | unit | partial: the keys exist per variant and are `None` with a stated reason (unavailable at F0); programming time is reported; `test_e10.py::test_unavailable_overheads_are_none_with_reason` |
 | V-E10-4 | Fidelity of each row is the **lowest** fidelity of any stage in its pipeline (A-038; weakest-link rule) | exact | unit | *planned* |
+| V-E10-5 | The iso-offset area factor (`iso_offset_area_factor_assumed_inputs`) is not evidence until A_VT is sourced and V1's residual comes from a measured stopping criterion; until then it is reported only with its assumption-only expectation, suppressed below n = 30, and labelled "do not quote" | exact (label and suppression check) | unit | **PASS (fixture)** for labelling: `test_e10.py::test_iso_area_caveat_label_present`, `test_aggregate_suppresses_factor_below_30_pairs` |
 
 ---
 

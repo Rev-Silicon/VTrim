@@ -44,7 +44,49 @@ parameters:
   classification: unresolved
   source: null
   uncertainty: null
-  applicability: 'Unresolved in H-10 proposal: NLS tau-infinity is a fit for W/HZO/W; sweep field and pulse duration together in that profile. Obtain a same-stack kinetic fit. Candidate evidence (not adopted): hzo.switching_time_constant.src1.'
+  applicability: 'Superseded as a stand-alone value: do not set a single tau (research/HZO_FE_EVIDENCE.md, recommendations). The two literature parameterisations differ by orders of magnitude in tau_inf and use different equations. Use exactly one of the joint scenario sets hzo.switching_kinetics.alessandri2018_merz.* or hzo.switching_kinetics.kondratyuk2022_lorentzian_nls.*; never mix members. No same-stack (TiN/HZO/TiN) fit exists, so this entry stays unresolved.'
+- parameter_id: hzo.switching_kinetics.alessandri2018_merz.tau_inf
+  value: 2.36e-07
+  unit: s
+  classification: assumed
+  source: 'registry: hzo.switching_time_constant.src1 (doi:10.1109/LED.2018.2872124, Fig. 4 caption)'
+  uncertainty: null
+  applicability: 'Lead-approved 2026-12-07 (run both tau sets as scenarios) as an assumed, literature-anchored scenario input; not measured for a VTrim device. W/HZO(8 nm)/W MFM, woken up; fitted over pulses 200 ns to 7.6 ms and 0.8 to 2.0 V. Stack mismatch: W electrodes, not TiN, and not MFIS. Joint set A (Merz-type tau = tau_inf*exp((Ea/E)^alpha), with stretched-exponential exponent beta): use all four members together and never with set B. tau_inf is the infinite-field asymptote (236 ns).'
+- parameter_id: hzo.switching_kinetics.alessandri2018_merz.activation_field
+  value: 242000000.0
+  unit: V/m
+  classification: assumed
+  source: 'registry: hzo.nls_activation_field.src1 (doi:10.1109/LED.2018.2872124, Fig. 4 caption)'
+  uncertainty: null
+  applicability: 'Lead-approved 2026-12-07 (run both tau sets as scenarios) as an assumed, literature-anchored scenario input; not measured for a VTrim device. W/HZO(8 nm)/W MFM, woken up; fitted over pulses 200 ns to 7.6 ms and 0.8 to 2.0 V. Stack mismatch: W electrodes, not TiN, and not MFIS. Joint set A (Merz-type tau = tau_inf*exp((Ea/E)^alpha), with stretched-exponential exponent beta): use all four members together and never with set B. Ea = 2.42 MV/cm.'
+- parameter_id: hzo.switching_kinetics.alessandri2018_merz.field_exponent
+  value: 3.73
+  unit: '1'
+  classification: assumed
+  source: 'registry: hzo.nls_field_exponent.src1 (doi:10.1109/LED.2018.2872124, Fig. 4 caption)'
+  uncertainty: null
+  applicability: 'Lead-approved 2026-12-07 (run both tau sets as scenarios) as an assumed, literature-anchored scenario input; not measured for a VTrim device. W/HZO(8 nm)/W MFM, woken up; fitted over pulses 200 ns to 7.6 ms and 0.8 to 2.0 V. Stack mismatch: W electrodes, not TiN, and not MFIS. Joint set A (Merz-type tau = tau_inf*exp((Ea/E)^alpha), with stretched-exponential exponent beta): use all four members together and never with set B. Exponent alpha = 3.73 in (Ea/E)^alpha (Eq. 2).'
+- parameter_id: hzo.switching_kinetics.alessandri2018_merz.stretch_exponent
+  value: 2.06
+  unit: '1'
+  classification: assumed
+  source: 'registry: hzo.nls_stretch_exponent.src1 (doi:10.1109/LED.2018.2872124, Fig. 4 caption)'
+  uncertainty: null
+  applicability: 'Lead-approved 2026-12-07 (run both tau sets as scenarios) as an assumed, literature-anchored scenario input; not measured for a VTrim device. W/HZO(8 nm)/W MFM, woken up; fitted over pulses 200 ns to 7.6 ms and 0.8 to 2.0 V. Stack mismatch: W electrodes, not TiN, and not MFIS. Joint set A (Merz-type tau = tau_inf*exp((Ea/E)^alpha), with stretched-exponential exponent beta): use all four members together and never with set B. Stretched-exponential beta = 2.06 (Eq. 1).'
+- parameter_id: hzo.switching_kinetics.kondratyuk2022_lorentzian_nls.t_inf
+  value: 1.0e-10
+  unit: s
+  classification: assumed
+  source: 'registry: hzo.switching_time_constant.kondratyuk2022_lorentz_nls (doi:10.3390/nano12234126, Table 1 row 2; Eqs. 5 and 6)'
+  uncertainty: null
+  applicability: 'Lead-approved 2026-12-07 (run both tau sets as scenarios) as an assumed, literature-anchored scenario input; not measured for a VTrim device. W/HZO(10 nm)/TiN-Al capacitor, 25 C, after wake-up; pulses 0.9 to 3 V, 30 ns to 0.3 ms. Stack mismatch: W bottom electrode and TiN/Al top, not TiN/TiN, and not MFIS. Joint set B (NLS with Lorentzian distribution in log t; mean time t = t_inf*exp(alpha/E), i.e. exp(V_alpha/V_set) with V_alpha = alpha*thickness): use both members together and never with set A. Equation form note: the paper prints Eq. 6 as t_inf*exp(V_set/V_alpha), which would make t rise with voltage; Eq. 5 (log t ~ alpha/E), the quoted 20 ns at 2.5 V and 2 ns at 5 V, and alpha = 13 MV/cm (V_alpha about 13 V at 10 nm) are consistent only with the alpha/E form, so that form is used (inferred, flagged for lead review). Extrapolation above breakdown (4.7 to 4.8 V) is not supported. t_inf = 0.1 ns is the shortest switching time (Table 1 row 2).'
+- parameter_id: hzo.switching_kinetics.kondratyuk2022_lorentzian_nls.field_scale
+  value: 1300000000.0
+  unit: V/m
+  classification: assumed
+  source: 'registry: hzo.nls_activation_field.kondratyuk2022_lorentz (doi:10.3390/nano12234126, Table 1 row 2, alpha = 13 MV/cm)'
+  uncertainty: null
+  applicability: 'Lead-approved 2026-12-07 (run both tau sets as scenarios) as an assumed, literature-anchored scenario input; not measured for a VTrim device. W/HZO(10 nm)/TiN-Al capacitor, 25 C, after wake-up; pulses 0.9 to 3 V, 30 ns to 0.3 ms. Stack mismatch: W bottom electrode and TiN/Al top, not TiN/TiN, and not MFIS. Joint set B (NLS with Lorentzian distribution in log t; mean time t = t_inf*exp(alpha/E), i.e. exp(V_alpha/V_set) with V_alpha = alpha*thickness): use both members together and never with set A. Equation form note: the paper prints Eq. 6 as t_inf*exp(V_set/V_alpha), which would make t rise with voltage; Eq. 5 (log t ~ alpha/E), the quoted 20 ns at 2.5 V and 2 ns at 5 V, and alpha = 13 MV/cm (V_alpha about 13 V at 10 nm) are consistent only with the alpha/E form, so that form is used (inferred, flagged for lead review). Extrapolation above breakdown (4.7 to 4.8 V) is not supported. alpha = 13 MV/cm is a field scale (activation field), not an exponent.'
 - parameter_id: hzo.thickness_nominal
   value: 1.0e-08
   unit: m

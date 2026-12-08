@@ -1,0 +1,351 @@
+"""E09 pipeline target: reliability SCENARIOS on the E08 V1 post-trim state (F0 fixture).
+
+Per sample: the E08 V1 trim (same shared mismatch draw, same V1 seed stream, so ``pre`` equals
+E08's V1 post offset exactly: V-E09-3), then explicit scenarios applied in this fixed order to the
+post-trim relay state, then an independent read, then a re-trim (bidirectional CF-ISPP, observations
+only) and a final read:
+
+1. retention: lose ``retention_loss_frac`` of the retained polarization (needs ``elapsed_time_s``
+   too; elapsed time is a label, there is no kinetic law);
+2. imprint: shift both switching thresholds by ``imprint_shift_V`` and relax at zero bias;
+3. quasi-static read disturb at ``read_bias_V`` (A-030); the time-dependent part is "unavailable"
+   (H-10), never zero;
+4. additive offset drift ``drift_frac * R`` (R = trim range).
+
+Every scenario input is an assumed sensitivity value (A-018): no defaults, no lifetime claim. A
+scenario whose input is absent is NOT applied (status "not_applied"); at least one is required and
+retention needs both of its inputs, otherwise the job raises. Labels are inherited from E07/E08:
+``unvalidated_mapping``, F1-informed F0, ``is_fixture`` true, ``f0_linear_surrogate`` readout.
+
+Per-sample metrics: ``pre_offset_V``, ``scn_offset_V`` (read after scenarios), ``retrim_offset_V``,
+``pre_converged``, ``retrim_converged``, ``retrim_pulses``, ``retrim_exposure_s``, and relay flip
+counts per scenario (None when the scenario is not applied). A missing read is None, never 0.
+
+Two views (both reported, clearly named). MEASURED: the noisy reads above, what a controller or a
+test bench would see. TRUE (``*_true_offset_V``): the noise-free state offset
+``mismatch + k P + drift``, ORACLE-ONLY (post-hoc, uses the hidden mismatch, never visible to a
+controller). Scenario effects (paired deltas, the degraded set, recovery) are computed on the TRUE
+view; a sample is "true-degraded" if it is within tolerance at pre and out of tolerance after the
+scenario. Read-noise floor: sigma = NOISE_FRAC * R = tol / 8, about 0.5 mV at the current
+tolerance (4.1 mV), so MEASURED within-tolerance counts can change between two reads of an
+identical state (e.g. a 0-loss scenario); that is noise, not a scenario effect.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+from collections.abc import Sequence
+from typing import Any
+
+import numpy as np
+
+from vtrim.analysis import statistics as st
+from vtrim.calibration.controller import CFISPPConfig, CFISPPController
+from vtrim.core.interfaces import Observation, SimStatus
+from vtrim.execution.executor import TargetOutput
+from vtrim.experiments import e07, e08
+from vtrim.reliability import retention, scenarios
+
+SWEEPABLE: dict[str, str] = {
+    "retention_loss_frac": "1",  # fraction of retained trim polarization lost, in [0, 1]
+    "elapsed_time_s": "s",  # label for the retention scenario (not mapped to the loss)
+    "imprint_shift_V": "V",  # shift of both relay thresholds (signed; > 0 favours s = -1)
+    "read_bias_V": "V",  # quasi-static read bias on the trim terminal (signed)
+    "drift_frac": "1",  # additive offset drift as a signed fraction of the trim range R
+}
+RETENTION_KEYS = ("retention_loss_frac", "elapsed_time_s")
+LABELS = {
+    **e08.LABELS,
+    "experiment": "E09",
+    "scenario_classification": "assumed",
+    "scenario_note": "sensitivity scenarios (A-018), not fitted models; no lifetime claim; "
+    "elapsed time is a label, there is no kinetic law (Q-FE-07)",
+    "order": "retention, imprint (+ zero-bias relaxation), read disturb, drift; then re-trim",
+    "read_disturb_time_dependent": scenarios.TIME_DEPENDENT_DISTURB["status"],
+    "paired": "pre state is E08's V1 state for the same sample seed; noise keyed (seed, 6)",
+}
+_METRICS = (
+    "pre_offset_V", "scn_offset_V", "retrim_offset_V", "pre_converged", "retrim_converged",
+    "retrim_pulses", "retrim_exposure_s", "retention_flips", "imprint_flips", "disturb_flips",
+    "pre_true_offset_V", "scn_true_offset_V", "retrim_true_offset_V",
+)  # fmt: skip
+
+
+def resolve_scenario(inputs: dict[str, Any]) -> dict[str, float]:
+    # Deliberately duplicates sweep.resolve_inputs validation because imprint, read bias and drift
+    # are signed; replace with a `signed=` option after PR #60 merges.
+    """Validate scenario inputs: known keys, finite numbers, no defaults, >= 1 scenario."""
+    unknown = sorted(set(inputs) - set(SWEEPABLE))
+    if unknown:
+        raise ValueError(f"unknown input keys {unknown}; allowed {sorted(SWEEPABLE)}")
+    out: dict[str, float] = {}
+    for k, v in inputs.items():
+        if isinstance(v, bool) or not isinstance(v, int | float) or not math.isfinite(v):
+            raise ValueError(f"input {k!r} must be a finite number, got {v!r}")
+        out[k] = float(v)
+    has = [k in out for k in RETENTION_KEYS]
+    if any(has) and not all(has):
+        raise ValueError("retention needs both retention_loss_frac and elapsed_time_s (no default)")
+    if all(has) and not 0.0 <= out["retention_loss_frac"] <= 1.0:
+        raise ValueError("retention_loss_frac must be in [0, 1]")
+    if all(has) and out["elapsed_time_s"] <= 0.0:
+        raise ValueError("elapsed_time_s must be > 0")
+    if not out:
+        raise ValueError(
+            "E09 needs at least one explicit scenario input (--set / --sweep): "
+            f"{sorted(SWEEPABLE)}; there are no defaults (A-018)"
+        )
+    return out
+
+
+class ScenarioPlant(e07.TrimPlant):
+    """The post-trim plant after scenarios: same mismatch and K, new relay state/thresholds,
+    additive drift and a fresh noise stream."""
+
+    def __init__(
+        self, base: e07.TrimPlant, s: Any, up: Any, down: Any, drift_V: float, seed: int
+    ) -> None:
+        super().__init__(base._k, base._mismatch_V, base._sigma_V, seed, base._p_max)
+        self._s, self._up, self._down = s.copy(), up.copy(), down.copy()
+        self._drift_V = drift_V
+        self._noise = np.random.default_rng([seed, 6])
+
+    def measure(self, pulse_id: int | None) -> Observation:
+        e = (
+            self._mismatch_V + self.dVth_trim_V + self._drift_V
+            + float(self._noise.normal(0.0, self._sigma_V))
+        )  # fmt: skip
+        return Observation(pulse_id, self.exposure_s, e, self._sigma_V, SimStatus.OK)
+
+
+def _true_offset_V(plant: e07.TrimPlant, drift_V: float = 0.0) -> float:
+    """ORACLE-ONLY noise-free state offset (post-hoc; uses the hidden mismatch)."""
+    return plant._mismatch_V + plant.dVth_trim_V + drift_V
+
+
+def _controller(tol: float, sigma: float) -> CFISPPController:
+    return CFISPPController(
+        CFISPPConfig(
+            e07.ELECTRODE,
+            tol,
+            e07.V_START,
+            e07.DV_COARSE,
+            e07.SHRINK,
+            e07.DV_MIN,
+            e07.V_MAX,
+            e07.PULSE_S,
+            sigma,
+            sens_sign_prior=None,
+        )  # fmt: skip
+    )
+
+
+def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
+    """One sample; ``seed`` is ``sample_seed(master, index)`` (same as E08)."""
+    p = resolve_scenario(inputs)
+    bundle = e07.build_mapping()
+    m = bundle.mapping
+    base: dict[str, Any] = {
+        "labels": LABELS,
+        "inputs": p,
+        "scenario_classification": "assumed",
+        "mapping": {
+            "status": m.status.value,
+            "mapping_status": m.mapping_status,
+            "downstream_use_allowed": m.downstream_use_allowed,
+            "provenance_detail": m.provenance_detail,
+            "gci_fine_max": bundle.gci_fine_max,
+            "gci_limit": e07.GCI_LIMIT,
+        },
+    }
+    if not m.downstream_use_allowed or m.K_Vth_V_m2_per_C is None:
+        why = f"refused: downstream_use_not_allowed ({m.status.value}: {m.provenance_detail})"
+        return TargetOutput(
+            dict.fromkeys(_METRICS), {}, (why,), {**base, "sample": {"stop_reason": "refused"}}
+        )  # fmt: skip
+    k_n = float(np.asarray(m.K_Vth_V_m2_per_C, dtype=float)[0][0])
+    reach = abs(k_n) * e07.P_MAX_C_PER_M2
+    mismatch = float(np.random.default_rng([seed, 1]).normal(0.0, e07.SIGMA_MM_FRAC * reach))
+    tol = e07.TOL_FRAC * reach
+    sigma = e07.NOISE_FRAC * reach
+    # E08's V1 trim, reproduced with its seed stream (pairing; tested against e08.run_variants)
+    plant = e07.TrimPlant(k_n, mismatch, sigma, e08._vseed(seed, "V1"))
+    res = e07.calibrate(plant, _controller(tol, sigma), e07.BUDGET, tol)
+    metrics: dict[str, float | None] = dict.fromkeys(_METRICS)
+    metrics["pre_offset_V"] = res.final_offset_V
+    metrics["pre_true_offset_V"] = _true_offset_V(plant)
+    metrics["pre_converged"] = 1.0 if res.converged else 0.0
+    sample: dict[str, Any] = {
+        "stop_reason": "ok",
+        "pre_stop_reason": res.stop_reason,
+        "trim_range_V": reach,
+        "tolerance_V": tol,
+        "draw_sha256": hashlib.sha256(repr(mismatch).encode()).hexdigest(),
+        "scenario_status": {},
+        "read_disturb_time_dependent": scenarios.TIME_DEPENDENT_DISTURB,
+        "P_post_trim_C_per_m2": plant.P_C_per_m2,
+        "latent_mismatch_V_post_hoc_oracle_only": mismatch,
+    }
+    s, up, down = plant._s.copy(), plant._up.copy(), plant._down.copy()
+    status = sample["scenario_status"]
+    if "retention_loss_frac" in p:
+        r = retention.apply_retention_loss(
+            s, elapsed_time_s=p["elapsed_time_s"], loss_fraction=p["retention_loss_frac"],
+            rng=np.random.default_rng([seed, 5]),
+        )  # fmt: skip
+        s, metrics["retention_flips"], status["retention"] = r.s, float(r.flips), "applied"
+    else:
+        status["retention"] = "not_applied"
+    if "imprint_shift_V" in p:
+        s, up, down, nf = scenarios.apply_imprint(s, up, down, shift_V=p["imprint_shift_V"])
+        metrics["imprint_flips"], status["imprint"] = float(nf), "applied"
+    else:
+        status["imprint"] = "not_applied"
+    if "read_bias_V" in p:
+        s, nf = scenarios.apply_read_disturb(s, up, down, read_bias_V=p["read_bias_V"])
+        metrics["disturb_flips"], status["read_disturb_quasi_static"] = float(nf), "applied"
+    else:
+        status["read_disturb_quasi_static"] = "not_applied"
+    drift_V = p.get("drift_frac", 0.0) * reach
+    status["drift"] = "applied" if "drift_frac" in p else "not_applied"
+    scn = ScenarioPlant(plant, s, up, down, drift_V, seed)
+    sample["P_after_scenario_C_per_m2"] = scn.P_C_per_m2
+    metrics["scn_true_offset_V"] = _true_offset_V(scn, drift_V)
+    metrics["scn_offset_V"] = scn.measure(None).offset_V  # independent read after the scenarios
+    rt = e07.calibrate(scn, _controller(tol, sigma), e07.BUDGET, tol)
+    metrics["retrim_offset_V"] = rt.final_offset_V
+    metrics["retrim_true_offset_V"] = _true_offset_V(scn, drift_V)
+    metrics["retrim_converged"] = 1.0 if rt.converged else 0.0
+    metrics["retrim_pulses"] = float(rt.pulses)
+    metrics["retrim_exposure_s"] = rt.exposure_s
+    sample["retrim_stop_reason"] = rt.stop_reason
+    failed: list[str] = []
+    if not res.converged:
+        failed.append(f"pre: nonconverged: {res.stop_reason}")
+    if not rt.converged:
+        failed.append(f"retrim: nonconverged: {rt.stop_reason}")
+    return TargetOutput(metrics, {}, tuple(failed), {**base, "sample": sample})
+
+
+# ----------------------------------------------------------------------------- aggregate
+
+
+def _col(samples: Sequence[dict[str, Any] | None], name: str) -> list[float | None]:
+    return [None if s is None else s.get("metrics", {}).get(name) for s in samples]
+
+
+def _p95_diff(a: np.ndarray, b: np.ndarray) -> float:
+    return float(np.quantile(np.abs(a), 0.95) - np.quantile(np.abs(b), 0.95))
+
+
+def _mean_abs_diff(a: np.ndarray, b: np.ndarray) -> float:
+    return float(np.mean(np.abs(a)) - np.mean(np.abs(b)))
+
+
+def _put_ci(out: dict[str, float | None], key: str, ci: st.PairedCI) -> None:
+    out[f"{key}.est"], out[f"{key}.lo"], out[f"{key}.hi"] = ci.estimate, ci.low, ci.high
+
+
+def _wilson(out: dict[str, float | None], key: str, k: int, n: int) -> None:
+    w = st.wilson_interval(k, n)
+    out[f"{key}.wilson_lo"], out[f"{key}.wilson_hi"] = (None, None) if w is None else w
+
+
+def _view(
+    out: dict[str, float | None],
+    prefix: str,
+    cols: dict[str, list[float | None]],
+    tol: float | None,
+    n: int,
+) -> None:
+    """One view's statistics under ``prefix`` (``measured.`` = noisy reads, ``true.`` = oracle-only
+    noise-free state offsets). Degraded = within tolerance at pre and out of tolerance after the
+    scenario, in this view; recovery = share of those within tolerance after re-trim."""
+    for tag, col in cols.items():
+        valid = [abs(x) for x in col if x is not None]
+        d = st.describe(valid)
+        out[f"{prefix}{tag}.n_valid"] = float(len(valid))
+        out[f"{prefix}{tag}.n_invalid"] = float(n - len(valid))
+        for k in ("mean", "std", "median", "p95"):
+            out[f"{prefix}{tag}_abs_V.{k}_conditional"] = d[k]
+        absc = [None if x is None else abs(x) for x in col]
+        out[f"{prefix}{tag}_abs_V.median_unconditional"] = st.abs_quantile_unconditional(absc, 0.5)
+        out[f"{prefix}{tag}_abs_V.p95_unconditional"] = st.abs_quantile_unconditional(absc, 0.95)
+        k_in = sum(1 for x in valid if tol is not None and x <= tol)
+        out[f"{prefix}{tag}.n_within_tol"] = float(k_in)
+        out[f"{prefix}{tag}.frac_within_tol"] = k_in / n if n else None
+        _wilson(out, f"{prefix}{tag}.frac_within_tol", k_in, n)
+    for a, b in (("scn", "pre"), ("retrim", "pre"), ("retrim", "scn")):
+        ok = [i for i in range(n) if cols[a][i] is not None and cols[b][i] is not None]
+        xa = np.array([cols[a][i] for i in ok], dtype=float)
+        xb = np.array([cols[b][i] for i in ok], dtype=float)
+        key = f"{prefix}diff.{a}_vs_{b}"
+        out[f"{key}.n_pairs"], out[f"{key}.n_pairs_lost"] = float(len(ok)), float(n - len(ok))
+        _put_ci(out, f"{key}.p95_abs_diff_V", st.paired_bootstrap(xa, xb, _p95_diff))
+        _put_ci(out, f"{key}.mean_abs_diff_V", st.paired_bootstrap(xa, xb, _mean_abs_diff))
+
+    def _out(tag: str, i: int) -> bool:  # valid value outside tolerance
+        x = cols[tag][i]
+        return x is not None and tol is not None and abs(x) > tol
+
+    def _in(tag: str, i: int) -> bool:  # valid value within tolerance
+        x = cols[tag][i]
+        return x is not None and tol is not None and abs(x) <= tol
+
+    degraded = [i for i in range(n) if _in("pre", i) and _out("scn", i)]
+    rec_k = sum(1 for i in degraded if _in("retrim", i))
+    out[f"{prefix}n_degraded_by_scenario"] = float(len(degraded))
+    out[f"{prefix}retrim_recovery.n_recovered"] = float(rec_k)
+    out[f"{prefix}retrim_recovery.fraction"] = rec_k / len(degraded) if degraded else None
+    if degraded:
+        _wilson(out, f"{prefix}retrim_recovery.fraction", rec_k, len(degraded))
+    else:
+        out[f"{prefix}retrim_recovery.fraction.wilson_lo"] = None
+        out[f"{prefix}retrim_recovery.fraction.wilson_hi"] = None
+
+
+def aggregate(samples: Sequence[dict[str, Any] | None]) -> dict[str, float | None]:
+    """Run-level metrics over ALL requested samples (``None`` = crashed job).
+
+    Failures stay in every denominator. Rates are over n_requested; conditional statistics use
+    valid reads only and are labelled by ``n_valid``; unconditional quantiles impute +inf for an
+    invalid read. Paired CIs use samples valid in both stages (the lost pairs are counted).
+    Statistics are reported in two views, ``measured.`` (noisy reads) and ``true.`` (ORACLE-ONLY
+    noise-free state offsets). Degraded = within tolerance at pre and out of tolerance after the
+    scenario (same view). Recovery fraction = share of degraded samples within tolerance after
+    re-trim (invalid reads count as not recovered; None if none degraded).
+    """
+    n = len(samples)
+    recs = [s for s in samples if s is not None and "tolerance_V" in s]
+    tols = [s["tolerance_V"] for s in recs]
+    tol = float(tols[0]) if tols else None
+    out: dict[str, float | None] = {
+        "n_samples": float(n),
+        "n_crashed": float(sum(1 for s in samples if s is None)),
+        "n_refused": float(
+            sum(1 for s in samples if s is not None and s.get("stop_reason") == "refused")
+        ),
+        "tolerance_V": tol,
+        "read_disturb_time_dependent.offset_p95_V": None,  # unavailable (H-10), not zero
+    }
+    for prefix, suffix in (("measured.", "offset_V"), ("true.", "true_offset_V")):
+        cols = {tag: _col(samples, f"{tag}_{suffix}") for tag in ("pre", "scn", "retrim")}
+        _view(out, prefix, cols, tol, n)
+    pre_conv = [x for x in _col(samples, "pre_converged") if x is not None]
+    rt_conv = [x for x in _col(samples, "retrim_converged") if x is not None]
+    out["pre.n_converged"] = float(sum(1 for x in pre_conv if x == 1.0))
+    out["retrim.n_converged"] = float(sum(1 for x in rt_conv if x == 1.0))
+    pulses = [x for x in _col(samples, "retrim_pulses") if x is not None]
+    out["retrim_pulses.mean"] = float(np.mean(pulses)) if pulses else None
+    for key, name in (("retention", "retention_flips"), ("imprint", "imprint_flips"),
+                      ("disturb", "disturb_flips")):  # fmt: skip
+        fl = [x for x in _col(samples, name) if x is not None]
+        out[f"{key}_flips.n_applied"] = float(len(fl))
+        out[f"{key}_flips.mean"] = float(np.mean(fl)) if fl else None
+    for field, label in (("pre_stop_reason", "pre"), ("retrim_stop_reason", "retrim")):
+        for reason in sorted({r[field] for r in recs if field in r}):
+            out[f"{label}.n_stop.{reason}"] = float(sum(1 for r in recs if r.get(field) == reason))
+    if any(isinstance(x, float) and math.isnan(x) for x in out.values()):
+        raise ValueError("NaN in aggregate metrics")
+    return out

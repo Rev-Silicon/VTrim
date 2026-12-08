@@ -34,12 +34,12 @@ parameters:
   uncertainty: null
   applicability: 'One per tier is the current transverse geometry. Three is a separate multi-sheet sensitivity case. sweep 1 to 3 1 (assumed sweep)'
 - parameter_id: v1.sheet_pitch
-  value: null
+  value: 1.5e-08
   unit: m
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'registry: nanosheet.pitch.lee2022 (doi:10.3390/nano12193349, Table 1), nanosheet.pitch.loubet2017 (doi:10.23919/VLSIT.2017.7998183), cross-check nanosheet.pitch.vtrim_geometry_derived (1.567e-8 m); research/PITCH_WF_EVIDENCE.md'
   uncertainty: null
-  applicability: 'Unresolved in H-10 proposal: Unused for one sheet. For a three-sheet proposal start at 15 nm center pitch and enforce metal/dielectric clearance. Candidate evidence (not adopted): nanosheet.pitch.loubet2017. sweep 1.3e-8 to 2e-8 m (assumed sweep)'
+  applicability: 'Lead-approved 2026-12-07 (#55 wiring) as an assumed, literature-anchored sensitivity input: 5 nm sheet plus 10 nm vertical space, center-to-center. Lee, Kuang and Loubet share one convention (not independent); mostly TCAD inputs, not measured; reference planes for sheet spacing unverified. Unused while sheet_count is 1; matters only for the three-sheet case. Enforce pitch >= t_sheet + 2*t_ox + minimum metal fill in the mesh builder. sweep 1.2e-8 to 2.0e-8 m (assumed sweep; the 1.2e-8 low end is 5 nm + 7 nm imec space with undefined reference planes)'
 - parameter_id: v1.channel_length
   value: 1.6e-08
   unit: m
