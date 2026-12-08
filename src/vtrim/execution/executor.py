@@ -161,7 +161,7 @@ class Executor(Protocol):
     def result(self, handle: JobHandle) -> JobResult: ...
 
 
-def _resolve_target(target: str) -> Callable[..., Any]:
+def resolve_target(target: str) -> Callable[..., Any]:
     module, _, name = target.partition(":")
     fn = getattr(importlib.import_module(module), name)
     if not callable(fn):
@@ -174,7 +174,7 @@ def execute_job(spec: JobSpec, runtime: SimulatorRuntime | None) -> JobResult:
     job_id = spec.job_id
     t0 = time.perf_counter()
     try:
-        out = _resolve_target(spec.target)(dict(spec.inputs), spec.seed, runtime=runtime)
+        out = resolve_target(spec.target)(dict(spec.inputs), spec.seed, runtime=runtime)
         if isinstance(out, TargetOutput):
             dt = time.perf_counter() - t0
             if out.failed_cases:

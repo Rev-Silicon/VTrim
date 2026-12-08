@@ -273,14 +273,14 @@ Artifacts: `K.json` (matrix, uncertainty, σ_i, cond), sensitivity CSV, GCI tabl
 | Gate | Check | Method | Tolerance | Marker | Status |
 |---|---|---|---|---|---|
 | V-E07-1 | No hidden mismatch, static check | Existing import rule ([`test_import_rules.py`](../tests/unit/test_import_rules.py)) | exact | unit | **PASS**: `test_import_rules.py::test_calibration_has_no_hidden_mismatch_access` |
-| V-E07-2 | **Information-flow canary** | Change the latent mismatch while holding `MeasurementHistory` fixed → the controller's action is unchanged | exact | unit | *planned* |
-| V-E07-3 | Budget compliance | Property-based tests: no pulse exceeds the max voltage or duration; count and total exposure are within `PulseBudget` | exact | unit | *planned* |
+| V-E07-2 | **Information-flow canary** | Change the latent mismatch while holding `MeasurementHistory` fixed → the controller's action is unchanged | exact | unit | **PASS** (F0 fixture plant): `tests/unit/test_e07.py::test_information_flow_canary_same_history_same_action` |
+| V-E07-3 | Budget compliance | Property-based tests: no pulse exceeds the max voltage or duration; count and total exposure are within `PulseBudget` | exact | unit | **PASS** (F0 fixture plant): `tests/unit/test_e07.py::test_budget_compliance_and_determinism` |
 | V-E07-4 | Every run ends with a stop reason | {success, pulse_limit, saturation, no_improvement, sim_failure} | exact | unit | *planned* |
 | V-E07-5 | Noise-free linear-plant fixture (`is_fixture: true`) | Known K, no noise, target inside the trim range | 100% converge within budget **(P)** | integration | *planned* |
-| V-E07-6 | Saturation honesty | Target outside the trim range | stop reason `saturation`, never `success` | integration | *planned* |
+| V-E07-6 | Saturation honesty | Target outside the trim range | stop reason `saturation`, never `success` | integration | **PASS** (F0 fixture plant): `tests/unit/test_e07.py::test_out_of_range_target_is_saturation_or_limit_never_success` |
 | V-E07-7 | **Oracle dominance** | The UB/oracle uses the hidden mismatch (explicitly labelled). Per sample, residual_controller ≥ residual_oracle − resolution | exact up to resolution; a violation is a bug in the oracle or the measurement | integration | *planned* |
 | V-E07-8 | Read verification | Verify step has no active pulse; trim-terminal read boundary is set per A-030 | exact | integration | *planned* |
-| V-E07-9 | Determinism | Same seed stream → identical pulse history | bitwise | regression | *planned* |
+| V-E07-9 | Determinism | Same seed stream → identical pulse history | bitwise | regression | **PASS** (F0 fixture plant): `tests/unit/test_e07.py::test_budget_compliance_and_determinism` |
 | V-E07-10 | Off-point residual | UB corrects Vth at the calibration point only. Re-measure UB and V1 at other V_CM/T to expose non-Vth mismatch | reported | slow | *planned* |
 
 ### E08: Paired Monte Carlo (owner E)

@@ -18,6 +18,8 @@ class ExperimentSpec:
     model_fidelity: Fidelity = Fidelity.F0_SURROGATE
     is_fixture: bool = False
     notes: tuple[str, ...] = ()  # recorded in manifest.warnings
+    # Optional "module:function" run-level reducer over per-sample records (None = crashed job).
+    aggregate: str | None = None
 
 
 EXPERIMENTS: dict[str, ExperimentSpec] = {
@@ -59,7 +61,20 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             ),
         ),
         ExperimentSpec(
-            "E07", "Calibration", "Pulse history, measured residual, failure reasons", "D"
+            "E07",
+            "Calibration",
+            "Pulse history, measured residual, failure reasons",
+            "D",
+            "vtrim.experiments.e07:run",
+            is_fixture=True,
+            notes=(
+                "E07 mapping_status: unvalidated_mapping (K to dVth map not validated; ADR 0006 "
+                "route P pending); re-run after the Dec 27 route-P check",
+                "E07 fidelity is F1-informed F0: synthetic hysteron trim plant, F0 linear "
+                "surrogate offset readout (no ngspice), H-10 proposal inputs (mostly assumed); "
+                "sensitivity scenario, not a device prediction and not experiment evidence",
+            ),
+            aggregate="vtrim.experiments.e07:aggregate",
         ),
         ExperimentSpec(
             "E08",

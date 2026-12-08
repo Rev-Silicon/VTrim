@@ -53,14 +53,14 @@ All outputs are synthetic fixtures unless stated otherwise. Fidelity labels are 
 | `ferroelectric` (Preisach relay) | Built, unfitted, no real HZO parameters. `nls_deterministic` is implemented but non-accumulating (each pulse evaluated from age zero; `preisach.py` docstring). Accumulation, `nls_stochastic` and depolarization deferred. `landau.py` stub | F0 | `tests/physics/test_ferroelectric.py` |
 | `compact` | Stubs; level-1 DC sweep only for E04 | F0 | none |
 | `circuit` (ngspice runner, inverter, StrongARM) | Built. Real ngspice 45.2 in CI; level-1 cards are synthetic. Topology and sizing assumed (A-059, H-08) | F0 | `tests/unit/test_strongarm.py`, `test_ngspice_circuit.py` |
-| `calibration` | Stubs (E07 unbuilt) | none | none |
+| `calibration` | CF-ISPP controller (single electrode), E07 small cases | unit tests, F0 fixture plant | none |
 | `reliability` (retention, endurance, variability) | Stubs (E09 unbuilt) | none | none |
 | `analysis` | Stubs. Matplotlib is declared but unused | none | none |
 | `experiments` | Registry and `e06.py` built; `runner.py`, `monte_carlo.py`, `baselines.py`, `sensitivity.py` are stubs | F0 | `tests/unit/test_e06_run.py` |
 | `execution` (L3: config, executor, run directory, seeds) | Built; serial and `ProcessExecutor` (spawn, serial-identical results) | n/a | `tests/unit/test_execution_run.py` |
 | `apps/demo` | Streamlit placeholder | n/a | none |
 
-Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. E07–E10 are unbuilt.
+Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. `vtrim run E07` is an F0 fixture on the unvalidated F1-informed K to dVth mapping (re-run after the Dec 27 route-P check). E08–E10 are unbuilt.
 
 ## 5. Fidelity classes and the evidence ladder
 

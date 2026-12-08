@@ -558,7 +558,17 @@ def choose(history, budget) -> ProgrammingAction:
 
 Behaviour summary:
 - **Coarse phase:** the amplitude ramps by `dv_coarse_V` in the correcting polarity until the offset changes sign or reaches tolerance.
-- **Fine phase:** each significant sign flip (overshoot) reverses polarity, divides the step by `shrink` (down to `dv_min_V`), and restarts the ramp from the learned onset for that polarity. This is the "direction reversal" in spec §08.
+- **Fine phase:** each significant sign flip (overshoot) reverses polarity, divides the step by `shrink` (down to `dv_min_V`), and restarts the ramp for that polarity (the pseudocode above shows the original restart at the learned onset). This is the "direction reversal" in spec §08. **Deviation (2026-12-07):** the shipped controller restarts one step above the learned dead-zone edge instead; see the dated deviation note below.
+- **Deviations recorded 2026-12-07 (E07; F0 fixture plant; 30 samples, seed 42):**
+  - *(a) Mesh levels.* The E07 K-mapping mesh study uses subdivisions 4/8/16, not 2/4/8, because 2/4/8 is pre-asymptotic (V-E01-13). The change was made after an E07 run on 2/4/8 failed the convergence gate (a non-monotone sequence, so the run was refused); it was not planned in advance. The GCI pass limit is 2% (V-E01-13); the E07 fine-grid GCI is 0.96%, which passes.
+  - *(b) Restart rule.* The original design restarted a reversed polarity at the learned onset. Dithering was observed with that rule, and the controller was then changed to restart one step above the dead-zone edge. The change was adopted after the dithering was seen, not predicted in advance. The original rule was re-run once on the same 30 samples and seed 42. Both results are reported:
+
+    | Rule | Converged | Median abs offset | p95 abs offset | Median pulses | Max pulses |
+    |---|---|---|---|---|---|
+    | Restart at learned onset (original) | 20/30 | 3.18 mV | 13.6 mV | 5 | 60 (pulse limit hit by 8 samples) |
+    | Restart one step above dead-zone edge (shipped) | 29/30 | 1.24 mV | 3.56 mV | 5 | 10 |
+
+    Both runs use the unvalidated F1-informed K to dVth map and a synthetic F0 plant. They compare controller rules only; they are not device evidence.
 - **Hysteresis guard:** a sign flip smaller than `k_sig · u` is not treated as overshoot. This prevents dithering on noise.
 - **Saturation:** at `v_max_V` with no significant progress for `n_stall` pulses, the trim range or actuator limit is reached. Stop and report it; do not keep pulsing.
 - **Wrong-sign prior:** if pulses in the "correcting" polarity significantly *increase* `|e|`, `replay` flips `sens_sign` once and records it. If that happens a second time, the regress counter eventually stops the loop with `no_improvement`.
