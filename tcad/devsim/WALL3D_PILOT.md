@@ -94,6 +94,20 @@ Reading: the FEM result is exact to round-off at every h because P1 elements rep
 
 **W0 status: PASS (benchmark at 2 %), with the FEM-coupling discretisation. Tier 2 (a discretisation change), lead approval required before downstream use.** Fidelity F0 numerics; no wall physics claim.
 
+### W0b pre-registration (nonlinear benchmark; committed before the first W0b run, 2026-12-08)
+
+Purpose: test the carrier-charge terms (`NodeVolume`, Boltzmann charge, Newton) of the 3D path, which the linear W0 plate cannot. Benchmark: a 3D extruded MOS capacitor (Poisson with Boltzmann carriers, gate metal, 2 nm SiO2-like oxide with eps_r 3.9, p-type silicon 200 nm with N_A = 1e17 cm^-3, n_i = 1e10 cm^-3 (fixture), 300 K, ohmic body, gate offset phi_i - phi_m = +0.01 V from the fixture; 12 nm lateral extent with free (zero-flux) side faces, so the answer is one-dimensional) on the Kuhn mesh with stock DEVSIM couplings, versus the same stack solved in 2D DEVSIM (internal 2D mesher, independent grid, 1 nm air margin as in `mosfet_zy.py`).
+
+Fixed before the run:
+
+- Gate biases Vg = -0.5, 0.0, 0.5, 1.0, 1.5 V (accumulation, depletion, inversion), ramped from 0 in steps of at most 0.1 V.
+- Observable 1: surface potential psi_s (potential at the oxide/silicon interface node minus the body potential) per bias. **Pass: |psi_s,3D - psi_s,2D| <= 2 mV at every bias.**
+- Observable 2: gate charge per area from `get_contact_charge` (3D: per area; 2D: per unit depth divided by lateral width). **Pass: |Q_3D - Q_2D| <= 1 % of max over the bias set of |Q_2D|.**
+- Mesh convergence of the 3D result: refining the 3D normal and lateral spacing by 1.5 changes psi_s by <= 1 mV at every bias.
+- 3D grid (nm): normal lines geometric from 0.1 nm at the interface growing by 1.15 in silicon, 0.25 nm cells in the oxide; lateral 3 equal cells of 4 nm in y and a geometric grid in z (first cell 1.5 nm, ratio 1.3), so the grid is non-uniform in all three axes. 2D grid: mesh-line spacings 0.25 nm (gate), 0.1 nm (interface), 0.5 nm at 32 nm, 3 nm at 100 nm, 20 nm at 202 nm; lateral 3 nm.
+- Verdict rule: W0b is MET iff all three pass at all five biases. Any nonconvergence is a status, counted as not passed. Failure is reported as found; the tolerances are not tuned after the run. Fidelity F0 numerics, classical, fixture parameters (`is_fixture: true`, `classification: assumed`).
+
+
 ## 4. Observable
 
 Wall-adjacent n device, 3D, trim film charge drawn in the geometry (route P: fixed polarization dP as `P.n` bound charge on the HZO faces, no extra surface charge; positive P along n_tc, from the film toward the channel, per `docs/INTERFACES.md`). Sign convention (ADR 0005 section 7): `dVth = -dpsi/alpha_g`; `Vg_eff = Vg - dVth`; psi the channel electrostatic potential; Vth_p < 0 handled by the sign `s`.
