@@ -8,12 +8,13 @@ zero. The material counts are 7 HZO and 1 each HfO₂, Si and SiO₂.
 The [64-row audit](h10_parameter_audit.csv) maps every original ID to its
 status, unit, candidate and registry evidence. The [research overlay](h10_proposed_parameters.json)
 expresses the same proposal in SI with shared geometry and variant overrides.
-These are F1 electrostatic inputs and uncalibrated F2 sensitivity inputs
-pending team selection and mentor review. Null entries need a model-specific
-input or evidence before use.
-The active Si and SiO₂ config rows remain unresolved. The proposed
-permittivities belong to the research overlay and require human workstream
-approval before promotion into the executable configs.
+These are F1 electrostatic inputs and uncalibrated F2 sensitivity inputs.
+Null entries need a model-specific input or evidence before use.
+Status (2026-12-07): the project lead adopted the non-null proposals into the
+executable configs (PR #41), including the Si and SiO₂ permittivities. That is
+54 of 64 values: 42 assumed, 10 derived and 2 literature. The 10 null entries
+remain `unresolved`. Mentor review is still pending; see H-10 in
+[OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
 ## Paired geometry and dielectric
 

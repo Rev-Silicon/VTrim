@@ -222,6 +222,13 @@ No hostnames are used anywhere (ADR 0004 section 2).
 | Machine config file | `VTRIM_CONFIG` | `~/.config/vtrim/machine.toml` (POSIX), `%APPDATA%\vtrim\machine.toml` (Windows) |
 | Optional machine label | `VTRIM_MACHINE_LABEL` | unset |
 
+Parallel jobs: `vtrim --executor process --max-workers 4 run E06` (or `VTRIM_EXECUTOR=process`,
+`VTRIM_MAX_WORKERS=4`, or the same keys in `machine.toml`). Unset means `serial`, one worker. The process
+executor uses the `spawn` start method on every OS, so results match serial runs bit for bit and
+are recorded in sample order. Each job runs in its own process; the executor enforces the job timeout (`timeout` status) by
+killing that process and its children (for example ngspice), so nothing outlives the job.
+ngspice also keeps its own subprocess timeout, which fires first. Job targets must be importable and picklable.
+
 Precedence is **command-line flag › environment variable › machine file › built-in default**. The flags
 are global and go before the subcommand: `vtrim --results-dir ~/vtrim-results doctor`
 (flags: `--results-dir`, `--ngspice`, `--ngspice-timeout-s`, `--executor`, `--max-workers`,
