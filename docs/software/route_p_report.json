@@ -1,0 +1,705 @@
+{
+ "is_fixture": true,
+ "classification": "assumed",
+ "model_level": "F1-informed F0",
+ "quantum_confinement": "classical_only",
+ "backend": {
+  "name": "devsim",
+  "available": true,
+  "version": "2.12.0"
+ },
+ "route_p_config_sha256": "e53df9e99620b625c36df165d838be374ef311693348af3d2f58d6f2f7eec00a",
+ "mosfet_zy_config_sha256": "004dea8fbb178073386fe4984d9802767f66ac4f26167516ffd8b8dffe9f9112",
+ "groups": {
+  "n_both": {
+   "group": "n_both",
+   "locate": {
+    "status": "OK",
+    "vth_stage1_V": 0.3299553702416349,
+    "centre_V": 0.32
+   },
+   "vth": {
+    "-2.0": {
+     "status": "OK",
+     "Vth_V": 0.5553453994875018,
+     "n_gap_points": 0,
+     "seconds": 21.3,
+     "d_continuity_rel": {
+      "top": 1.1521963388828673e-06,
+      "bottom": 1.1521966274597685e-06
+     }
+    },
+    "-1.0": {
+     "status": "OK",
+     "Vth_V": 0.4424029580236147,
+     "n_gap_points": 0,
+     "seconds": 9.8,
+     "d_continuity_rel": {
+      "top": 1.7461383095563933e-05,
+      "bottom": 1.7461383079491933e-05
+     }
+    },
+    "-0.5": {
+     "status": "OK",
+     "Vth_V": 0.3859373358333684,
+     "n_gap_points": 0,
+     "seconds": 9.1,
+     "d_continuity_rel": {
+      "top": 1.2401195914801841e-05,
+      "bottom": 1.2401195911709946e-05
+     }
+    },
+    "0.0": {
+     "status": "OK",
+     "Vth_V": 0.32946797810961276,
+     "n_gap_points": 0,
+     "seconds": 9.9
+    },
+    "0.5": {
+     "status": "OK",
+     "Vth_V": 0.27299567560807186,
+     "n_gap_points": 0,
+     "seconds": 9.8,
+     "d_continuity_rel": {
+      "top": 3.654103510658024e-06,
+      "bottom": 3.65410351201552e-06
+     }
+    },
+    "1.0": {
+     "status": "OK",
+     "Vth_V": 0.2165210775005458,
+     "n_gap_points": 0,
+     "seconds": 7.7,
+     "d_continuity_rel": {
+      "top": 2.2418056302476493e-06,
+      "bottom": 2.2418056319906957e-06
+     }
+    },
+    "2.0": {
+     "status": "OK",
+     "Vth_V": 0.10358231981680562,
+     "n_gap_points": 0,
+     "seconds": 8.1,
+     "d_continuity_rel": {
+      "top": 1.0426211824000189e-06,
+      "bottom": 1.0426211808770945e-06
+     }
+    },
+    "term_off": {
+     "status": "OK",
+     "Vth_V": 0.32946797810961276,
+     "n_gap_points": 0,
+     "seconds": 7.9
+    }
+   },
+   "k_alpha": {
+    "vg_read_V": 0.32946797810961276,
+    "vd_V": 0.05,
+    "status": "OK",
+    "alpha_g": 0.9949400050582202,
+    "alpha_g_step5mV": 0.995029378677087,
+    "alpha_rel_uncertainty": 8.982814884552714e-05,
+    "K_psi_V_m2_per_C": 11.237859704795572,
+    "alpha_g_area_mean": 0.9949394049792587,
+    "K_psi_area_mean": 11.237853272988819,
+    "psi_spread_Ut": 0.0028803028892656524,
+    "area_mean_valid": true,
+    "gauss": {
+     "snap0": {
+      "contact_sum": -1.2338926814805774e-12,
+      "free": 1.2338926814805712e-12
+     },
+     "snap_dVg": {
+      "contact_sum": -1.1757134753643046e-12,
+      "free": 1.1757134753643089e-12
+     },
+     "snap_dP": {
+      "contact_sum": -1.2014394208401998e-12,
+      "free": 1.2014394208401956e-12
+     }
+    }
+   },
+   "route_O": {
+    "status": "OK",
+    "Vth_V": 0.2165150923902602,
+    "n_gap_points": 0,
+    "seconds": 8.9
+   },
+   "seconds": 107.6
+  },
+  "n_top": {
+   "group": "n_top",
+   "locate": {
+    "status": "OK",
+    "vth_stage1_V": 0.3300660398932621,
+    "centre_V": 0.34
+   },
+   "vth": {
+    "0.0": {
+     "status": "OK",
+     "Vth_V": 0.3296250493283282,
+     "n_gap_points": 0,
+     "seconds": 8.1
+    },
+    "1.0": {
+     "status": "OK",
+     "Vth_V": 0.2703310296279994,
+     "n_gap_points": 0,
+     "seconds": 8.1
+    }
+   },
+   "k_alpha": {
+    "vg_read_V": 0.3296250493283282,
+    "vd_V": 0.05,
+    "status": "OK",
+    "alpha_g": 0.9954459718669983,
+    "alpha_g_step5mV": 0.9955267282690916,
+    "alpha_rel_uncertainty": 8.112585150332258e-05,
+    "K_psi_V_m2_per_C": 5.238032253645774,
+    "alpha_g_area_mean": 0.9954453220656717,
+    "K_psi_area_mean": 5.238469541698209,
+    "psi_spread_Ut": 0.003300796310059207,
+    "area_mean_valid": true,
+    "gauss": {
+     "snap0": {
+      "contact_sum": -1.3256936527661888e-12,
+      "free": 1.3256936527661908e-12
+     },
+     "snap_dVg": {
+      "contact_sum": -1.2650486933636342e-12,
+      "free": 1.2650486933636333e-12
+     },
+     "snap_dP": {
+      "contact_sum": -1.310190110642563e-12,
+      "free": 1.3101901106425673e-12
+     }
+    }
+   },
+   "seconds": 26.5
+  },
+  "n_bottom": {
+   "group": "n_bottom",
+   "locate": {
+    "status": "OK",
+    "vth_stage1_V": 0.3300660398932621,
+    "centre_V": 0.34
+   },
+   "vth": {
+    "0.0": {
+     "status": "OK",
+     "Vth_V": 0.3296250493283282,
+     "n_gap_points": 0,
+     "seconds": 8.5
+    },
+    "1.0": {
+     "status": "OK",
+     "Vth_V": 0.2703310296279994,
+     "n_gap_points": 0,
+     "seconds": 8.5
+    }
+   },
+   "k_alpha": {
+    "vg_read_V": 0.3296250493283282,
+    "vd_V": 0.05,
+    "status": "OK",
+    "alpha_g": 0.9954459718669983,
+    "alpha_g_step5mV": 0.9955267282690916,
+    "alpha_rel_uncertainty": 8.112585150332258e-05,
+    "K_psi_V_m2_per_C": 5.238032253645774,
+    "alpha_g_area_mean": 0.9954453220656745,
+    "K_psi_area_mean": 5.238469541698209,
+    "psi_spread_Ut": 0.003300796310059207,
+    "area_mean_valid": true,
+    "gauss": {
+     "snap0": {
+      "contact_sum": -1.32569365276619e-12,
+      "free": 1.3256936527661908e-12
+     },
+     "snap_dVg": {
+      "contact_sum": -1.2650486933636335e-12,
+      "free": 1.265048693363633e-12
+     },
+     "snap_dP": {
+      "contact_sum": -1.3101901106425675e-12,
+      "free": 1.310190110642567e-12
+     }
+    }
+   },
+   "seconds": 29.3
+  },
+  "p_both": {
+   "group": "p_both",
+   "locate": {
+    "status": "OK",
+    "vth_stage1_V": -0.3299553702416349,
+    "centre_V": -0.32
+   },
+   "vth": {
+    "-1.0": {
+     "status": "OK",
+     "Vth_V": -0.2165210775005458,
+     "n_gap_points": 0,
+     "seconds": 13.0
+    },
+    "0.0": {
+     "status": "OK",
+     "Vth_V": -0.32946797810961276,
+     "n_gap_points": 0,
+     "seconds": 11.6
+    },
+    "1.0": {
+     "status": "OK",
+     "Vth_V": -0.4424029580236147,
+     "n_gap_points": 0,
+     "seconds": 11.2
+    }
+   },
+   "k_alpha": {
+    "vg_read_V": -0.32946797810961276,
+    "vd_V": -0.05,
+    "status": "OK",
+    "alpha_g": 0.9949400050582202,
+    "alpha_g_step5mV": 0.995029378677087,
+    "alpha_rel_uncertainty": 8.982814884552714e-05,
+    "K_psi_V_m2_per_C": 11.237859704795572,
+    "alpha_g_area_mean": 0.9949394049792587,
+    "K_psi_area_mean": 11.237853272988819,
+    "psi_spread_Ut": 0.0028803028892656524,
+    "area_mean_valid": true,
+    "gauss": {
+     "snap0": {
+      "contact_sum": 1.2338926814805774e-12,
+      "free": -1.2338926814805712e-12
+     },
+     "snap_dVg": {
+      "contact_sum": 1.2892439070846318e-12,
+      "free": -1.2892439070846276e-12
+     },
+     "snap_dP": {
+      "contact_sum": 1.2654489088653143e-12,
+      "free": -1.2654489088653064e-12
+     }
+    }
+   },
+   "seconds": 52.9
+  },
+  "control": {
+   "group": "control",
+   "locate": {
+    "status": "OK",
+    "vth_stage1_V": 0.32993347637630244,
+    "centre_V": 0.32
+   },
+   "route_p_builder": {
+    "status": "OK",
+    "Vth_V": 0.32942221495685853,
+    "n_gap_points": 0,
+    "seconds": 8.8
+   },
+   "mosfet_zy": {
+    "method": "constant_current",
+    "status": "OK",
+    "Vth_V": 0.32942221495685853,
+    "criterion_current_A": 3.3333333333333334e-08,
+    "normalization": {
+     "I0_per_W_over_L_A": 1e-08,
+     "W_eff_m": 1e-06,
+     "L_g_m": 3e-07,
+     "config_hash": "004dea8fbb178073386fe4984d9802767f66ac4f26167516ffd8b8dffe9f9112"
+    },
+    "bracket_V": [
+     0.32,
+     0.34
+    ],
+    "fit_window_V": null,
+    "residual": null,
+    "n_gap_points": 0
+   },
+   "seconds": 24.0
+  },
+  "mesh_coarse": {
+   "group": "mesh_coarse",
+   "locate": {
+    "status": "OK",
+    "vth_stage1_V": 0.3299482744203295,
+    "centre_V": 0.32
+   },
+   "vth": {
+    "0.0": {
+     "status": "OK",
+     "Vth_V": 0.3294613320167698,
+     "n_gap_points": 0,
+     "seconds": 5.2
+    },
+    "1.0": {
+     "status": "OK",
+     "Vth_V": 0.21651444439110645,
+     "n_gap_points": 0,
+     "seconds": 5.2
+    }
+   },
+   "seconds": 12.9
+  },
+  "mesh_fine": {
+   "group": "mesh_fine",
+   "locate": {
+    "status": "OK",
+    "vth_stage1_V": 0.3299586446287362,
+    "centre_V": 0.32
+   },
+   "vth": {
+    "0.0": {
+     "status": "OK",
+     "Vth_V": 0.3294710441403106,
+     "n_gap_points": 0,
+     "seconds": 26.0
+    },
+    "1.0": {
+     "status": "OK",
+     "Vth_V": 0.21652413589637182,
+     "n_gap_points": 0,
+     "seconds": 29.0
+    }
+   },
+   "seconds": 69.0
+  },
+  "n_top_diag": {
+   "group": "n_top_diag",
+   "locate": {
+    "status": "OK",
+    "vth_stage1_V": 0.3300660398932621,
+    "centre_V": 0.34
+   },
+   "vth": {
+    "-1.0": {
+     "status": "OK",
+     "Vth_V": 0.37560524858308963,
+     "n_gap_points": 0,
+     "seconds": 11.6
+    },
+    "-0.5": {
+     "status": "OK",
+     "Vth_V": 0.3542166541231361,
+     "n_gap_points": 0,
+     "seconds": 11.6
+    },
+    "0.0": {
+     "status": "OK",
+     "Vth_V": 0.3296250493283282,
+     "n_gap_points": 0,
+     "seconds": 10.3
+    },
+    "0.5": {
+     "status": "OK",
+     "Vth_V": 0.30157248267988046,
+     "n_gap_points": 0,
+     "seconds": 11.8
+    },
+    "1.0": {
+     "status": "OK",
+     "Vth_V": 0.2703310296279994,
+     "n_gap_points": 0,
+     "seconds": 8.6
+    },
+    "2.0": {
+     "status": "OK",
+     "Vth_V": 0.2006706069084309,
+     "n_gap_points": 0,
+     "seconds": 9.1
+    }
+   },
+   "k_alpha": {
+    "vg_read_V": 0.3296250493283282,
+    "vd_V": 0.05,
+    "status": "OK",
+    "alpha_g": 0.9954459718669983,
+    "alpha_g_step5mV": 0.9955267282690916,
+    "alpha_rel_uncertainty": 8.112585150332258e-05,
+    "K_psi_V_m2_per_C": 5.238032253645774,
+    "alpha_g_area_mean": 0.9954453220656717,
+    "K_psi_area_mean": 5.238469541698209,
+    "psi_spread_Ut": 0.003300796310059207,
+    "area_mean_valid": true,
+    "gauss": {
+     "snap0": {
+      "contact_sum": -1.3256936527661888e-12,
+      "free": 1.3256936527661908e-12
+     },
+     "snap_dVg": {
+      "contact_sum": -1.2650486933636342e-12,
+      "free": 1.2650486933636333e-12
+     },
+     "snap_dP": {
+      "contact_sum": -1.310190110642563e-12,
+      "free": 1.3101901106425673e-12
+     }
+    }
+   },
+   "seconds": 79.3
+  }
+ },
+ "checks": [
+  {
+   "id": "A1_zero_P_identity",
+   "status": "PASS",
+   "measured": 0.0,
+   "limit": 1e-09,
+   "note": ""
+  },
+  {
+   "id": "A2_no_film_control",
+   "status": "PASS",
+   "measured": 0.0,
+   "limit": 1e-06,
+   "note": ""
+  },
+  {
+   "id": "A3_sign",
+   "status": "PASS",
+   "measured": {
+    "-1.0": 0.11293497991400192,
+    "-0.5": 0.056469357723755664,
+    "0.5": -0.056472302501540894,
+    "1.0": -0.11294690060906695
+   },
+   "limit": "sign(dVth) = -sign(dP)",
+   "note": ""
+  },
+  {
+   "id": "A4_odd_symmetry",
+   "status": "PASS",
+   "measured": {
+    "0.5": 2.944777785229835e-06,
+    "0.5_ok": true,
+    "1.0": 1.1920695065031905e-05,
+    "1.0_ok": true
+   },
+   "limit": [
+    0.001,
+    0.05
+   ],
+   "note": ""
+  },
+  {
+   "id": "A5_linearity",
+   "status": "PASS",
+   "measured": {
+    "1.0": 2.2956059851642063e-06,
+    "1.0_ok": true,
+    "-1.0": 3.735533509408029e-06,
+    "-1.0_ok": true,
+    "probe_2.0_informational": 8.14292532674843e-06
+   },
+   "limit": [
+    0.001,
+    0.05
+   ],
+   "note": ""
+  },
+  {
+   "id": "A6_np_mirror",
+   "status": "PASS",
+   "measured": {
+    "1.0": 0.0,
+    "-1.0": 0.0
+   },
+   "limit": 0.001,
+   "note": ""
+  },
+  {
+   "id": "A7_gauss_differential",
+   "status": "PASS",
+   "measured": {
+    "s": -1.0,
+    "control_rel": 1.8049947861637933e-13,
+    "dP_rel": 6.222745812028496e-14
+   },
+   "limit": 0.0001,
+   "note": ""
+  },
+  {
+   "id": "A8_d_continuity",
+   "status": "PASS",
+   "measured": [
+    {
+     "top": 2.2418056302476493e-06,
+     "bottom": 2.2418056319906957e-06
+    },
+    {
+     "top": 1.7461383095563933e-05,
+     "bottom": 1.7461383079491933e-05
+    }
+   ],
+   "limit": 0.001,
+   "note": ""
+  },
+  {
+   "id": "A9_top_bottom_mirror",
+   "status": "PASS",
+   "measured": [
+    -0.059294019700328826,
+    -0.059294019700328826
+   ],
+   "limit": null,
+   "note": ""
+  },
+  {
+   "id": "A10_superposition",
+   "status": "PASS",
+   "measured": [
+    -0.11294690060906695,
+    -0.059294019700328826,
+    -0.059294019700328826
+   ],
+   "limit": null,
+   "note": ""
+  },
+  {
+   "id": "A11_mapping_agreement_n_both",
+   "status": "PASS",
+   "measured": {
+    "-1.0": {
+     "dVth_transport_V": 0.11293497991400192,
+     "dVth_map_V": 0.11295012410459838,
+     "residual_V": -1.514419059646388e-05,
+     "pass": true
+    },
+    "-0.5": {
+     "dVth_transport_V": 0.056469357723755664,
+     "dVth_map_V": 0.05647506205229919,
+     "residual_V": -5.704328543527926e-06,
+     "pass": true
+    },
+    "0.5": {
+     "dVth_transport_V": -0.056472302501540894,
+     "dVth_map_V": -0.05647506205229919,
+     "residual_V": 2.7595507582980905e-06,
+     "pass": true
+    },
+    "1.0": {
+     "dVth_transport_V": -0.11294690060906695,
+     "dVth_map_V": -0.11295012410459838,
+     "residual_V": 3.2234955314319746e-06,
+     "pass": true
+    }
+   },
+   "limit": [
+    0.001,
+    0.05
+   ],
+   "note": ""
+  },
+  {
+   "id": "A11_mapping_agreement_n_top",
+   "status": "FAIL",
+   "measured": {
+    "1.0": {
+     "dVth_transport_V": -0.059294019700328826,
+     "dVth_map_V": -0.05261995529322036,
+     "residual_V": -0.006674064407108465,
+     "pass": false
+    }
+   },
+   "limit": [
+    0.001,
+    0.05
+   ],
+   "note": ""
+  },
+  {
+   "id": "A11_mapping_agreement_n_bottom",
+   "status": "FAIL",
+   "measured": {
+    "1.0": {
+     "dVth_transport_V": -0.059294019700328826,
+     "dVth_map_V": -0.05261995529322036,
+     "residual_V": -0.006674064407108465,
+     "pass": false
+    }
+   },
+   "limit": [
+    0.001,
+    0.05
+   ],
+   "note": ""
+  },
+  {
+   "id": "A12_mapping_agreement_p",
+   "status": "PASS",
+   "measured": {
+    "-1.0": {
+     "dVth_transport_V": 0.11294690060906695,
+     "dVth_map_V": 0.11295012410459838,
+     "residual_V": -3.2234955314319746e-06,
+     "pass": true
+    },
+    "1.0": {
+     "dVth_transport_V": -0.11293497991400192,
+     "dVth_map_V": -0.11295012410459838,
+     "residual_V": 1.514419059646388e-05,
+     "pass": true
+    }
+   },
+   "limit": [
+    0.001,
+    0.05
+   ],
+   "note": ""
+  },
+  {
+   "id": "A13_gci",
+   "status": "PASS",
+   "measured": {
+    "dVth_levels_V": [
+     -0.11294688762566335,
+     -0.11294690060906695,
+     -0.11294690824393877
+    ],
+    "status": "ok",
+    "p": 1.309473331857242,
+    "gci_V": 1.3623193717313697e-08
+   },
+   "limit": 0.0022589381648787754,
+   "note": ""
+  },
+  {
+   "id": "A14_all_statuses_ok",
+   "status": "PASS",
+   "measured": [],
+   "limit": 0,
+   "note": ""
+  }
+ ],
+ "wall_seconds": 69.5,
+ "mapping_scope_note": {
+  "validates": "the K-to-Vth mapping method for a film inside the z-y cut (top and/or bottom gate-stack film), low Vds, clamped read, classical, fixed polarization, fixture parameters",
+  "does_not_validate": [
+   "lateral-wall films (B1, V1, V2 designs)",
+   "floating or separately biased trim electrodes",
+   "operating Vds",
+   "ferroelectric switching or depolarization field dynamics",
+   "quantum confinement",
+   "any measured device"
+  ],
+  "preregistered_flag_rule": "ADR 0005 M6: preregistered is set by L3 from the commit order, not asserted here"
+ },
+ "provenance": {
+  "preregistration_commit": "452ccd2d4e26d65e530bf22e3156d6019ee38d01",
+  "preregistered": true,
+  "preregistered_note": "452ccd2 (frozen config and spec) precedes every run; L3 sets the contract flag",
+  "route_p_config_sha256_preregistered": "e53df9e99620b625c36df165d838be374ef311693348af3d2f58d6f2f7eec00a",
+  "code_base_commit": "452ccd2d4e26d65e530bf22e3156d6019ee38d01",
+  "code_note": "runs used the working tree on top of 452ccd2; the code was committed afterwards in 85c7ff1",
+  "merged_from_runs": "three runs merged; wall_seconds covers only the last run (mesh_fine, 69.5 s); total compute about 7 min",
+  "group_run_id": {
+   "n_both": "run1",
+   "n_top": "run1",
+   "n_bottom": "run1",
+   "p_both": "run1",
+   "control": "run1",
+   "mesh_coarse": "run1",
+   "n_top_diag": "run2 (post-hoc, not pre-registered)",
+   "mesh_fine": "run3 (re-run after harness fix, scale 0.6667)"
+  }
+ }
+}

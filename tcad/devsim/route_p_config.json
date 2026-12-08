@@ -1,0 +1,121 @@
+{
+  "_comment": "FROZEN pre-registration for route P (ADR 0006 option (a), criterion 3): HZO trim film drawn in the z-y DEVSIM MOSFET with fixed polarization as P.n bound charge on the film faces, direct Vth shift from transport versus the F1-informed map dVth = -K_psi dP / alpha_g. Written and committed BEFORE any route-P run. Numerical tolerances and acceptance criteria are never edited after results; a change needs a dated deviation record in docs/software/ROUTE_P.md. Device, normalisation and quantum blocks are inherited from tcad/devsim/mosfet_zy_config.json unchanged (frozen 13/17 record); only the gate stack below differs. Every value is a fixture (is_fixture: true, classification: assumed).",
+  "is_fixture": true,
+  "classification": "assumed",
+  "fidelity": "F2_transport_candidate (classical 2D z-y, fixed film polarization); labelled F1-informed F0 until ADR 0005 M6 conditions hold",
+  "inherits": {
+    "file": "tcad/devsim/mosfet_zy_config.json",
+    "blocks": ["device", "normalisation", "quantum"],
+    "overrides": {"device.t_ox_m": "replaced by stack.t_il_m (interfacial oxide); no other device value changes"}
+  },
+  "stack": {
+    "order_from_silicon": ["interfacial oxide (IL)", "HZO film", "gate metal contact on the outer film face"],
+    "t_il_m": 1.0e-9,
+    "eps_r_il": 3.9,
+    "t_fe_m": 3.0e-9,
+    "eps_r_fe": 30.0,
+    "eps_r_fe_source": "configs/materials/hzo.yaml hzo.relative_permittivity (classification assumed, value 30)",
+    "film_lateral_extent": "the gate length, same x-range as the gate contact",
+    "film_is_linear_dielectric_plus_fixed_P": true,
+    "free_charge_in_film": 0.0,
+    "interface_traps": 0.0,
+    "top_and_bottom_gates_tied": true,
+    "trim_read_condition": "clamped (the trim electrode is the logic gate: the film outer face is the gate contact; the film is a gate-stack film)",
+    "gate_set": ["gate_top", "gate_bot"]
+  },
+  "polarization": {
+    "unit_in_this_file": "uC/cm^2 (1 uC/cm^2 = 1e-2 C/m^2); converted to SI at the module boundary",
+    "positive_direction": "along n_tc, from the film toward the channel (docs/INTERFACES.md): top film P_y = -dP, bottom film P_y = +dP",
+    "bound_charge_rule": "sigma = P.n_out on each film face; P enters only through the displacement edge flux D.t = eps E.t + P.t as verified in docs/software/DEVSIM_POLARIZED_STACK.md (PR 40); no separate surface charge is added",
+    "levels_gating_uC_cm2": [-1.0, -0.5, 0.0, 0.5, 1.0],
+    "levels_probe_uC_cm2": [-2.0, 2.0],
+    "probe_levels_gate_acceptance": false,
+    "k_step_uC_cm2": 0.05
+  },
+  "cases": {
+    "primary_both_films_n": {"films": ["top", "bottom"], "polarity": 1, "levels": "gating+probe"},
+    "top_only_n": {"films": ["top"], "polarity": 1, "levels_uC_cm2": [0.0, 1.0]},
+    "bottom_only_n": {"films": ["bottom"], "polarity": 1, "levels_uC_cm2": [0.0, 1.0]},
+    "both_films_p": {"films": ["top", "bottom"], "polarity": -1, "levels_uC_cm2": [-1.0, 0.0, 1.0]},
+    "no_film_control": {"films": [], "t_il_m": 1.5e-9, "note": "same builder, no film: must reproduce tcad/devsim/mosfet_zy.MosfetZY built in the same process"},
+    "zero_P_term_control": {"films": ["top", "bottom"], "polarization_term": false},
+    "route_O_sanity": {"films": ["top", "bottom"], "dP_uC_cm2": 1.0, "informational": true},
+    "mesh_levels": {"mesh_scale": [1.5, 1.0, 0.6666666666666666], "refinement_ratio": 1.5, "dP_uC_cm2": 1.0, "geometry": "primary_both_films_n"}
+  },
+  "read_condition": {
+    "vd_V": 0.05,
+    "vd_note": "linear Vds of mosfet_zy_config.json; the operating Vds = 0.8 V is NOT evaluated here (stated limitation)",
+    "vs_V": 0.0,
+    "body": "floating (no body contact)",
+    "temperature_K": 300.0,
+    "criterion": "constant-current Vth of mosfet_zy_extract.extract_vth_constant_current with I0_per_W_over_L, W_eff_m, L_g_m from mosfet_zy_config.json normalisation",
+    "read_gate_V": "Vg_read = the extracted baseline (dP = 0) constant-current Vth of the same geometry and mesh level at the read Vd; K and alpha_g are evaluated at this Vg_read and this Vd"
+  },
+  "extraction": {
+    "method": "constant current, log-linear interpolation between adjacent valid samples, ADR 0005 gap rules (X1a); a non-OK status gives dVth = null",
+    "stage1_locate": {"vg_start_V": 0.0, "vg_stop_V": 1.0, "vg_step_V": 0.1, "geometry": "dP = 0 baseline of the same geometry and mesh level; polarity-mirrored for p"},
+    "stage2_window": {"centre_rule": "round(stage-1 Vth / 0.02 V) * 0.02 V", "half_width_V": 0.26, "step_V": 0.02, "points": 27, "direction": "up for n, down for p (|Vg| increasing)"},
+    "stage2_centre_note": "all dP states of one geometry use the stage-1 centre of that geometry at its own mesh level",
+    "newton": "as MosfetZY (relative error 1e-10, max 60 iterations, bias bisection depth 7)",
+    "numerical_parameters_may_be_amended_only_with_recorded_deviation": ["stage1_locate", "stage2_window"]
+  },
+  "mapping": {
+    "relation": "dVth = -K_psi dP / alpha_g, sign_applied = +1 (ADR 0005 section 7), single row (n or p), diagonal form is exact for one row",
+    "psi_metric_primary": "flux_weighted_psi_eff on the mid-channel vertical cut x = x_gate_mid: psi_eff = s Ut ln( (1/t_si) integral exp(s psi/Ut) dy ), s = +1 (n), -1 (p), trapezoid over silicon nodes of that column",
+    "psi_metric_secondary_informational": "area_mean psi on the same column",
+    "area_mean_spread_threshold_Ut": 2.0,
+    "area_mean_spread_note": "if (max - min) of psi over the column exceeds this threshold times Ut, area_mean is flagged invalid for the record (ADR 0005 section 7); the primary metric is used regardless",
+    "alpha_g_definition": "central finite difference d psi_eff / d Vg at (Vg_read, Vd), both gates swept together, step 0.010 V; uncertainty from the same difference at step 0.005 V",
+    "K_definition": "central finite difference d psi_eff / d dP at fixed Vg_read, Vd, both films stepped together (or the single film present), step = polarization.k_step_uC_cm2",
+    "alpha_min": 0.1,
+    "alpha_max_relative_uncertainty": 0.1,
+    "alpha_failure": "if alpha_g <= alpha_min or its relative uncertainty exceeds the limit, the mapped shift is null with status, never a large number",
+    "same_geometry": "K_psi and alpha_g are evaluated on the DEVSIM z-y device of the case itself (same gates, same mesh, same bias, mobile-carrier screening included), not on a four-sided transverse solve",
+    "unscreened_reference_informational": "closed form for a fully depleted symmetric double gate with fixed charge: dVth_F1 = -(t_fe/eps_fe) dP per film acting on its own gate side (alpha_g = 1); reported, not gated, to expose the screening and short-channel mismatch"
+  },
+  "tolerances": {
+    "_justification": "1 mV equals the frozen mosfet_zy_config.json allowances mesh_vth_V and route_O_offset_V, the existing numerical noise floor for Vth in this model. The 5 % relative term is set a priori from the frozen mosfet_zy record's own model-level Vth agreement (about 1 % of Vth against the analytic reference at 330 mV) with a factor of five of margin; it is a judgement fixed before any route-P run, not derived from route-P results. Exact-identity checks use solver-precision limits.",
+    "map_abs_V": 1.0e-3,
+    "map_rel": 0.05,
+    "linearity_abs_V": 1.0e-3,
+    "linearity_rel": 0.05,
+    "odd_abs_V": 1.0e-3,
+    "odd_rel": 0.05,
+    "mirror_np_abs_V": 1.0e-3,
+    "zero_P_identity_V": 1.0e-9,
+    "no_film_control_V": 1.0e-6,
+    "top_bottom_mirror_abs_V": 1.0e-3,
+    "top_bottom_mirror_rel": 0.02,
+    "superposition_abs_V": 1.0e-3,
+    "superposition_rel": 0.05,
+    "gauss_differential_rel": 1.0e-4,
+    "d_continuity_rel": 1.0e-3,
+    "gci_abs_V": 1.0e-3,
+    "gci_rel": 0.02,
+    "gci_safety_factor": 1.25,
+    "gci_order_clip": [1.0, 2.0],
+    "route_O_equivalence_abs_V": 1.0e-3
+  },
+  "acceptance": {
+    "A1_zero_P_identity": "Vth(film present, polarization term on, dP = 0) equals Vth(same stack, polarization term off) within zero_P_identity_V. ADR 0006 criterion 2 (zero-P).",
+    "A2_no_film_control": "the route-P builder with no film reproduces MosfetZY Vth within no_film_control_V. Anchors the new builder to the frozen z-y model. ADR 0006 G1 (nominal Id-Vg converges, statuses OK).",
+    "A3_sign": "sign(dVth_n) = -sign(dP) at every nonzero gating level (a positive-charge face near the channel lowers Vth_n). ADR 0006 criterion 2 (sign).",
+    "A4_odd_symmetry": "|dVth(+x) + dVth(-x)| <= max(odd_abs_V, odd_rel |dVth(+x)|) for x in {0.5, 1.0} uC/cm^2. ADR 0006 criterion 2.",
+    "A5_linearity": "|dVth(2x) - 2 dVth(x)| <= max(linearity_abs_V, linearity_rel |dVth(2x)|) for x = 0.5 and for x = -0.5, with 2x = 1.0. The +-2.0 probe is reported with the same measure against 2 dVth(1.0) as informational (not gated).",
+    "A6_np_mirror": "|dVth_p(dP) + dVth_n(-dP)| <= mirror_np_abs_V at dP = +-1.0 (exact mirror device, tests the plumbing of P sign, not new physics).",
+    "A7_gauss_differential": "difference of summed contact charges between the dP = +1.0 state and the dP = 0 state at Vg_read equals s times the difference of free silicon charge to within gauss_differential_rel of the largest contact-charge change; s = +-1 is fixed by the same test on a dVg = 0.02 V control with dP = 0; the control must itself pass or the check is FAIL. Total bound charge is zero by construction (sum over both faces of P.n_out). ADR 0006 criterion 2 (charge neutrality).",
+    "A8_d_continuity": "at the mid-gate column, eps_il E_il = eps_fe E_fe + P_y on the IL/film interface within d_continuity_rel of |D| (Gauss pillbox on the film face), for dP = +1.0 and -1.0, top and bottom film.",
+    "A9_top_bottom_mirror": "|dVth(top only, +1.0) - dVth(bottom only, +1.0)| <= max(top_bottom_mirror_abs_V, top_bottom_mirror_rel |dVth(top only)|).",
+    "A10_superposition": "|dVth(both, +1.0) - dVth(top only, +1.0) - dVth(bottom only, +1.0)| <= max(superposition_abs_V, superposition_rel |dVth(both)|) (informational on non-linear coupling, gated).",
+    "A11_mapping_agreement_n": "|dVth_transport - dVth_map| <= max(map_abs_V, map_rel |dVth_map|) at each gating level of primary_both_films_n, and at +1.0 for top_only_n and bottom_only_n (each with its own K and alpha_g). ADR 0006 criterion 3, gate G3.",
+    "A12_mapping_agreement_p": "same relation for both_films_p at dP = +-1.0 with the p-device K and alpha_g (s = -1).",
+    "A13_gci": "GCI_fine of dVth(dP = +1.0) over mesh_scale 1.5, 1.0, 0.667: observed order p from the three levels, clipped to gci_order_clip, GCI = gci_safety_factor |f_med - f_fine| / (r^p - 1); pass if GCI <= max(gci_abs_V, gci_rel |dVth_fine|). A non-monotone triple is status non_monotone, evaluated with p = 1 (the clip floor) and reported as such. ADR 0006 criterion 4.",
+    "A14_all_statuses_ok": "every Id-Vg point used converges (gaps are reported; a gap inside a required bracket makes the dependent check NOT_EVALUATED, counted as not passed).",
+    "informational_not_gated": ["route_O_sanity equivalence within route_O_equivalence_abs_V", "unscreened F1 closed-form comparison", "area_mean metric comparison", "probe +-2.0 uC/cm^2 curvature"]
+  },
+  "claims_scope": {
+    "validates": "the K-to-Vth mapping method for a film inside the z-y cut (top and/or bottom gate-stack film), low Vds, clamped read, classical, fixed polarization, fixture parameters",
+    "does_not_validate": ["lateral-wall films (B1, V1, V2 designs)", "floating or separately biased trim electrodes", "operating Vds", "ferroelectric switching or depolarization field dynamics", "quantum confinement", "any measured device"],
+    "preregistered_flag_rule": "ADR 0005 M6: preregistered is set by L3 from the commit order, not asserted here"
+  }
+}
