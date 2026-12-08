@@ -40,14 +40,17 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | #19 | E06 StrongARM netlist, rail-to-rail decision readout, bisection offset search (F0, topology assumed, A-059) | merged |
 | #20 | E06 wired into `vtrim run`: reference waveforms, offset metrics, registry-declared fidelity/fixture labels, typed target output | merged |
 | #39 | z–y DEVSIM double-gate MOSFET reference (ADR 0006 step 1): 13/17 pre-registered checks pass, 4 fail, reported | merged |
+| #40 | DEVSIM polarized-stack verification (fixed polarization across both film faces) | merged |
+| #41 | Configs wired from lead-approved H-10 inputs (54 values) | merged |
 | #42 | F1-informed K→ΔVth mapping, `unvalidated_mapping` | merged |
+| #47 | OPEN_QUESTIONS: H-10 adoption status recorded | merged |
 | #43, #44 | OSDI build scratch cleanup and native header check; Gmsh obtuse-angle preflight (rejects invalid or unsupported meshes) | merged |
 | #45, #50 | `ProcessExecutor` (parallel, serial-identical results); `--executor process` made reachable from the CLI | merged |
 | #46 | E07 closed-loop calibration on an F0 fixture plant and the unvalidated mapping; 29/30 converged, median abs offset 1.24 mV; post-hoc deviations documented in METHODOLOGY.md | merged |
 | #48 | CI workaround for a spurious DEVSIM FPE on AVX-512 runners | merged |
 | #49, #53 | HZO Ec+, Ec−, Ps evidence, then wired into configs as `assumed`; 57 of 64 values wired, 7 unresolved | merged |
 | #51 | Pre-registered follow-ups (a)–(d) to #39: 11/15 pass, 4 fail, reported | merged |
-| #52 | Route P (fixed-polarization HZO film in the z–y MOSFET): 15/16 pass; single-film mapping agreement fails, **G3 not met** | merged |
+| #52 | Route P (fixed-polarization HZO film in the z–y MOSFET): A11 single-film FAIL (6.7 mV residual vs 2.6 mV limit); all other route-P checks pass (ROUTE_P.md); **G3 not met** | merged |
 | `docs/q-cir-01` | Q-CIR-01 answer (researcher role) | local branch, not pushed |
 
 ### Experiments
@@ -57,7 +60,7 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 |---|---|---|
 | E01 electrostatics | F1 solver and adapter; fixtures pass; sourced geometry and mesh study pending | F1 |
 | E02 FE model | relay model behind the `FerroelectricBackend` contract; NLS accumulation, stochastic mode and depolarization deferred | F0 |
-| E03 coupling | validated-K assembly with mesh-convergence evidence. Observed on the V1 fixture: not converged at subdivisions (1,2,4) or (2,4,8); converged at (4,8,16) with matrix-scale GCI ≈ 3e-3 (fixture only). an F1-informed K→ΔVth mapping exists (#42), `unvalidated_mapping`; route P (#52) passed for both films together and failed for a single film (about 13 % off at 1 µC/cm² per ROUTE_P.md) | F1 |
+| E03 coupling | validated-K assembly with mesh-convergence evidence. Observed on the V1 fixture: not converged at subdivisions (1,2,4) or (2,4,8); converged at (4,8,16) with matrix-scale GCI ≈ 3e-3 (fixture only). An F1-informed K→ΔVth mapping exists (#42), `unvalidated_mapping`; route P (#52) passed for both films together and failed for a single film (A11 single-film FAIL, 6.7 mV vs 2.6 mV limit; about 13 % of the mapped value at +1 µC/cm², derived from the gated numbers -59.29 vs -52.62 mV; the nonlinearity cause is a hypothesis from a post-hoc diagnostic, ROUTE_P.md) | F1 |
 | E04 transistor | level-1 DC sweep only | F0 |
 | E05 inverter | `CircuitBackend` adapter with per-metric status; real ngspice in CI; synthetic cards | F0 |
 | E06 sense amp | `vtrim run E06` produces a run directory with reference waveforms and an offset-search validation (injected input-pair ΔVth recovered with correct sign, monotone in ΔVth, within a pre-registered 30% magnitude tolerance; validates the search plumbing, not precision; CI run 47580318267). Synthetic level-1 cards, assumed topology and sizing (A-059); a fixture, not device evidence | F0 |
