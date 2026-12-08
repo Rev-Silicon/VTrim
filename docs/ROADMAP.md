@@ -18,7 +18,7 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 |---|---|---|---|
 | 1 Architecture (ADR 0003 rev. 4, ADR 0004) | Dec 4–5 | ✅ done (#7, #8) | — |
 | 2 Reference snapshots, contract, FE/ES/circuit migrations | Dec 5–9 | ✅ done Dec 5 (#9–#13) | — |
-| 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | ✅ done Dec 5 (#15–#17); `ProcessExecutor` deferred (serial only) | Phase 2 |
+| 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | ✅ done Dec 5 (#15–#17); `ProcessExecutor` added later (parallel, serial-identical) | Phase 2 |
 | 4 E06 StrongARM sense amplifier | Dec 10–19 | ◐ built Dec 5 (#19, #20); awaiting H-08 topology confirmation | frozen contract ✅, executor ✅ |
 | 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | upcoming | E06, the K→ΔVth compact mapping, sourced parameters (H-10) |
 | 6 Research dashboard | Jan 4–15 | upcoming | executor and manifests ✅, real artifacts |
