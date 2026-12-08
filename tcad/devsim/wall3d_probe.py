@@ -124,7 +124,12 @@ def provenance(config: dict[str, Any]) -> dict[str, Any]:
     def git(*args: str) -> str | None:
         try:
             out = subprocess.run(
-                ["git", *args], cwd=root, capture_output=True, text=True, check=True, timeout=30
+                ["git", "-c", "safe.directory=*", *args],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=30,
             )
             return out.stdout.strip()
         except Exception:
@@ -977,6 +982,9 @@ def wall_crosscheck_series(
 # WALL3D_PILOT.md ("W0b pre-registration"), committed before the first run.
 # ---------------------------------------------------------------------------------------------
 
+NEWTON_LOOSE = {"absolute_error": 1.0, "relative_error": 1e-10, "maximum_iterations": 80}
+NEWTON_TIGHT = {"absolute_error": 1e-14, "relative_error": 1e-13, "maximum_iterations": 80}
+_NEWTON: dict[str, Any] = {"cfg": NEWTON_LOOSE}  # solver settings used by the W0b sweeps
 W0B = {
     "t_ox_nm": 2.0,
     "t_si_nm": 200.0,
@@ -1076,7 +1084,7 @@ def _mos_sweep(dev: str, w0b: dict[str, Any], psi_body: float, lateral_area_cm: 
             for k in range(1, steps + 1):
                 v = vg_prev + (vg - vg_prev) * k / steps
                 d.set_parameter(device=dev, name="gate_bc_value", value=v + w0b["gate_offset_V"])
-                d.solve(type="dc", absolute_error=1.0, relative_error=1e-10, maximum_iterations=80)
+                d.solve(type="dc", **_NEWTON["cfg"])
         except d.error as exc:
             out.append({"vg_V": vg, "status": "not_converged", "message": str(exc)[:200]})
             break
@@ -1194,8 +1202,13 @@ def mos_2d() -> list[dict[str, Any]]:
             d.delete_mesh(mesh=mesh)
 
 
-def w0b_run(workdir: Path) -> dict[str, Any]:
-    """Run W0b against its pre-registered criteria. Never raises; gaps are statuses."""
+def w0b_run(workdir: Path, tight: bool = False) -> dict[str, Any]:
+    """Run W0b against its pre-registered criteria. Never raises; gaps are statuses.
+
+    `tight=True` re-runs with Newton tolerances 1e-14 absolute / 1e-13 relative (a check that the
+    loose absolute gate `absolute_error = 1.0` does not hide an unconverged solution).
+    """
+    _NEWTON["cfg"] = NEWTON_TIGHT if tight else NEWTON_LOOSE
     backends = backend_status()
     if not backends["devsim"]["available"]:
         return {"status": "unavailable", "backends": backends}
@@ -1248,6 +1261,7 @@ def w0b_run(workdir: Path) -> dict[str, Any]:
     }
     return {
         "status": "MET" if all(r["passed"] for r in table) else "NOT MET",
+        "newton": dict(_NEWTON["cfg"]),
         "analytic_depletion": dep,
         "criteria": {k: v for k, v in w.items()},
         "nodes": {
@@ -1298,6 +1312,7 @@ def main(argv: list[str] | None = None) -> int:
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--w0", action="store_true", help="run only the W0 refinement table")
     mode.add_argument("--w0b", action="store_true", help="run only the W0b MOS benchmark")
+    mode.add_argument("--w0b-tight", action="store_true", help="W0b with tight Newton tolerances")
     mode.add_argument("--crosscheck", action="store_true", help="wall: Kuhn vs Gmsh+P1-FEM")
     mode.add_argument(
         "--cost", action="store_true", help="Kuhn wall cost table (one process per h)"
@@ -1309,10 +1324,14 @@ def main(argv: list[str] | None = None) -> int:
         rep: dict[str, Any] = w0_refinement(args.workdir)
         ok = {"pass", "unavailable"}
         cfg["mode"] = "w0"
-    elif args.w0b:
-        rep = w0b_run(args.workdir)
+    elif args.w0b or args.w0b_tight:
+        rep = w0b_run(args.workdir, tight=args.w0b_tight)
         ok = {"MET", "unavailable"}
-        cfg = {"mode": "w0b", "w0b": W0B}
+        cfg = {
+            "mode": "w0b_tight" if args.w0b_tight else "w0b",
+            "w0b": W0B,
+            "newton": _NEWTON["cfg"],
+        }
     elif args.crosscheck:
         hs = tuple(args.h_list or (2.0, 1.0, 0.7))
         rep = wall_crosscheck_series(args.workdir, hs)
