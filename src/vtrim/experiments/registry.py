@@ -81,6 +81,23 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             "Paired Monte Carlo",
             "Before/after distributions, confidence intervals, failure rate",
             "E",
+            "vtrim.experiments.e08:run",
+            is_fixture=True,
+            notes=(
+                "E08 mapping_status: unvalidated_mapping, inherited from E07 (route P, #52, "
+                "did not pass for single-sided films)",
+                "E08 V1/V2 inherit the small-signal F1 K-map error (about 13% at +1 uC/cm2 for "
+                "single-sided films, #52; a DEVSIM large-signal M1 map is planned, #56); reach and "
+                "tolerance are built from k_n, so it rescales the pass/fail threshold itself",
+                "E08 UB is trivially 0 / 100%: |m| > R is a 3.3 sigma event at sigma = 0.3 R and "
+                "UB's post value has no read noise; not a result",
+                "E08 fidelity is F1-informed F0: paired variants on E07's synthetic trim plant, "
+                "F0 linear surrogate offset readout (no ngspice); not a device prediction and "
+                "not experiment evidence",
+                "E08 mismatch scale is an assumed A_VT scenario (A-036, Q-DEV-01), never a "
+                "measured value",
+            ),
+            aggregate="vtrim.experiments.e08:aggregate",
         ),
         ExperimentSpec(
             "E09",
