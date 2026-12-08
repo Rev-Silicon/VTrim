@@ -101,7 +101,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 - **Ranked risks:** [SCIENTIFIC_RISKS.md](SCIENTIFIC_RISKS.md).
 - **Limitations and claim boundaries:** [LIMITATIONS.md](LIMITATIONS.md).
 - **Open questions** (Q-, and H- for items that need a person): [research/OPEN_QUESTIONS.md](../research/OPEN_QUESTIONS.md).
-- **Parameters:** [research/parameter_registry.csv](../research/parameter_registry.csv) has 28 rows. The H-10 proposal inputs (57 of 64 config values, including HZO Ec+, Ec− and Ps from PR #49) are wired into `configs/`; 7 stay unresolved (H-10). Task breakdown: PARAMETER_RESEARCH_PLAN (added in the roadmap PR).
+- **Parameters:** [research/parameter_registry.csv](../research/parameter_registry.csv) has 79 data rows. The H-10 proposal inputs are wired into `configs/`: 69 of 70 config values (57 assumed, 10 derived, 2 literature), including the five `sheet_pitch` values, the B2 work function and two joint HZO switching-kinetics scenario sets (6 new entries); 1 stays unresolved, the stand-alone `hzo.switching_time_constant`, which is superseded by the two sets (H-10). Task breakdown: PARAMETER_RESEARCH_PLAN (added in the roadmap PR).
 
 ### Experiment dependencies
 
@@ -137,7 +137,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 
 ```mermaid
 flowchart TD
-  CFG["configs, registry<br/>(57 H-10 proposal inputs, 7 unresolved)"] --> MESH["mesh<br/>(built; Gmsh optional, absent)"]
+  CFG["configs, registry<br/>(69 wired config inputs, 1 unresolved)"] --> MESH["mesh<br/>(built; Gmsh optional, absent)"]
   MESH --> F1["F1 finite-volume solver<br/>(built)"]
   MESH -.-> DS["DEVSIM reference MOSFET<br/>(not installed)"]
   F1 --> K["coupling matrix K<br/>(built, fixture)"]
@@ -261,7 +261,7 @@ Full criteria: [ROADMAP.md](ROADMAP.md). Submission is due 24 Jan 2027. The Stag
 | Workstream owners unnamed | CODEOWNERS empty | H-05 |
 | Topology, tier order, trim segmentation | G2 and E06 final form | H-08 |
 | Compute platform | Where long runs happen | H-09 |
-| 7 of 64 config values unresolved; the other 57 are H-10 proposal inputs (assumed, derived or literature) | E01–E03, E08 stay scenario-only | H-10 |
+| 1 of 70 config values unresolved (69 wired: 57 assumed, 10 derived, 2 literature; the open one is the stand-alone HZO switching tau) | E01–E03, E08 stay scenario-only | H-10 |
 | DEVSIM reference is a fixture with failed checks; route P fails for a single film | K to ΔVth mapping stays unvalidated; G3 not met | #39, #51, #52 |
 | HZO switching time constant (model form) and `sheet_pitch` unresolved | E08, E09 stay scenario-only | H-10 |
 | E08–E10 not merged | No Monte Carlo, reliability or baseline results | [ROADMAP.md](ROADMAP.md) |
