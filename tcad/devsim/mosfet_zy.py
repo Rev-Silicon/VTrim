@@ -121,10 +121,22 @@ def quantum_flags(p: Any, cfg: dict[str, Any]) -> dict[str, Any]:
 class MosfetZY:
     """Build the device once; `solve(vg, vd)` is warm-started from the previous state."""
 
-    def __init__(self, params: Any, mesh_scale: float = 1.0) -> None:
+    def __init__(self, params: Any, mesh_scale: float = 1.0, mobility: str = "constant") -> None:
+        """`mobility`: "constant" (frozen fixture) or "philips_surface" (follow-up item d)."""
         import devsim as d
         from devsim.python_packages import simple_physics as sp
 
+        if mobility not in ("constant", "philips_surface"):
+            raise ValueError(f"unknown mobility model {mobility!r}")
+        if mobility == "philips_surface" and params.polarity != 1:
+            raise ValueError("the Philips surface-mobility fixture is defined for the n-device")
+        self.mobility = mobility
+        # Newton settings. The Philips fixture has an approximate Jacobian (DEVSIM projects the
+        # normal field without its current-direction derivative), so it converges linearly and
+        # gets a higher iteration cap and deeper bias bisection. The convergence criterion
+        # (relative error 1e-10) is unchanged.
+        self.max_iterations = 60 if mobility == "constant" else 200
+        self.max_depth = 7 if mobility == "constant" else 9
         self.p, self._d, self._sp, self.mesh_scale = params, d, sp, mesh_scale
         tag = f"{next(_counter)}_{uuid.uuid4().hex[:8]}"
         self.mesh_name, self.device = f"mz_mesh_{tag}", f"mz_dev_{tag}"
@@ -287,6 +299,11 @@ class MosfetZY:
         # --- doping (net donors, cm^-3): smooth S/D junctions of width w ---
         w = p.sd_junction_width_m * M_TO_CM
         g = f"(1/(1+exp((x-{ls!r})/{w!r})) + 1/(1+exp(-(x-{ls + lg!r})/{w!r})))"
+        if (ltot - ls) / w > 600.0:
+            # exp() overflows in DEVSIM beyond ~709 junction widths (long gates, item b at 900 nm).
+            # 1/(1+exp(z)) = (1 - tanh(z/2))/2 exactly; the original form is kept for L = 300 nm so
+            # the frozen record is reproduced bit for bit.
+            g = f"(0.5*(1-tanh(0.5*(x-{ls!r})/{w!r})) + 0.5*(1-tanh(-0.5*(x-{ls + lg!r})/{w!r})))"
         nsd, nb = p.sd_doping_m3 / M_TO_CM**3, p.body_doping_m3 / M_TO_CM**3
         net = f"{p.polarity}*({nsd!r}*{g} - {nb!r}*(1-{g}))"
         CreateNodeModel(dev, "silicon", "NetDoping", net)
@@ -326,6 +343,84 @@ class MosfetZY:
         for c in ("source", "drain"):
             sp.CreateSiliconDriftDiffusionAtContact(dev, "silicon", c)
         self._solve_raw()
+        if self.mobility == "philips_surface":
+            self._install_philips_surface()
+            self._solve_raw()
+
+    def _install_philips_surface(self) -> None:
+        """Electron mobility = Philips/Lucent surface terms + constant bulk (follow-up item d).
+
+        Same call sequence as the upstream DEVSIM example examples/mobility/gmsh_mos2d_kla.py
+        (Philips_Surface_Mobility with the field normal to current flow; element electron current
+        replaces the edge current), but with the fixture constant mu_n as the bulk term and no
+        velocity saturation. Default DEVSIM parameters, unmodified. Holes stay constant.
+        """
+        from devsim.python_packages.Klaassen import (
+            Philips_Surface_Mobility,
+            Set_Mobility_Parameters,
+        )
+        from devsim.python_packages.model_create import CreateElementModel2d, CreateNodeModel
+        from devsim.python_packages.mos_physics import (
+            CreateElementContactElectronContinuityEquation,
+            CreateElementElectronContinuityEquation,
+            CreateElementElectronCurrent2d,
+            CreateNormalElectricFieldFromCurrentFlow,
+        )
+
+        dev, r = self.device, "silicon"
+        Set_Mobility_Parameters(dev, r)
+        # ionised impurity totals (cm^-3) for the surface terms; floors avoid 0^negative powers
+        CreateNodeModel(dev, r, "N_D", "max(NetDoping, 1e10)")
+        CreateNodeModel(dev, r, "N_A", "max(-NetDoping, 1e10)")
+        CreateElementModel2d(dev, r, "mu_bulk_e", "mu_n")
+        for var in ("Potential", "Electrons", "Holes"):
+            for k in ("@en0", "@en1", "@en2"):
+                CreateElementModel2d(dev, r, f"mu_bulk_e:{var}{k}", "0")
+        CreateNormalElectricFieldFromCurrentFlow(dev, r, "ElectronCurrent")
+        CreateNormalElectricFieldFromCurrentFlow(dev, r, "HoleCurrent")
+        Philips_Surface_Mobility(dev, r, "Enormal_ElectronCurrent", "Enormal_HoleCurrent")
+        CreateElementElectronCurrent2d(dev, r, "ElementElectronCurrent", "mu_e_0")
+        CreateElementElectronContinuityEquation(dev, r, "ElementElectronCurrent")
+        for c in ("source", "drain"):
+            CreateElementContactElectronContinuityEquation(dev, c, "ElementElectronCurrent")
+
+    def resolve(self, relative_error: float, maximum_iterations: int = 100) -> bool:
+        """Re-solve the current bias with another Newton tolerance (numerical-resolution control).
+
+        True if DEVSIM reports convergence. On failure the state is restored.
+        """
+        state = self._save()
+        try:
+            self._d.solve(
+                type="dc",
+                absolute_error=1.0e10,
+                relative_error=relative_error,
+                maximum_iterations=maximum_iterations,
+            )
+        except self._d.error:
+            self._restore(state)
+            return False
+        return True
+
+    def quasi_fermi_V(self, x_m: float) -> dict[str, float]:
+        """Electron quasi-Fermi potential phi_n = psi - Ut ln(n / ni) at the silicon node nearest
+        to (x, film mid-height). Same potential frame as the analytic module (source Fermi level
+        at 0 V for an ohmic source), so phi_n -> contact bias at an ohmic contact."""
+        d, dev, p = self._d, self.device, self.p
+        x = np.array(d.get_node_model_values(device=dev, region="silicon", name="x"))
+        y = np.array(d.get_node_model_values(device=dev, region="silicon", name="y"))
+        psi = np.array(d.get_node_model_values(device=dev, region="silicon", name="Potential"))
+        n = np.array(d.get_node_model_values(device=dev, region="silicon", name="Electrons"))
+        y0, y1 = self.geometry_cm["y_si"]
+        tx, ty = x_m * M_TO_CM, 0.5 * (y0 + y1)
+        # scale both axes by the film thickness so the nearest node is a mid-height node
+        k = int(np.argmin(((x - tx) / (y1 - y0)) ** 2 + ((y - ty) / (y1 - y0)) ** 2))
+        ni = p.ni_m3 / M_TO_CM**3
+        return {
+            "phi_n_V": float(psi[k] - p.ut * math.log(float(n[k]) / ni)),
+            "x_m": float(x[k]) / M_TO_CM,
+            "y_m": float(y[k]) / M_TO_CM,
+        }
 
     def close(self) -> None:
         """Release this fixture's device and mesh, including a partially built fixture."""
@@ -346,7 +441,7 @@ class MosfetZY:
             type="dc",
             absolute_error=1.0e-10 if po else 1.0e10,
             relative_error=1.0e-12 if po else 1.0e-10,
-            maximum_iterations=60,
+            maximum_iterations=self.max_iterations,
         )
 
     def _save(self) -> dict[tuple[str, str], list[float]]:
@@ -373,8 +468,9 @@ class MosfetZY:
         self._vg, self._vd = vg, vd
         return True
 
-    def advance(self, vg: float, vd: float, depth: int = 0, max_depth: int = 7) -> bool:
+    def advance(self, vg: float, vd: float, depth: int = 0, max_depth: int | None = None) -> bool:
         """Move to (vg, vd) by Newton with recursive bias bisection on failure. True on success."""
+        max_depth = self.max_depth if max_depth is None else max_depth
         state = self._save()
         v0 = (self._vg, self._vd)
         if self._try(vg, vd):

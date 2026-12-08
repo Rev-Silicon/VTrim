@@ -1,0 +1,116 @@
+{
+  "_comment": "PRE-REGISTRATION (2026-12-07) of the four lead-approved follow-ups to the frozen z-y DEVSIM MOSFET record (PR #39). Written and committed before any follow-up run. Every value is a synthetic fixture setting (is_fixture: true, classification: assumed). Tolerances, windows, control definitions and the mobility model are NOT modified after results; a change requires a new dated config file. The parent config (blob a66bb89) is never edited and supplies the device, normalisation and the frozen tolerances referenced below.",
+  "is_fixture": true,
+  "classification": "assumed",
+  "registered_on": "2026-12-07",
+  "fidelity": "F0",
+  "parent_config": {
+    "path": "tcad/devsim/mosfet_zy_config.json",
+    "git_blob": "a66bb891afbb5308634fab638f66da61751e3501",
+    "frozen_in_commit": "7ddc7e5f2557447b417c6bdeaa49b709c8dc500e",
+    "inherits": ["device", "normalisation", "sweeps", "tolerances.conservation_rel", "tolerances.idvg_high_rel", "tolerances.idvd_rel"]
+  },
+  "decision_record": "Lead decision on PR #39, 2026-12-07; independent reviewer conditions (a)-(d) quoted in docs/software/DEVSIM_MOSFET_ZY.md, section Deviation register.",
+  "global_rules": {
+    "fresh_data": "Item (b) uses only gate lengths that have not been simulated before (450 nm and 900 nm). The 600 nm L-scaling diagnostic already seen in the frozen record is not used as evidence for any item.",
+    "no_post_hoc_changes": "No tolerance, window, factor or control below may change after the first follow-up run. Failures are reported as failures.",
+    "report_fields": "Every report carries parent blob hash, this config's sha256, DEVSIM version, per-point status, and null with a status for any missing value."
+  },
+  "gca_table": {
+    "purpose": "Fast evaluation of the existing long-channel GCA (mosfet_zy_analytic.id_n) at continuous internal voltages for items (b) and (c). Qn(Vg, v) from the frozen analytic module is tabulated, integrated in v with a cubic-spline antiderivative and interpolated bicubically.",
+    "vg_range_V": [0.0, 1.3],
+    "vg_step_V": 0.01,
+    "v_range_V": [0.0, 1.0],
+    "v_step_V": 0.01,
+    "accuracy_gate_rel": 0.005,
+    "accuracy_gate_points": "six (Vg, Vds) pairs: (0.55,0.05) (0.8,0.05) (1.1,0.05) (0.6,0.8) (0.9,0.5) (1.1,1.0) compared with direct id_gca; gate fails the run of items (b), (c) if any exceeds the gate"
+  },
+  "a_conservation": {
+    "target_failure": "Frozen check a: max |Is+Id|/|Id| = 0.313 against 1e-3 at deep-subthreshold points",
+    "definition": "Residual r = |Id + Is| in A/m (terminal currents into the contacts, source negative). Mixed bound: r <= A_floor + rel * |Id| with rel = tolerances.conservation_rel of the parent (1.0e-3). Reported metric: max over all evaluated points of r / (A_floor + rel * |Id|); PASS iff metric <= 1.0.",
+    "original_relative_residual": "max |Is+Id|/|Id| over the same points is reported alongside, with its location, and also restricted to |Id| >= I0_crit * 10^-k for k = 0, 1, 2, 3, 4 (I0_crit = criterion current per width, parent normalisation). It is informational and the frozen FAIL is not overturned by this item.",
+    "controls": {
+      "vg_V": [-0.10, -0.04, 0.02, 0.08, 0.14, 0.20],
+      "device": "parent device, L_g = 300 nm, parent mesh",
+      "C1_equilibrium": {"vd_V": 0.0, "measure": "max over vg of max(|Id|, |Is|, |Id+Is|)"},
+      "C2_bias_reversal": {"vd_V": 0.8, "procedure": "Vg ascending over vg_V then descending over the same grid on the same device; measure max over vg of |Id_up - Id_down| and |(Id+Is)_up - (Id+Is)_down|"},
+      "C3_solver_precision": {"vd_V": 0.8, "baseline_relative_error": 1.0e-10, "tight_relative_error_levels": [1.0e-12, 1.0e-13], "absolute_error": 1.0e10, "maximum_iterations": 100, "procedure": "At each vg re-solve the converged baseline point at each tight level; measure max |Id_tight - Id_base| and |(Id+Is)_tight - (Id+Is)_base| over converged levels; nonconverged levels are recorded with status and excluded; if neither level converges at any point the item FAILS (floor not established)"}
+    },
+    "floor_rule": {
+      "A_floor": "safety_factor * max(C1 measure, C2 measures, C3 measures)",
+      "safety_factor": 2.0,
+      "non_vacuity_guard": "A_floor must be <= 1.0e-3 * I0_crit (about 3.3e-5 A/m); otherwise the mixed bound is declared uninformative and the item FAILS"
+    },
+    "evaluation_set": "The frozen five sweeps re-run with the parent grids and solver settings: Id-Vg at Vds 0.05 V and 0.8 V (41 points each) and Id-Vd at Vg 0.5, 0.8, 1.1 V (21 points each). The controls are run and the floor is fixed before these sweeps are run.",
+    "pass_criteria": ["all controls complete with the guard satisfied", "metric <= 1.0", "zero convergence gaps in the evaluation set"]
+  },
+  "b_length_series": {
+    "target_failure": "Frozen check b: Id-Vg at Vds = 0.8 V vs GCA, 10.15 % against 10 %",
+    "lengths_m": [4.5e-7, 9.0e-7],
+    "other_device_values": "parent device values, only L_g changes (L_sd, t_si, t_ox, doping, mobility unchanged)",
+    "vds_V": 0.8,
+    "vg_grid_V": {"start": 0.55, "stop": 1.10, "step": 0.05, "n_points": 12},
+    "inversion_window_V": "all 12 grid points; registered consistency condition: GCA constant-current Vth + 0.2 V <= 0.55 V at both lengths, else the length is reported as not evaluable",
+    "internal_voltage_extraction": {
+      "quantity": "electron quasi-Fermi potential phi_n = psi - Ut * ln(n / ni) (DEVSIM Potential and Electrons nodes, same frame as the analytic module) at the silicon node nearest to mid-height of the film",
+      "source_end": "x = L_sd (source-side gate edge)",
+      "drain_end": "x = L_sd + L_g (drain-side gate edge)",
+      "Vds_int": "phi_n(drain_end) - phi_n(source_end)",
+      "Vgs_int": "Vg - phi_n(source_end)",
+      "unit_check": "the same extraction at the source and drain contact nodes must return 0 and Vd within 1.0e-6 V (boundary check, run once per device)"
+    },
+    "variants": {
+      "uncorrected": "Id_devsim vs GCA(Vg, 0.8, L_g)",
+      "internal_voltage": "Id_devsim vs GCA(Vgs_int, Vds_int, L_g)"
+    },
+    "tolerances": {"internal_voltage_max_rel": 0.10, "source": "parent tolerances.idvg_high_rel, same value as the frozen check"},
+    "checks": [
+      "b1: max relative deviation, internal_voltage variant, L = 450 nm <= 0.10",
+      "b2: max relative deviation, internal_voltage variant, L = 900 nm <= 0.10",
+      "b3: deviation (internal_voltage variant) at 900 nm <= deviation at 450 nm (length trend); not a tolerance check on its own"
+    ],
+    "report_also": "uncorrected variant deviations, per-point Vds_int/Vds and Vgs_int/Vg, per-point status"
+  },
+  "c_access_resistance": {
+    "target_failure": "Frozen check b: Id-Vd vs GCA, 11.7 % against 10 %",
+    "device": "parent device, L_g = 300 nm, parent mesh",
+    "model": "I = GCA(Vg - I*Rs, Vds - I*(Rs + Rd)), symmetric split Rs = Rd = R/2, R in ohm metre (per metre of width), solved self-consistently for I (A/m) by bracketed root finding on the tabulated GCA",
+    "fit_data_low_field": {"vds_V": [0.02, 0.05], "vg_grid_V": {"start": 0.55, "stop": 1.10, "step": 0.05}, "max_vds_allowed_in_fit_V": 0.05},
+    "fit_method": "minimise sum over all low-field points of (ln I_model - ln I_devsim)^2 over R in [0, 1.0e-4] ohm metre with a bounded scalar minimiser (tolerance 1e-9 ohm metre)",
+    "fit_validity_guards": ["R strictly inside (0, 1.0e-4), i.e. not at a bound", "all 24 low-field points converged"],
+    "hold_out": {
+      "rule": "The Id-Vd sweeps are not read by the fit. The fit is executed and R is written to the report before the Id-Vd sweeps run; the code rejects any fit point with Vds > 0.05 V.",
+      "vg_V": [0.5, 0.8, 1.1],
+      "vd_grid_V": {"start": 0.0, "stop": 1.0, "n_points": 21},
+      "vd_zero_excluded_from_error": true
+    },
+    "tolerances": {"corrected_max_rel": 0.10, "source": "parent tolerances.idvd_rel, same value as the frozen check"},
+    "checks": [
+      "c1: max |Id_devsim / Id_model(R_fit) - 1| over held-out points (Vd > 0) <= 0.10",
+      "c2: corrected max deviation <= uncorrected max deviation (R_fit improves the prediction; not a tolerance check on its own)"
+    ],
+    "report_also": "R_fit, low-field fit residuals, the uncorrected comparison (tabulated GCA, R = 0), per-point statuses"
+  },
+  "d_mobility_rolloff": {
+    "target_failure": "Frozen check c: max-gm Vth AMBIGUOUS (no gm peak with constant mobility)",
+    "scope": "A separate fixture. The original constant-mobility device and its constant-current Vth (0.3294 V) are retained and untouched; its max-gm result stays AMBIGUOUS in the record.",
+    "mobility_model": {
+      "name": "Philips unified-mobility surface terms (acoustic-phonon and surface-roughness scattering as functions of the field normal to current flow), combined with the fixture constant bulk mobility by Matthiessen's rule as implemented by Philips_Surface_Mobility",
+      "implementation": "devsim.python_packages.Klaassen.Philips_Surface_Mobility with Enormal from devsim.python_packages.mos_physics.CreateNormalElectricFieldFromCurrentFlow, element electron current from CreateElementElectronCurrent2d, exactly as the DEVSIM example examples/mobility/gmsh_mos2d_kla.py (upstream commit 438ccb280aec7308522cc0e4b01de3c3033bd78b, already listed in tcad/devsim/NOTICE.md)",
+      "parameters": "The DEVSIM defaults of Set_Mobility_Parameters for electrons (A_e, B_e, C_e, kappa_e, tau_e, eta_e, delta_e, alpha_e) taken unmodified from the installed DEVSIM 2.12.0 package; they are copied into the report. Nothing is tuned. The package file Klaassen.py has sha256 56db2f9b612626a7859732e4bdedd644885fa510e50c5bafd88a31b921696f33.",
+      "bulk_mobility": "The fixture constant mu_channel (0.05 m^2/Vs) replaces the Klaassen bulk term, so the surface terms are the only added physics. No velocity saturation. Holes unchanged (constant).",
+      "literature": "Darwish, Bernstein, Wu, Ward, Burt, Jacobs, 'An improved electron and hole mobility model for general purpose device simulation', IEEE Trans. Electron Devices 44(9), 1529 (1997) (the Lucent surface-mobility form implemented by DEVSIM). The formulation originates with Lombardi et al., IEEE Trans. CAD 7(11), 1164 (1988). Neither paper was re-read for this registration; the values used are the DEVSIM shipped defaults, not values retyped from the papers.",
+      "independence_statement": "The model and its parameters are fixed here, before any run, from an existing library; they are not chosen or adjusted to produce a peak at a particular Vg. The model was developed for bulk silicon MOS and is applied to a 10 nm double-gate film as a classical fixture, not calibrated to any device."
+    },
+    "sweep": {"vds_V": 0.05, "vg_grid_V": {"start": 0.0, "stop": 2.5, "step": 0.05, "n_points": 51}, "gm_fit_window_points": 5, "note": "The wide window is registered so the peak criterion does not depend on a pilot. High Vg is unphysical for a 1.5 nm oxide (no gate leakage or reliability model) and is used only to span the gm peak of this fixture."},
+    "extractors": "tcad/devsim/mosfet_zy_extract.py unchanged (max-gm linear extrapolation, window 5; constant-current at the parent I0 normalisation)",
+    "checks": [
+      "d1: max-gm extraction status OK on the mobility fixture (interior peak, no gap adjacent)",
+      "d2: peak margin: fit window start >= 0.2 V and fit window end <= 2.3 V",
+      "d3: extraction fit residual (RMS of (Id - fit)/max|Id| in the window) <= 0.02",
+      "d4: control, constant-mobility device on the same sweep: max-gm status AMBIGUOUS (shows the mobility model, not the extended window, creates the peak)",
+      "d5: all 51 + 51 points converged"
+    ],
+    "informational_not_pass_fail": ["Vth_max-gm and Vth_constant-current on the mobility fixture and their difference", "mobility reduction ratio at Vg = 1.1 V versus the constant-mobility device"]
+  }
+}
