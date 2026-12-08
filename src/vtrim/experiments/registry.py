@@ -84,8 +84,8 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             "vtrim.experiments.e08:run",
             is_fixture=True,
             notes=(
-                "E08 mapping_status: unvalidated_mapping, inherited from E07 (route P, #52, did not "
-                "pass for single-sided films)",
+                "E08 mapping_status: unvalidated_mapping, inherited from E07 (route P, #52, "
+                "did not pass for single-sided films)",
                 "E08 V1/V2 inherit the small-signal F1 K-map error (about 13% at +1 uC/cm2 for "
                 "single-sided films, #52; a DEVSIM large-signal M1 map is planned, #56); reach and "
                 "tolerance are built from k_n, so it rescales the pass/fail threshold itself",
