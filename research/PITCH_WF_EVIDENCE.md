@@ -42,7 +42,9 @@ Count: 8 sources read in full text or the relevant tables contribute numbers (Le
 - **IRDS.** The 2022 More Moore text states qualitatively that spacing between stacked devices "needs to kept smaller" while leaving "adequate space for the gate dielectric and Vt-tuning work function metals" (Sec. 4.2.7). It gives no number in the extracted text. Tables embedded as images were not checked, so a numeric IRDS pitch is **unverified, not absent**.
 - **Lower bound.** The dielectric alone needs 2*2.337 = 4.67 nm of open space. With the 7 nm imec space the pitch is 12 nm and the metal fill is 2.3 nm; whether that works as a work-function metal is not established here.
 
-**Proposal.** Nominal 1.5e-8 m, `assumed` (literature-anchored: 5 nm sheet plus 10 nm space from three independent TCAD or demonstration sources). Cross-check: config-derived 1.567e-8 m, within 0.7 nm. Sensitivity range 1.2e-8 to 2.0e-8 m (low end from 5 nm + 7 nm imec space; the config's current 1.3e-8 low bound would exclude it). Enforce pitch >= t_sheet + 2*t_ox + minimum metal fill in the mesh builder.
+**Proposal.** Nominal 1.5e-8 m, `assumed` (literature-anchored: 5 nm sheet plus 10 nm space; Lee, Kuang and Loubet share one convention, so they are not three independent confirmations). Cross-check: config-derived 1.567e-8 m, within 0.7 nm. Sensitivity range 1.2e-8 to 2.0e-8 m (low end from 5 nm + 7 nm imec space, where Horiguchi's reference planes for "spacer" are undefined, so 1.2e-8 is itself uncertain; the config's current 1.3e-8 low bound would exclude it). Enforce pitch >= t_sheet + 2*t_ox + minimum metal fill in the mesh builder.
+
+**Caveat on definitions.** Lee's TSP and Kuang's "vertical channel space" were not verified as open gaps. Kuang's text never defines it, and Lee's page text could not be retrieved. If either is a center-to-center pitch, the 15 nm pitch derived from them is wrong. Cheng's 9 nm and Horiguchi's 13 to 7 nm also lack verified reference planes.
 
 **Caveat.** Most sources are TCAD inputs, not measurements. No source here reports a measured sheet pitch for a CFET stack with a 2.3 nm dielectric.
 
@@ -70,6 +72,7 @@ Count: 8 sources read in full text or the relevant tables contribute numbers (Le
 - Nominal 4.5 V, `assumed`: a generic TiN effective WF consistent with Xu UPS (4.50), Kola (4.45), the lower half of Calzolari's 4.7 typical, and the middle of the experimental C-V range.
 - Alternate for a matched comparison with V1/V2: 4.15 V, so B2 and V1 differ only by the polar versus nonpolar film. This is the value already wired for V1.
 - Sensitivity range 4.15 to 4.85 V (adds TaN 4.6 and W 4.84 abstract-only values). The config's current sweep of 4.0 to 4.8 V does not cover W at 4.84.
+- The ceiling of 4.85 V deliberately excludes the ab initio TiN value of 5.0 V (Prodhomme). That value is for a defect-free ideal stack, the authors state real values are usually at or below 5 eV, and measured C-V spreads end at 4.9 eV, so it is an upper idealisation, not a plausible process value.
 - Run only differences between B2 and V1 or V2 as results. Absolute flat-band voltage needs the calibration listed as open in ASSUMPTIONS A-050.
 
 ## Not verified / open
