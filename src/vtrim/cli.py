@@ -26,7 +26,8 @@ from vtrim.execution.probes import ProbeResult, run_probes
 from vtrim.execution.rundir import RunDirectory
 from vtrim.execution.runtime import simulator_runtime
 from vtrim.execution.seeds import sample_seed
-from vtrim.experiments.registry import EXPERIMENTS
+from vtrim.experiments.registry import EXPERIMENTS, ExperimentSpec
+from vtrim.experiments.sweep import SweepError, grid, parse_axes
 
 SNAPSHOT_MANIFEST = REPO_ROOT / "tests" / "snapshots" / "manifest.json"
 _CLI_FLAGS = {
@@ -166,17 +167,39 @@ def cmd_run(args: argparse.Namespace) -> int:
     if exp is None:
         print(f"unknown experiment {args.experiment!r}; see `vtrim list`", file=sys.stderr)
         return 2
+    try:
+        axes = parse_axes(args.set or [], args.sweep or [], exp.sweepable, exp.experiment_id)
+        rc = _resolve(args)
+        runtime = simulator_runtime(rc)
+    except (SweepError, ExecutionConfigError, ValueError) as exc:
+        print(f"config error: {exc}", file=sys.stderr)
+        return 2
+    points = grid(axes)  # one empty point for a plain run
+    sweep = (
+        {"axes": axes, "n_points": len(points), "design": "one run per grid point"}
+        if len(points) > 1 or args.sweep
+        else None
+    )
+    codes = []
+    for i, point in enumerate(points):
+        info = None if sweep is None else {**sweep, "point_index": i}
+        codes.append(_run_point(args, exp, rc, runtime, point, info))
+    return max(codes, key=lambda c: (c != 0, c))
+
+
+def _run_point(
+    args: argparse.Namespace,
+    exp: ExperimentSpec,
+    rc: ResolvedConfig,
+    runtime: SimulatorRuntime,
+    overrides: dict[str, float],
+    sweep: dict[str, Any] | None,
+) -> int:
     cfg = (
         Path(args.config)
         if args.config
         else REPO_ROOT / f"configs/experiments/{exp.experiment_id}.yaml"
     )
-    try:
-        rc = _resolve(args)
-        runtime = simulator_runtime(rc)
-    except (ExecutionConfigError, ValueError) as exc:
-        print(f"config error: {exc}", file=sys.stderr)
-        return 2
     n_samples = args.samples if args.samples is not None else 1
     manifest = RunManifest(
         experiment_id=exp.experiment_id,
@@ -197,22 +220,26 @@ def cmd_run(args: argparse.Namespace) -> int:
     assert isinstance(results_dir, Path)
     try:
         with RunDirectory.create(results_dir, manifest) as run:
+            experiment_config: dict[str, Any] = {"name": cfg.name, "sha256": manifest.config_sha256}
+            if overrides:
+                experiment_config["overrides"] = {
+                    k: {"value": v, "unit": exp.sweepable[k]} for k, v in overrides.items()
+                }
+            if sweep is not None:
+                experiment_config["sweep"] = sweep
             run.write_config(
                 {
                     "execution": {
                         k: v.model_dump(mode="json") for k, v in rc.as_settings().items()
                     },
-                    "experiment_config": {
-                        "name": cfg.name,
-                        "sha256": manifest.config_sha256,
-                    },
+                    "experiment_config": experiment_config,
                     "seed": args.seed,
                     "samples": n_samples,
                 }
             )
             final = _run_jobs(
                 run, exp.experiment_id, exp.target, exp.aggregate, n_samples, args.seed, rc,
-                runtime,
+                runtime, dict(overrides),
             )  # fmt: skip
     except Exception as exc:  # RunDirectory already wrote a failed manifest with the error
         print(f"{exp.experiment_id}: run crashed: {type(exc).__name__}: {exc}", file=sys.stderr)
@@ -243,6 +270,7 @@ def _run_jobs(
     master_seed: int,
     rc: ResolvedConfig,
     runtime: SimulatorRuntime,
+    inputs: dict[str, Any] | None = None,
 ) -> RunManifest:
     if target is None:
         return run.finish(
@@ -261,7 +289,12 @@ def _run_jobs(
         handles = []
         for i in range(n_samples):
             spec = JobSpec(
-                experiment_id, i, target, {}, sample_seed(master_seed, i), runtime.timeout_s
+                experiment_id,
+                i,
+                target,
+                dict(inputs or {}),
+                sample_seed(master_seed, i),
+                runtime.timeout_s,
             )
             run.log_event("job_submitted", job_id=spec.job_id)
             handles.append(executor.submit(spec))
@@ -323,6 +356,14 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--config")
     r.add_argument("--seed", type=int, default=42)
     r.add_argument("--samples", type=int)
+    r.add_argument(
+        "--set", action="append", metavar="KEY=VALUE",
+        help="override a sweepable parameter (SI value); repeatable",
+    )  # fmt: skip
+    r.add_argument(
+        "--sweep", action="append", metavar="KEY=START:STOP:N",
+        help="sweep a parameter over N points; one run per grid point; repeatable",
+    )  # fmt: skip
     r.set_defaults(fn=cmd_run)
     rp = sub.add_parser("reproduce", help="reproduce a run from its manifest")
     rp.add_argument("--manifest", required=True)

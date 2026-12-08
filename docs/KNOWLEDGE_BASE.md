@@ -61,7 +61,7 @@ All outputs are synthetic fixtures unless stated otherwise. Fidelity labels are 
 | `execution` (L3: config, executor, run directory, seeds) | Built; serial and `ProcessExecutor` (spawn, serial-identical results), reachable via `--executor process --max-workers N` (#45, #50) | n/a | `tests/unit/test_execution_run.py` |
 | `apps/demo` | Streamlit placeholder | n/a | none |
 
-Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. `vtrim run E07` is an F0 fixture on the unvalidated F1-informed K to dVth mapping: 29/30 samples converged, median abs offset 1.24 mV (#46). The route-P check (#52) has run and G3 is not met. E08 is not merged (in progress elsewhere); E09 and E10 are unbuilt.
+Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. `vtrim run E07` is an F0 fixture on the unvalidated F1-informed K to dVth mapping: 29/30 samples converged, median abs offset 1.24 mV (#46). The route-P check (#52) has run and G3 is not met. `vtrim run E01` (gate capacitance and field, 3-level mesh study) and `vtrim run E03` (K matrix with GCI gate) are F1 fixtures with assumed permittivities. `vtrim run <E> --set key=value` / `--sweep key=start:stop:n` override the assumed inputs each experiment declares in `ExperimentSpec.sweepable` (one run per grid point; overrides recorded in `config.json`). E08 is not merged (in progress elsewhere); E09 and E10 are unbuilt.
 
 ## 5. Fidelity classes and the evidence ladder
 
