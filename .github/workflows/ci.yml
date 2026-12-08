@@ -57,10 +57,17 @@ jobs:
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
       OPENBLAS_CORETYPE: Haswell
+      # On AVX-512 runners, glibc's AVX-512 routines leave register state that makes CPython's
+      # float-to-string code raise a spurious FE_INVALID, which DEVSIM then reports as
+      # "Uncaught FPE". Disabling only those glibc code paths removes it.
+      # See docs/software/DEVSIM_FPE.md.
+      GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX512F,-AVX512VL,-AVX512BW,-AVX512DQ,-AVX512CD
       VTRIM_REFERENCE_ENV: "1"
       VTRIM_REQUIRE_TCAD: "1"
     steps:
       - uses: actions/checkout@v4
+      - name: Record runner CPU (the DEVSIM FPE issue is CPU-dependent)
+        run: lscpu | grep -E 'Model name' || true
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
