@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from vtrim.core.results import Fidelity
-from vtrim.experiments import e01, e03, e07, e08
+from vtrim.experiments import e01, e03, e07, e08, e09
 
 
 @dataclass(frozen=True)
@@ -153,6 +153,21 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             "Reliability sensitivity",
             "Drift, temperature, disturb, endurance scenarios",
             "B",
+            "vtrim.experiments.e09:run",
+            is_fixture=True,
+            notes=(
+                "E09 mapping_status: unvalidated_mapping, inherited from E07/E08; scenarios are "
+                "assumed sensitivity inputs (A-018), not fitted models; no lifetime claim",
+                "E09 retention is a fractional polarization loss; elapsed time is a label, there "
+                "is no kinetic law (Q-FE-07)",
+                "E09 read disturb is quasi-static only; the time-dependent part is unavailable "
+                "(HZO switching-time law, H-10), reported as None, not zero",
+                "E09 temperature and endurance scenarios are not implemented",
+                "E09 fidelity is F1-informed F0 on E07's synthetic trim plant; not a device "
+                "prediction and not experiment evidence",
+            ),
+            aggregate="vtrim.experiments.e09:aggregate",
+            sweepable=e09.SWEEPABLE,
         ),
         ExperimentSpec(
             "E10", "Baseline comparison", "B0/B1/B2/V1/V2/oracle, metrics and tradeoffs", "E"
