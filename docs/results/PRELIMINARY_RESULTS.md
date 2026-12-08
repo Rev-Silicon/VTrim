@@ -1,6 +1,6 @@
 # Preliminary results
 
-> **Preliminary, not final, not production.** Every number below is **F0 / F1-informed, `is_fixture: true`**, from **assumed parameters** (H-10 proposal inputs), and E07 additionally carries **`unvalidated_mapping`** (K to dVth mapping unvalidated; route P fails for a single film, #52). No number here is a device prediction, an experimental result or evidence for any project claim. Run ids, commands and manifest hashes: [PRELIMINARY_RUN_LOG.md](PRELIMINARY_RUN_LOG.md). Plan: [PRELIMINARY_PLAN.md](PRELIMINARY_PLAN.md). The exploratory hypotheses (6.1%, 7.3%, 10 to 50 mV) are not used.
+> **Preliminary, not final, not production.** Every number below is **F0 / F1-informed, `is_fixture: true`**, from **assumed parameters** (H-10 proposal inputs), and E07 additionally carries **`unvalidated_mapping`** (K to dVth mapping unvalidated; route P fails for a single film, #52). Merged #52 (route P) found the small-signal K-map about 13% off at 1 µC/cm² for single-sided films (draft #56 has a DEVSIM large-signal fix for the z–y gate stack); the 103.2 mV trim range and 4.13 mV tolerance derive from that K, so every mV figure scales with this error. No number here is a device prediction, an experimental result or evidence for any project claim. Run ids, commands and manifest hashes: [PRELIMINARY_RUN_LOG.md](PRELIMINARY_RUN_LOG.md). Plan: [PRELIMINARY_PLAN.md](PRELIMINARY_PLAN.md). The exploratory hypotheses (6.1%, 7.3%, 10 to 50 mV) are not used.
 
 ## Scope
 
@@ -8,7 +8,7 @@ Only E06 and E07 have a `vtrim run` target. E01 and E03 have none, E02/E04/E05/E
 
 ## E07 closed-loop calibration (F1-informed F0, fixture, unvalidated_mapping, assumed parameters)
 
-Synthetic hysteron plant (400 relays), CF-ISPP controller, 60-pulse budget, F0 linear surrogate readout (no ngspice). Trim range 103.2 mV (from the unvalidated K and assumed P_max), stop tolerance 4.13 mV, mismatch sigma 30% of range, readout noise 0.5% of range (all assumed). Mapping GCI (fine grid) 0.96%, under the 2% limit. These milli-volt values are properties of this synthetic scenario, not predictions.
+Synthetic hysteron plant (400 relays), CF-ISPP controller, 60-pulse budget, F0 linear surrogate readout (no ngspice). Trim range 103.2 mV (from the unvalidated K and assumed P_max), stop tolerance 4.13 mV, mismatch sigma 30% of range, readout noise 0.5% of range (all assumed). Mapping GCI (fine grid) 0.96%, under the 2% limit. These milli-volt values are properties of this synthetic scenario, not predictions. Merged #52 (route P) found the small-signal K-map about 13% off at 1 µC/cm² for single-sided films (draft #56 has a DEVSIM large-signal fix for the z–y gate stack); the 103.2 mV trim range and 4.13 mV tolerance derive from that K, so every mV figure scales with this error.
 
 Per seed (200 samples each; failures stay in every denominator; |offset| is the independent verify read):
 
@@ -52,7 +52,7 @@ Reference split at +10 mV input is 1.000 V (rail-to-rail, a decision check, not 
 
 | experiment | measured wall per sample | notes |
 |---|---|---|
-| E07 | about 0.35 to 0.75 s wall at 6 worker processes (70 to 150 s per 200 samples; mean of four timed runs 0.51 s), so roughly 2 to 4.5 core-seconds per sample | machine was shared; each sample rebuilds the mapping (mesh levels 4/8/16) |
+| E07 | about 0.35 to 0.75 s wall at 6 worker processes (70 to 150 s per 200 samples; mean of four timed runs 0.51 s; seed 4 wall time was not captured, so the mean uses four timed runs), so roughly 2 to 4.5 core-seconds per sample | machine was shared; each sample rebuilds the mapping (mesh levels 4/8/16) |
 | E06 | 26 to 27 s per run including start-up (deterministic, one run is the whole experiment) | needs ngspice (WSL only here) |
 
 E07 scales to a production campaign: 10^4 samples would take about 1.5 hours on 6 workers at the measured rate (extrapolation, not measured). E06 does not scale in samples (deterministic). A production E07 would still be a fixture run until the mapping is validated, the plant is calibrated and H-10 inputs are reviewed; production is not authorized. Not covered: E01 to E05 and E08 to E10 (not runnable or not built).
