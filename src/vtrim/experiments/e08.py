@@ -54,6 +54,10 @@ CHANNEL_AREA_M2 = 16e-9 * 16e-9  # W*L of configs/devices V1 (assumed) for the i
 LABELS = {
     **e07.LABELS,
     "experiment": "E08",
+    "rerun": "re-run when the M1 large-signal K map lands (#56); V1/V2 inherit the small-signal "
+    "K-map error (about 13% at +1 uC/cm2, single-sided, #52), which rescales reach and tolerance",
+    "ub_note": "UB is trivially 0 / 100% (|m| > R is a 3.3 sigma event; no read noise on UB post); "
+    "not a result",
     "a_vt": "assumed scenario (A-036, Q-DEV-01); sigma_mismatch = SIGMA_MM_FRAC * trim range, "
     "never a measured value",
     "paired": "same latent mismatch draw for every variant; noise keyed by (sample, variant)",

@@ -1,8 +1,8 @@
 # VTrim knowledge base
 
-> **Status: v0.1, 5 Dec 2026. Index and source of truth for agents and contributors.** It points to the detailed docs and does not replace them. When this page and a linked doc disagree, the linked doc wins; fix this page in the same PR.
+> **Status: v0.1, updated 7 Dec 2026. Index and source of truth for agents and contributors.** It points to the detailed docs and does not replace them. When this page and a linked doc disagree, the linked doc wins; fix this page in the same PR.
 
-**Honest summary (audit of 2026-12-05).** No VTrim scientific result exists. Every artifact is a synthetic fixture. Of the 64 values in `configs/**`, 57 now carry H-10 proposal inputs (45 assumed, 10 derived, 2 literature; none is measured or calibrated) and 7 remain `unresolved`. Nothing here is experimental validation.
+**Honest summary (2026-12-07).** No VTrim scientific result exists. Every artifact is a fixture or an assumed-input scenario. Production runs are not authorized ([PRODUCTION_READINESS.md](PRODUCTION_READINESS.md)). Of the 64 values in `configs/**`, 57 now carry H-10 proposal inputs (45 assumed, 10 derived, 2 literature; none is measured or calibrated) and 7 remain `unresolved`. Nothing here is experimental validation.
 
 ## 1. Motivation and hypotheses
 
@@ -35,7 +35,7 @@ B0 vs B1 separates the geometry penalty. V1 vs B1 isolates the retained-polariza
 
 1. **Program.** A pulse on the trim electrode sets HZO polarization P (F0 Preisach relay model: [physics/FERROELECTRIC.md](physics/FERROELECTRIC.md)).
 2. **Couple.** Electrostatics gives a coupling matrix K from each trim electrode to the n and p channel potentials (F1 solver: [physics/ELECTROSTATICS.md](physics/ELECTROSTATICS.md)). K is a channel-potential leverage, not a threshold shift.
-3. **Map.** A compact model turns the potential change into a signed ΔVth (Vth_p < 0). Today this is a labeled pure-Vth-shift surrogate (A-058). **The K to ΔVth mapping is not built** and is not validated against DEVSIM ([physics/COMPACT_MODEL.md](physics/COMPACT_MODEL.md)).
+3. **Map.** A compact model turns the potential change into a signed ΔVth (Vth_p < 0). Today this is a labeled pure-Vth-shift surrogate (A-058). An F1-informed K to ΔVth mapping is built (#42, `unvalidated_mapping`). It is not validated: route P (#52) fails for a single film ([software/ROUTE_P.md](software/ROUTE_P.md)) ([physics/COMPACT_MODEL.md](physics/COMPACT_MODEL.md)).
 4. **Measure.** ngspice simulates the sense amplifier and measures offset.
 5. **Verify and repeat.** A controller that sees observations only chooses the next pulse; the dashed feedback edge in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -49,18 +49,19 @@ All outputs are synthetic fixtures unless stated otherwise. Fidelity labels are 
 | `device` (geometry, mesh) | Region-tagged B0/B1/V1 meshes; no sourced dimensions; `materials.py` is a stub | n/a | `tests/unit/test_device_mesh.py` |
 | `electrostatics` F1 finite-volume solver (`backends/f1_fv.py`, `poisson.py`) | Built. Solves Poisson with prescribed bound (polarization) and free charge sources, not self-consistent with the ferroelectric; no mobile carriers (A-002, A-048) | F1 | `tests/physics/test_parallel_plates.py`, `test_polarization.py` |
 | `electrostatics/coupling*.py` (K, mesh study) | K extraction built. Mesh convergence observed on the synthetic V1 fixture only. Not mapped to ΔVth (`coupling.py:3-9`) | F1 | `tests/physics/test_coupling.py` |
-| `electrostatics/backends/{devsim_solver,tcad_import,scipy_solver}.py` | Stubs. DEVSIM and Gmsh are optional extras, not installed | none | none |
+| `electrostatics/kvth_mapping` (K to ΔVth, #42) | Built. dVth = -diag(alpha_g)^-1 K_psi dP for n and p; `unvalidated_mapping`; area-mean psi only; linear F1, no screening | F1-informed | `tests/physics/test_kvth_mapping.py` |
+| `electrostatics/backends/{devsim_solver,tcad_import,scipy_solver}.py` | Stubs for the adapters. DEVSIM and Gmsh stay optional extras. DEVSIM studies run as scripts in `tcad/devsim/` on fixture parameters: z–y MOSFET 13/17 (#39), follow-ups 11/15 (#51), route P: A11 single-film FAIL (6.7 mV residual vs 2.6 mV limit); all other route-P checks pass (ROUTE_P.md); G3 not met (#52). Failed checks are reported. The tcad CI job uses a glibc AVX-512 workaround (#48); the Gmsh preflight rejects invalid meshes and flags obtuse triangles (#44) | F0 (fixture, classical) | `tests/unit/test_devsim_mosfet_zy_deviations.py`, `docs/software/` |
 | `ferroelectric` (Preisach relay) | Built, unfitted, no real HZO parameters. `nls_deterministic` is implemented but non-accumulating (each pulse evaluated from age zero; `preisach.py` docstring). Accumulation, `nls_stochastic` and depolarization deferred. `landau.py` stub | F0 | `tests/physics/test_ferroelectric.py` |
 | `compact` | Stubs; level-1 DC sweep only for E04 | F0 | none |
 | `circuit` (ngspice runner, inverter, StrongARM) | Built. Real ngspice 45.2 in CI; level-1 cards are synthetic. Topology and sizing assumed (A-059, H-08) | F0 | `tests/unit/test_strongarm.py`, `test_ngspice_circuit.py` |
-| `calibration` | CF-ISPP controller (single electrode), E07 and E08 small cases | unit tests, F0 fixture plant | none |
+| `calibration` | CF-ISPP controller (single electrode); E07 and E08 run on an F0 fixture plant (#46) | F0 | `tests/unit/test_e07.py` |
 | `reliability` (retention, endurance, variability) | Stubs (E09 unbuilt) | none | none |
 | `analysis` | Stubs. Matplotlib is declared but unused | none | none |
-| `experiments` | Registry and `e06.py` built; `runner.py`, `monte_carlo.py`, `baselines.py`, `sensitivity.py` are stubs | F0 | `tests/unit/test_e06_run.py` |
-| `execution` (L3: config, executor, run directory, seeds) | Built; serial and `ProcessExecutor` (spawn, serial-identical results) | n/a | `tests/unit/test_execution_run.py` |
+| `experiments` | Registry, `e06.py` and `e07.py` built; E08 not merged; `runner.py`, `monte_carlo.py`, `baselines.py`, `sensitivity.py` are stubs | F0 | `tests/unit/test_e06_run.py` |
+| `execution` (L3: config, executor, run directory, seeds) | Built; serial and `ProcessExecutor` (spawn, serial-identical results), reachable via `--executor process --max-workers N` (#45, #50) | n/a | `tests/unit/test_execution_run.py` |
 | `apps/demo` | Streamlit placeholder | n/a | none |
 
-Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. `vtrim run E07` is an F0 fixture on the unvalidated F1-informed K to dVth mapping (re-run after the Dec 27 route-P check). `vtrim run E08` is an F0 fixture of the same kind: the six variants share one mismatch draw per sample (paired), on an assumed A_VT scenario; development runs only. E09–E10 are unbuilt.
+Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. `vtrim run E07` is an F0 fixture on the unvalidated F1-informed K to dVth mapping: 29/30 samples converged, median abs offset 1.24 mV (#46). The route-P check (#52) has run and G3 is not met. `vtrim run E08` (#57) is an F0 fixture of the same kind (six variants, one shared mismatch draw per sample, assumed A_VT scenario; development runs only). Caveat: V1/V2 inherit the small-signal F1 K-map error. Route P (#52) found it about 13% off at +1 uC/cm2 for single-sided films, and a DEVSIM large-signal map (M1, draft #56) is planned as a lookup for E07/E08. Reach and tolerance are built from k_n, so the error rescales the pass/fail threshold itself. E09 and E10 are unbuilt.
 
 ## 5. Fidelity classes and the evidence ladder
 
@@ -107,10 +108,10 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 |---|---|---|
 | E01 electrostatics | sourced geometry and permittivities | H-10, Q-DEV-02, Q-FE-02 |
 | E02 FE model | sourced HZO parameters | H-10, Q-FE-05 |
-| E03 coupling | E01, E02, K to ΔVth mapping | mapping unscheduled; DEVSIM reference (not installed) |
+| E03 coupling | E01, E02, K to ΔVth mapping | mapping unvalidated; single-film route P fails (#52) |
 | E04–E05 transistor, inverter | model cards | Q-CIR-02, Q-CIR-03 (level-1 synthetic today) |
 | E06 sense amp | topology | H-08 |
-| E07 calibration | E03 mapping, E06 | H-08, H-10 |
+| E07 calibration | E03 mapping, E06 | built on an F0 plant (#46); H-08, H-10 for anything beyond a fixture |
 | E08 paired Monte Carlo | E07, A_VT scenario | A-036, Q-DEV-01 |
 | E09 reliability | retention scenarios | Q-FE-07 |
 | E10 baselines | E08, E09 | H-06 (thresholds) |
@@ -165,12 +166,12 @@ Priorities, in order: **physical accuracy, scientific validity, numerical verifi
 |---|---|---|
 | E01 | Electrostatic field and capacitance on CFET cross-sections, with mesh study | F1 solver and fixtures; sourced geometry pending |
 | E02 | Ferroelectric state from pulse history | F0 relay model |
-| E03 | Coupling matrix K and its mapping to ΔVth | K on fixture; mapping not built |
+| E03 | Coupling matrix K and its mapping to ΔVth | K on fixture; mapping built, unvalidated (#42); G3 not met (#52) |
 | E04 | Transistor characteristics with trim shift | level-1 DC sweep |
 | E05 | Inverter reference circuit | real ngspice, synthetic cards |
 | E06 | StrongARM offset measurement | F0 fixture |
-| E07 | Closed-loop calibration under a pulse budget | unbuilt |
-| E08 | Paired Monte Carlo across variants | built (F0 fixture, unvalidated_mapping, development runs only) |
+| E07 | Closed-loop calibration under a pulse budget | built, F0 fixture plant (#46) |
+| E08 | Paired Monte Carlo across variants | built (#57; F0 fixture, unvalidated_mapping, development runs only) |
 | E09 | Retention, drift and read-disturb scenarios | unbuilt |
 | E10 | Baseline comparison (B0/B1/B2/V1/V2/UB) and overhead | unbuilt |
 
@@ -197,6 +198,7 @@ If an item on this list cannot be done, the corresponding claim is dropped or do
 
 ## 9. Setup, references, diagrams and figures
 
+- Production readiness report (Phase 4): [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md). Production runs are not authorized.
 - Setup (Windows, WSL2, Linux, container): [SETUP.md](SETUP.md). Check command: `uv run --locked python scripts/check.py`.
 - References: [REFERENCES.md](REFERENCES.md), [research/references.bib](../research/references.bib). Prior art: [PRIOR_ART.md](PRIOR_ART.md). Industry: [INDUSTRY_RELEVANCE.md](INDUSTRY_RELEVANCE.md). Process: [PROCESS_INTEGRATION.md](PROCESS_INTEGRATION.md).
 - Mermaid diagrams live inline in [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and this page.
@@ -225,8 +227,8 @@ Any figure that shows a result must carry the run id, config hash, fidelity leve
 | [0002](decisions/0002-interface-v0.1-freeze.md) | Pre-freeze corrections to interfaces v0.1 | proposed; amended by 0003 |
 | [0003](decisions/0003-interface-v0.1-signoff.md) | Sign-off of interfaces v0.1 (adapter architecture) | accepted by project lead, 2026-12-04 |
 | [0004](decisions/0004-execution-environment.md) | Execution environment and layers L0–L3 | proposed, rev. 2; direction approved by project lead 2026-12-04 |
-| 0005 | Contract v0.2 | planned, in another workstream |
-| 0006 | Transport dimensionality (transverse vs longitudinal) | planned, in another workstream |
+| [0005](decisions/0005-contract-v0.2-proposal.md) | Contract v0.2 proposal | see file for status |
+| [0006](decisions/0006-transport-dimensionality.md) | Transport dimensionality (transverse vs longitudinal); follow-ups (a)–(d) added in #51 | see file for status |
 
 ## 11. Human approval gates
 
@@ -241,8 +243,8 @@ Any figure that shows a result must carry the run id, config hash, fidelity leve
 | G0 | Dec 8 | Participation, abstract, team, mentor and AI/IP policy clarified | open (H-01, H-02, H-03) |
 | G1 | Dec 12 | Scaffold, interfaces, schemas, fixtures, registry, tool check | contract frozen; owners pending (H-05) |
 | G2 | Dec 20 | Solver benchmark, FE unit tests, reference inverter and sense amp | built; waits on H-08 |
-| G3 | Jan 3 | Coupling sensitivity, compact mapping, pulse controller | not started |
-| G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, baselines | not started |
+| G3 | Jan 3 | Coupling sensitivity, compact mapping, pulse controller | **not met**: mapping unvalidated; route P single-film fails (#52) |
+| G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, baselines | not met; E08 in progress, E09 and E10 unbuilt |
 | G5 | Jan 18 | Demo on verified artifacts, claims mapped to evidence, mentor review | not started |
 | G6 | Jan 21–24 | Freeze, clean-checkout rerun, pitch, slides, submit | not started |
 
@@ -259,8 +261,9 @@ Full criteria: [ROADMAP.md](ROADMAP.md). Submission is due 24 Jan 2027. The Stag
 | Topology, tier order, trim segmentation | G2 and E06 final form | H-08 |
 | Compute platform | Where long runs happen | H-09 |
 | 7 of 64 config values unresolved; the other 57 are H-10 proposal inputs (assumed, derived or literature) | E01–E03, E08 stay scenario-only | H-10 |
-| No DEVSIM reference transistor | K to ΔVth mapping cannot be checked | not installed; see [SOFTWARE_STACK.md](SOFTWARE_STACK.md) |
-| K to ΔVth mapping unscheduled before this plan | E07 cannot start | [ROADMAP.md](ROADMAP.md) |
+| DEVSIM reference is a fixture with failed checks; route P fails for a single film | K to ΔVth mapping stays unvalidated; G3 not met | #39, #51, #52 |
+| HZO switching time constant (model form) and `sheet_pitch` unresolved | E08, E09 stay scenario-only | H-10 |
+| E08–E10 not merged | No Monte Carlo, reliability or baseline results | [ROADMAP.md](ROADMAP.md) |
 
 ## 14. Rule for contributors
 

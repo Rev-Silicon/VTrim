@@ -2,9 +2,9 @@
 
 Workstreams run in parallel. **Physics validation is the critical path.** The last six days are reserved for freeze, review and delivery. For a plain-language version, see [briefs/00](../briefs/00_project_overview.md).
 
-## Status board (updated 2026-12-05, audit)
+## Status board (updated 2026-12-07)
 
-**Audit facts.** No VTrim scientific result exists; every artifact is a synthetic fixture. The F1 solver is verified on 1D-exact cases. K_psi is mesh-convergent on a synthetic fixture only and is not mapped to ΔVth. DEVSIM and Gmsh are declared optional extras and are not installed. See [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md), [SCIENTIFIC_RISKS.md](SCIENTIFIC_RISKS.md) and [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVIDENCE.md).
+**Status facts (2026-12-07).** No VTrim scientific result exists; every artifact is a fixture or an assumed-input scenario. The F1 solver is verified on 1D-exact cases. K_psi is mesh-convergent on a synthetic fixture. An F1-informed K to ΔVth mapping exists (#42) but is `unvalidated_mapping`. DEVSIM and Gmsh remain optional extras; DEVSIM reference studies (#39, #51, #52) ran on fixture parameters. Route P did not pass G3 (single-film mapping fails, #52). Production runs are not authorized: see [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md). See [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md), [SCIENTIFIC_RISKS.md](SCIENTIFIC_RISKS.md) and [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVIDENCE.md).
 
 ### Milestone readiness
 | Gate | Due | Readiness | Remaining |
@@ -20,7 +20,7 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | 2 Reference snapshots, contract, FE/ES/circuit migrations | Dec 5–9 | ✅ done Dec 5 (#9–#13) | — |
 | 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | ✅ done Dec 5 (#15–#17); `ProcessExecutor` added later (parallel, serial-identical) | Phase 2 |
 | 4 E06 StrongARM sense amplifier | Dec 10–19 | ◐ built Dec 5 (#19, #20); awaiting H-08 topology confirmation | frozen contract ✅, executor ✅ |
-| 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | upcoming | E06, the K→ΔVth compact mapping, sourced parameters (H-10) |
+| 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | ◐ E07 built (#46, F0 fixture plant, unvalidated mapping); E08 in progress and not merged; E09, E10 not started | E06 ✅, K→ΔVth mapping (interim, unvalidated), sourced parameters (H-10) |
 | 6 Research dashboard | Jan 4–15 | upcoming | executor and manifests ✅, real artifacts |
 | 7 Freeze and submit | Jan 18–24 | upcoming | all |
 
@@ -39,6 +39,18 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | #18 | Status board: Phase 3 complete | merged |
 | #19 | E06 StrongARM netlist, rail-to-rail decision readout, bisection offset search (F0, topology assumed, A-059) | merged |
 | #20 | E06 wired into `vtrim run`: reference waveforms, offset metrics, registry-declared fidelity/fixture labels, typed target output | merged |
+| #39 | z–y DEVSIM double-gate MOSFET reference (ADR 0006 step 1): 13/17 pre-registered checks pass, 4 fail, reported | merged |
+| #40 | DEVSIM polarized-stack verification (fixed polarization across both film faces) | merged |
+| #41 | Configs wired from lead-approved H-10 inputs (54 values) | merged |
+| #42 | F1-informed K→ΔVth mapping, `unvalidated_mapping` | merged |
+| #47 | OPEN_QUESTIONS: H-10 adoption status recorded | merged |
+| #43, #44 | OSDI build scratch cleanup and native header check; Gmsh obtuse-angle preflight (rejects invalid or unsupported meshes) | merged |
+| #45, #50 | `ProcessExecutor` (parallel, serial-identical results); `--executor process` made reachable from the CLI | merged |
+| #46 | E07 closed-loop calibration on an F0 fixture plant and the unvalidated mapping; 29/30 converged, median abs offset 1.24 mV; post-hoc deviations documented in METHODOLOGY.md | merged |
+| #48 | CI workaround for a spurious DEVSIM FPE on AVX-512 runners | merged |
+| #49, #53 | HZO Ec+, Ec−, Ps evidence, then wired into configs as `assumed`; 57 of 64 values wired, 7 unresolved | merged |
+| #51 | Pre-registered follow-ups (a)–(d) to #39: 11/15 pass, 4 fail, reported | merged |
+| #52 | Route P (fixed-polarization HZO film in the z–y MOSFET): A11 single-film FAIL (6.7 mV residual vs 2.6 mV limit); all other route-P checks pass (ROUTE_P.md); **G3 not met** | merged |
 | `docs/q-cir-01` | Q-CIR-01 answer (researcher role) | local branch, not pushed |
 
 ### Experiments
@@ -48,17 +60,18 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 |---|---|---|
 | E01 electrostatics | F1 solver and adapter; fixtures pass; sourced geometry and mesh study pending | F1 |
 | E02 FE model | relay model behind the `FerroelectricBackend` contract; NLS accumulation, stochastic mode and depolarization deferred | F0 |
-| E03 coupling | validated-K assembly with mesh-convergence evidence. Observed on the V1 fixture: not converged at subdivisions (1,2,4) or (2,4,8); converged at (4,8,16) with matrix-scale GCI ≈ 3e-3 (fixture only). K→ΔVth mapping not started | F1 |
+| E03 coupling | validated-K assembly with mesh-convergence evidence. Observed on the V1 fixture: not converged at subdivisions (1,2,4) or (2,4,8); converged at (4,8,16) with matrix-scale GCI ≈ 3e-3 (fixture only). An F1-informed K→ΔVth mapping exists (#42), `unvalidated_mapping`; route P (#52) passed for both films together and failed for a single film (A11 single-film FAIL, 6.7 mV vs 2.6 mV limit; about 13 % of the mapped value at +1 µC/cm², derived from the gated numbers -59.29 vs -52.62 mV; the nonlinearity cause is a hypothesis from a post-hoc diagnostic, ROUTE_P.md) | F1 |
 | E04 transistor | level-1 DC sweep only | F0 |
 | E05 inverter | `CircuitBackend` adapter with per-metric status; real ngspice in CI; synthetic cards | F0 |
 | E06 sense amp | `vtrim run E06` produces a run directory with reference waveforms and an offset-search validation (injected input-pair ΔVth recovered with correct sign, monotone in ΔVth, within a pre-registered 30% magnitude tolerance; validates the search plumbing, not precision; CI run 47580318267). Synthetic level-1 cards, assumed topology and sizing (A-059); a fixture, not device evidence | F0 |
-| E07 | built (F0 fixture, unvalidated_mapping) | — |
-| E08 | built (F0 fixture, development runs only; production not authorized) | — |
-| E09–E10 | not started | — |
+| E07 calibration | `vtrim run E07` (#46): CF-ISPP controller on an F0 fixture plant with the unvalidated mapping. 30 samples, seed 42: 29/30 converged, median abs offset 1.24 mV, p95 3.56 mV; sample 6 `verify_failed`, listed as a failed case. Sensitivity sweep, not a device prediction. Re-run after any mapping change | F0 |
+| E08 paired Monte Carlo | `vtrim run E08` (#57): six variants on one shared mismatch draw; F0 fixture, unvalidated_mapping, development runs only (production not authorized). Caveat: V1/V2 inherit the small-signal F1 K-map error. Route P (#52) found it about 13% off at +1 uC/cm2 for single-sided films, and a DEVSIM large-signal map (M1, draft #56) is planned as a lookup for E07/E08. Reach and tolerance are built from k_n, so the error rescales the pass/fail threshold itself. | F0 |
+| E09 reliability, E10 baselines | not started | — |
 
 ### Blockers and risks
 - **G2 (Dec 20):** the E06 software is built (Dec 5). G2 now waits on **H-08**: the team or mentor must confirm the StrongARM topology (and n/p order, trim segmentation). If they choose a different topology, the netlist and its tests change; the offset search and runner stay.
-- **Jan 24:** the **K_psi → ΔVth compact mapping** is unscheduled but E07 needs it. Schedule it right after G2.
+- **G3 (Jan 3):** the K→ΔVth mapping is built (#42) but unvalidated. Route P (#52) did not meet G3: the single-film case, which matches a wall film, is nonlinear in dP and fails its frozen tolerance. Cause is untested. A wall-film study or a documented failure is needed.
+- **DEVSIM reference:** #39 and #51 leave failed checks (conservation residual, Id–Vd, max-gm) that are reported, not closed.
 - **Jan 24:** of the 64 config values, 57 are wired (54 from the H-10 proposal, plus HZO Ec+, Ec− and Ps from PR #49) and 7 remain `unresolved` (6 device: 5 `sheet_pitch` + B2 work function; 1 material: HZO switching time constant) (H-10). Mentor review of these values is still pending; E08 reports assumed scenarios.
 - **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform), H-10 (sourced device configs).
 - **Local tooling:** ngspice is not installed on the lead's Windows machine. Real circuit runs happen in CI, or on WSL2, Linux or the optional container as described in [SETUP.md](SETUP.md).
@@ -85,8 +98,8 @@ gantt
 | G0 | Dec 8 | Participation confirmed; exact abstract recovered; team, mentor, AI/IP policy clarified | ☐ |
 | G1 | Dec 12 | Repo scaffold, interfaces, schemas, test fixtures, parameter registry, tool check | ◐ scaffold done; contract frozen (v0.1.1); registry seeded; owners pending (H-05) |
 | G2 | Dec 20 | Baseline solver benchmark; FE unit tests; reference inverter / sense-amp runs | ◐ 4 of 4 built; H-08 pending (see status board) |
-| G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ☐ |
-| G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, B0/B1/B2 comparison | ☐ |
+| G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ◐ **not met**: mapping built but unvalidated; route P single-film check fails (#52); controller integrated as E07 on an F0 plant (#46) |
+| G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, B0/B1/B2 comparison | ☐ E08 in progress; E09, E10 not started |
 | G5 | Jan 18 | Demo consumes verified artifacts; claims and figures mapped to evidence; mentor review | ☐ |
 | G6 | Jan 21–24 | Freeze release, clean-checkout rerun, record pitch, PDF slides, submit, verify receipt | ☐ |
 
