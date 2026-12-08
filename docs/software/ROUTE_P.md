@@ -60,4 +60,59 @@ VTRIM_REQUIRE_TCAD=1 uv run --locked --extra tcad pytest -q tests/unit/test_rout
 ```
 
 ## Results
-(appended after the run)
+Run on WSL2 Ubuntu 22.04, DEVSIM 2.12.0, one core. Report: `docs/software/route_p_report.json` (config sha256 `e53df9e9...c00a`, mosfet_zy config unchanged). All Id-Vg points converged (0 gaps). Total compute about 7 minutes (first pass 254 s, two re-run groups 80 s and 70 s, plus a 144 s smoke run of the primary group). Label: F1-informed F0, classical, fixture parameters.
+
+### Deviations (recorded; no tolerance changed)
+
+1. Mesh level 3 was configured as scale 2/3 exactly; DEVSIM raised an uncaught floating point exception (Invalid, Divide-by-zero) in the mesh build for that exact value (0.6667 and 0.7 build). The run used 0.6667 (effective ratio 1.4999). The first pass lost that group to a worker pickling error (harness bug, fixed: errors are now recorded as a status inside the worker) and it was re-run alone. `n_top_diag` below was added after seeing the single-film failure and is post-hoc.
+2. The primary-group K and alpha_g are from the first pass; the code was reformatted afterwards (behaviour unchanged, `scripts/check.py` passes).
+
+### Primary result (both films, n device, Vd = 50 mV, Vg_read = baseline Vth = 0.32947 V)
+
+alpha_g = 0.99494 (relative uncertainty 9e-5), K_psi = 11.238 V m^2/C (flux-weighted psi_eff; area-mean gives the same to 1e-6, column spread 0.003 Ut).
+
+| dP (uC/cm^2) | dVth transport (mV) | dVth mapped (mV) | residual (mV) | unscreened F1 closed form (mV) |
+|---|---|---|---|---|
+| -2.0 (probe) | +225.877 | +225.900 | -0.023 | +225.882 |
+| -1.0 | +112.935 | +112.950 | -0.015 | +112.941 |
+| -0.5 | +56.469 | +56.475 | -0.006 | +56.470 |
+| +0.5 | -56.472 | -56.475 | +0.003 | -56.470 |
+| +1.0 | -112.947 | -112.950 | +0.003 | -112.941 |
+| +2.0 (probe) | -225.886 | -225.900 | +0.015 | -225.882 |
+
+p device (own K, alpha_g): dP = +1.0 gives -112.935 mV transport vs -112.950 mapped; dP = -1.0 gives +112.947 vs +112.950.
+
+### Single-film cases (FAIL at the frozen tolerance)
+
+| Case | dVth transport at +1.0 (mV) | dVth mapped (mV) | residual (mV) | limit (mV) |
+|---|---|---|---|---|
+| top film only | -59.294 | -52.620 | -6.674 | 2.63 |
+| bottom film only | -59.294 | -52.620 | -6.674 | 2.63 |
+
+Post-hoc diagnostic (not pre-registered, not gated), top film only, dVth in mV at dP = -1, -0.5, +0.5, +1, +2: +45.98, +24.59, -28.05, -59.29, -128.95. The response of a single film is nonlinear in dP (slope about 49 mV per uC/cm^2 at -0.5 and about 59 at +1), so the small-signal K (step 0.05 uC/cm^2) does not predict a 1 uC/cm^2 step. The both-film case is linear. Reading: the mapping is a small-signal relation; the registered single-film test applies it at a finite step outside that film configuration's linear range. This is a finding, not a tolerance to relax.
+
+### Checks against the frozen criteria
+
+| ID | Result | Measured |
+|---|---|---|
+| A1 zero-P identity | PASS | 0 V |
+| A2 no-film control vs MosfetZY | PASS | 0 V |
+| A3 sign | PASS | all four levels |
+| A4 odd symmetry | PASS | 2.9e-6 V (0.5), 1.2e-5 V (1.0) |
+| A5 linearity | PASS | 2.3e-6 V, 3.7e-6 V (probe 2.0: 8.1e-6 V) |
+| A6 n/p mirror | PASS | 0 V |
+| A7 differential Gauss | PASS | 6e-14 relative (control 1.8e-13) |
+| A8 D-continuity at film faces | PASS | at most 1.7e-5 relative |
+| A9 top/bottom mirror | PASS | 0 V |
+| A10 superposition | PASS | residual 5.6 mV against a 5.65 mV limit (marginal; the single films are nonlinear) |
+| A11 mapping, both films n | PASS | residuals at most 1.5e-5 V |
+| A11 mapping, top-only, bottom-only | **FAIL** | 6.7 mV vs 2.6 mV limit |
+| A12 mapping, p | PASS | residuals at most 1.5e-5 V |
+| A13 GCI (levels 1.5, 1.0, 0.6667) | PASS | GCI 1.4e-8 V, observed p = 1.31, limit 2.26 mV; dVth levels -112.94689, -112.94690, -112.94691 mV |
+| A14 all statuses OK | PASS | 0 gaps |
+
+Route O sanity (informational): applying dphi = dVth(+1.0) to the P = 0 stack gives Vth 0.216515 V against 0.216521 V from route P (6e-6 V). The mapping agrees to the unscreened closed form `-(t_fe/eps_fe) dP` to 0.01 % because the read point is weak inversion in a thin fully depleted body, where screening is negligible (alpha_g = 0.995).
+
+### Limits of this evidence
+
+Gate-stack film with the film outer face as the gate (clamped read), linear dielectric plus fixed P, low Vds only, fixture parameters, classical. It does not validate lateral-wall films, separate or floating trim electrodes, operating Vds or switching. The agreement for both films is close to an identity of the geometry (a 1D capacitor series in weak inversion), so it is a method check, not a stringent test of screening; the single-film failure is the informative stress. `preregistered` is for L3 to set from the commit order (pre-registration commit 452ccd2).
