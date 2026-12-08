@@ -3,6 +3,9 @@
 Design: a sweep is a grid of independent runs, one run (one run directory, one manifest) per grid
 point; each run keeps its own ``--samples`` Monte Carlo jobs. Every override reaches the target
 through ``JobSpec.inputs`` and is recorded in ``config.json`` under ``experiment_config``.
+Seeds are paired across grid points by design: sample ``i`` of every point uses
+``sample_seed(master, i)``, so differences between points come from the swept parameter, not
+fresh random draws.
 Keys must be declared in ``ExperimentSpec.sweepable`` (key -> SI unit); unknown keys raise.
 Values are finite floats in SI units (relative permittivities and fractions are dimensionless).
 """
@@ -90,9 +93,16 @@ def grid(axes: Mapping[str, Sequence[float]]) -> list[dict[str, float]]:
 
 
 def resolve_inputs(
-    inputs: Mapping[str, Any], defaults: Mapping[str, float], *, positive: Sequence[str] = ()
+    inputs: Mapping[str, Any],
+    defaults: Mapping[str, float],
+    *,
+    positive: Sequence[str] = (),
+    bounds: Mapping[str, tuple[float, float]] | None = None,
 ) -> dict[str, float]:
-    """Target-side check: unknown keys raise; values are finite; ``positive`` keys are > 0."""
+    """Target-side check: unknown keys raise; values are finite and >= 0.
+
+    ``positive`` keys must be > 0; ``bounds`` gives inclusive (lo, hi) physical ranges.
+    """
     unknown = sorted(set(inputs) - set(defaults))
     if unknown:
         raise ValueError(f"unknown input keys {unknown}; allowed {sorted(defaults)}")
@@ -104,4 +114,7 @@ def resolve_inputs(
     for k, v in out.items():
         if v < 0 or (k in positive and v == 0):
             raise ValueError(f"input {k!r} must be {'> 0' if k in positive else '>= 0'}, got {v}")
+    for k, (lo, hi) in (bounds or {}).items():
+        if not lo <= out[k] <= hi:
+            raise ValueError(f"input {k!r} must be in [{lo}, {hi}], got {out[k]}")
     return out

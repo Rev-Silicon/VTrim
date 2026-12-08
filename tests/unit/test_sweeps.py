@@ -179,3 +179,32 @@ def test_targets_reject_unknown_inputs() -> None:
     for target in (e01.run, e03.run):
         with pytest.raises(ValueError):
             target({"nope": 1.0}, 0)
+
+
+def test_physical_range_checks() -> None:
+    d = dict(e07.DEFAULTS)
+    for bad in ({"sigma_mm_frac": 0.0}, {"tol_frac": 1.5}, {"tol_frac": 0.0}):
+        with pytest.raises(ValueError):
+            resolve_inputs(
+                bad, d, positive=("sigma_mm_frac", "tol_frac"), bounds={"tol_frac": (0, 1)}
+            )
+    assert resolve_inputs({"noise_frac": 0}, d)["noise_frac"] == 0.0  # noiseless limit
+    with pytest.raises(ValueError):
+        e01.run({"eps_r_hzo": 0.5}, 0)
+    with pytest.raises(ValueError):
+        e03.run({"eps_r_si": 0.5}, 0)
+
+
+def test_e01_gate_failure_nulls_capacitance(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(e01, "GCI_LIMIT", 1e-12)
+    out = e01.run({}, 0)
+    assert out.failed_cases and out.metrics["gate_capacitance_F_per_m"] is None
+    assert out.metrics["gate_capacitance_F_per_m.n16"] is not None  # diagnostic kept
+    assert out.data["capacitance_matrix"]["status"] == "unavailable"
+    assert "ungated" in out.data["labels"]["e_max"]
+
+
+def test_e01_manifest_records_parameter_sources(tmp_path: Path) -> None:
+    main(["--results-dir", str(tmp_path / "o"), "run", "E01"])
+    ((m, _),) = _runs(tmp_path / "o")
+    assert "hzo.relative_permittivity" in m.parameter_sources

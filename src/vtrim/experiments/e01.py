@@ -44,6 +44,8 @@ SWEEPABLE: dict[str, str] = dict.fromkeys(EPS_KEYS, "1")  # relative permittivit
 LABELS = {
     "fidelity": "F1",
     "is_fixture": True,
+    "e_max": "corner-singular diagnostic, ungated",
+    "capacitance_matrix": "unavailable (stub)",
     "parameters": "H-10 geometry; relative permittivities assumed; not experiment evidence",
 }
 
@@ -51,7 +53,12 @@ LABELS = {
 def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
     from vtrim.experiments._electrostatics import EPS_R
 
-    p = resolve_inputs(inputs, {k: EPS_R[m] for k, m in EPS_KEYS.items()}, positive=tuple(EPS_KEYS))
+    p = resolve_inputs(
+        inputs,
+        {k: EPS_R[m] for k, m in EPS_KEYS.items()},
+        positive=tuple(EPS_KEYS),
+        bounds=dict.fromkeys(EPS_KEYS, (1.0, 1e4)),  # eps_r >= 1
+    )
     table = eps_r_table(p)
     metrics: dict[str, float | None] = {}
     caps: list[float] = []
@@ -84,7 +91,8 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
                 w.writerow([f"{x:.9g}", f"{y:.9g}", f"{v:.9g}"])
             artifacts["field_fine.csv"] = buf.getvalue()
     study: dict[str, Any] = {"levels": list(LEVELS), "converged": False}
-    metrics["gate_capacitance_F_per_m"] = caps[-1] if len(caps) == len(LEVELS) else None
+    # accepted value only after the GCI gate below; per-level values stay as diagnostics
+    metrics["gate_capacitance_F_per_m"] = None
     metrics["gate_capacitance_richardson_F_per_m"] = None
     metrics["gci_fine_gate_capacitance"] = None
     metrics["capacitance_converged"] = 0.0
@@ -106,9 +114,28 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
             metrics["gate_capacitance_richardson_F_per_m"] = g.richardson
             metrics["gci_fine_gate_capacitance"] = g.gci_fine
         metrics["capacitance_converged"] = 1.0 if ok else 0.0
+        if ok:
+            metrics["gate_capacitance_F_per_m"] = caps[-1]
         study["converged"] = ok
         if not ok:
             failed.append("nonconverged: gate capacitance mesh study failed the GCI gate")
     return TargetOutput(
-        metrics, artifacts, tuple(failed), {"labels": LABELS, "inputs": p, "mesh_study": study}
+        metrics,
+        artifacts,
+        tuple(failed),
+        {
+            "labels": LABELS,
+            "inputs": p,
+            "mesh_study": study,
+            "diagnostics": {
+                "per_level_values": "gate_capacitance_F_per_m.n<level> are diagnostics until the "
+                "GCI gate passes",
+                "e_max_V_per_m": "corner-singular diagnostic, ungated",
+            },
+            "capacitance_matrix": {
+                "status": "unavailable",
+                "reason": "electrostatics.capacitance is not implemented",
+                "value": None,
+            },
+        },
     )

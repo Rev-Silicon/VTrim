@@ -54,14 +54,14 @@ All outputs are synthetic fixtures unless stated otherwise. Fidelity labels are 
 | `ferroelectric` (Preisach relay) | Built, unfitted, no real HZO parameters. `nls_deterministic` is implemented but non-accumulating (each pulse evaluated from age zero; `preisach.py` docstring). Accumulation, `nls_stochastic` and depolarization deferred. `landau.py` stub | F0 | `tests/physics/test_ferroelectric.py` |
 | `compact` | Stubs; level-1 DC sweep only for E04 | F0 | none |
 | `circuit` (ngspice runner, inverter, StrongARM) | Built. Real ngspice 45.2 in CI; level-1 cards are synthetic. Topology and sizing assumed (A-059, H-08) | F0 | `tests/unit/test_strongarm.py`, `test_ngspice_circuit.py` |
-| `calibration` | CF-ISPP controller (single electrode); E07 runs on an F0 fixture plant (#46) | F0 | `tests/unit/test_e07.py` |
+| `calibration` | CF-ISPP controller (single electrode); E07 and E08 run on an F0 fixture plant (#46) | F0 | `tests/unit/test_e07.py` |
 | `reliability` (retention, endurance, variability) | Stubs (E09 unbuilt) | none | none |
 | `analysis` | Stubs. Matplotlib is declared but unused | none | none |
 | `experiments` | Registry, `e06.py` and `e07.py` built; E08 not merged; `runner.py`, `monte_carlo.py`, `baselines.py`, `sensitivity.py` are stubs | F0 | `tests/unit/test_e06_run.py` |
 | `execution` (L3: config, executor, run directory, seeds) | Built; serial and `ProcessExecutor` (spawn, serial-identical results), reachable via `--executor process --max-workers N` (#45, #50) | n/a | `tests/unit/test_execution_run.py` |
 | `apps/demo` | Streamlit placeholder | n/a | none |
 
-Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. `vtrim run E07` is an F0 fixture on the unvalidated F1-informed K to dVth mapping: 29/30 samples converged, median abs offset 1.24 mV (#46). The route-P check (#52) has run and G3 is not met. `vtrim run E01` (gate capacitance and field, 3-level mesh study) and `vtrim run E03` (K matrix with GCI gate) are F1 fixtures with assumed permittivities. `vtrim run <E> --set key=value` / `--sweep key=start:stop:n` override the assumed inputs each experiment declares in `ExperimentSpec.sweepable` (one run per grid point; overrides recorded in `config.json`). E08 is not merged (in progress elsewhere); E09 and E10 are unbuilt.
+Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. `vtrim run E07` is an F0 fixture on the unvalidated F1-informed K to dVth mapping: 29/30 samples converged, median abs offset 1.24 mV (#46). The route-P check (#52) has run and G3 is not met. `vtrim run E08` (#57) is an F0 fixture of the same kind (six variants, one shared mismatch draw per sample, assumed A_VT scenario; development runs only). Caveat: V1/V2 inherit the small-signal F1 K-map error. Route P (#52) found it about 13% off at +1 uC/cm2 for single-sided films, and a DEVSIM large-signal map (M1, draft #56) is planned as a lookup for E07/E08. Reach and tolerance are built from k_n, so the error rescales the pass/fail threshold itself. E09 and E10 are unbuilt. `vtrim run E01` (gate capacitance and field, 3-level mesh study) and `vtrim run E03` (K matrix with GCI gate) are F1 fixtures with assumed permittivities. `vtrim run <E> --set key=value` / `--sweep key=start:stop:n` override the assumed inputs each experiment declares in `ExperimentSpec.sweepable` (one run per grid point; overrides recorded in `config.json`). Sweep points reuse the same per-sample seeds (paired across grid points by design), so differences between points come from the swept parameter.
 
 ## 5. Fidelity classes and the evidence ladder
 
@@ -171,7 +171,7 @@ Priorities, in order: **physical accuracy, scientific validity, numerical verifi
 | E05 | Inverter reference circuit | real ngspice, synthetic cards |
 | E06 | StrongARM offset measurement | F0 fixture |
 | E07 | Closed-loop calibration under a pulse budget | built, F0 fixture plant (#46) |
-| E08 | Paired Monte Carlo across variants | not merged (in progress) |
+| E08 | Paired Monte Carlo across variants | built (#57; F0 fixture, unvalidated_mapping, development runs only) |
 | E09 | Retention, drift and read-disturb scenarios | unbuilt |
 | E10 | Baseline comparison (B0/B1/B2/V1/V2/UB) and overhead | unbuilt |
 

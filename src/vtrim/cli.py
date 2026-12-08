@@ -203,6 +203,7 @@ def _run_point(
     n_samples = args.samples if args.samples is not None else 1
     manifest = RunManifest(
         experiment_id=exp.experiment_id,
+        parameter_sources=list(exp.parameter_sources),
         run_id=new_run_id(exp.experiment_id),
         git_commit=_git_commit(),
         git_dirty=_git_dirty(),
@@ -362,7 +363,7 @@ def main(argv: list[str] | None = None) -> int:
     )  # fmt: skip
     r.add_argument(
         "--sweep", action="append", metavar="KEY=START:STOP:N",
-        help="sweep a parameter over N points; one run per grid point; repeatable",
+        help="sweep over N points: one run per grid point, seeds paired across points; repeatable",
     )  # fmt: skip
     r.set_defaults(fn=cmd_run)
     rp = sub.add_parser("reproduce", help="reproduce a run from its manifest")

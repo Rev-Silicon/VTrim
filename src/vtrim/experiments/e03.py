@@ -50,7 +50,12 @@ def _fin(x: float) -> float | None:
 
 
 def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
-    p = resolve_inputs(inputs, {k: EPS_R[m] for k, m in EPS_KEYS.items()}, positive=tuple(EPS_KEYS))
+    p = resolve_inputs(
+        inputs,
+        {k: EPS_R[m] for k, m in EPS_KEYS.items()},
+        positive=tuple(EPS_KEYS),
+        bounds=dict.fromkeys(EPS_KEYS, (1.0, 1e4)),  # eps_r >= 1
+    )
     table = eps_r_table(p)
     levels = coupling_levels(tuple(sorted(p.items()))).levels
     mesh, eps = build_mesh(LEVELS[-1], table)

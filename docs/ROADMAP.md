@@ -65,7 +65,7 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 | E05 inverter | `CircuitBackend` adapter with per-metric status; real ngspice in CI; synthetic cards | F0 |
 | E06 sense amp | `vtrim run E06` produces a run directory with reference waveforms and an offset-search validation (injected input-pair ΔVth recovered with correct sign, monotone in ΔVth, within a pre-registered 30% magnitude tolerance; validates the search plumbing, not precision; CI run 47580318267). Synthetic level-1 cards, assumed topology and sizing (A-059); a fixture, not device evidence | F0 |
 | E07 calibration | `vtrim run E07` (#46): CF-ISPP controller on an F0 fixture plant with the unvalidated mapping. 30 samples, seed 42: 29/30 converged, median abs offset 1.24 mV, p95 3.56 mV; sample 6 `verify_failed`, listed as a failed case. Sensitivity sweep, not a device prediction. Re-run after any mapping change | F0 |
-| E08 paired Monte Carlo | not merged; another agent is building it | — |
+| E08 paired Monte Carlo | `vtrim run E08` (#57): six variants on one shared mismatch draw; F0 fixture, unvalidated_mapping, development runs only (production not authorized). Caveat: V1/V2 inherit the small-signal F1 K-map error. Route P (#52) found it about 13% off at +1 uC/cm2 for single-sided films, and a DEVSIM large-signal map (M1, draft #56) is planned as a lookup for E07/E08. Reach and tolerance are built from k_n, so the error rescales the pass/fail threshold itself. | F0 |
 | E09 reliability, E10 baselines | not started | — |
 
 ### Blockers and risks

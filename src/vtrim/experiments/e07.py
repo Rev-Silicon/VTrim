@@ -67,10 +67,12 @@ from vtrim.experiments._electrostatics import (
 )
 from vtrim.experiments._electrostatics import (
     EPS_R,
-    GCI_LIMIT,
     LEVELS,
     REFINEMENT_RATIO,
     build_mesh,
+)
+from vtrim.experiments._electrostatics import (
+    GCI_LIMIT as GCI_LIMIT,
 )
 from vtrim.experiments.sweep import resolve_inputs
 
@@ -98,7 +100,7 @@ TOL_FRAC = 0.04  # stop tolerance / R (>= 3 sigma noise guard)
 # Sweepable assumed scenario inputs (key -> SI unit); the defaults are the constants above.
 SWEEPABLE: dict[str, str] = {
     "sigma_mm_frac": "1",  # mismatch sigma / R
-    "noise_frac": "1",  # readout noise sigma / R
+    "noise_frac": "1",  # readout noise sigma / R; 0 is the deliberate noiseless limit
     "tol_frac": "1",  # stop tolerance / R
     "p_max_C_per_m2": "C/m^2",  # saturation polarization of the relay population
 }
@@ -255,7 +257,12 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
     ``inputs`` may override the assumed scenario parameters in ``SWEEPABLE`` (SI; dimensionless
     fractions relative to the trim range R); unknown keys raise (job FAILED).
     """
-    p = resolve_inputs(inputs, DEFAULTS, positive=("tol_frac", "p_max_C_per_m2"))
+    p = resolve_inputs(
+        inputs,
+        DEFAULTS,
+        positive=("sigma_mm_frac", "tol_frac", "p_max_C_per_m2"),
+        bounds={"tol_frac": (0.0, 1.0)},
+    )
     bundle = build_mapping()
     m = bundle.mapping
     base: dict[str, Any] = {

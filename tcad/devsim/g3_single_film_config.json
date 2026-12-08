@@ -1,0 +1,69 @@
+{
+  "_comment": "FROZEN pre-registration for ADR 0006 gate G3, single-film cases. Written and committed BEFORE any G3 run. Criteria and tolerances are never edited after results; a change needs a dated deviation record in docs/software/G3_SINGLE_FILM.md and marks the run not preregistered. Device, stack, read condition, extraction windows, K and alpha_g definitions are inherited UNCHANGED from tcad/devsim/route_p_config.json (sha256 e53df9e9...c00a, frozen in route P) and tcad/devsim/mosfet_zy_config.json. Every value is a fixture (is_fixture: true, classification: assumed).",
+  "is_fixture": true,
+  "classification": "assumed",
+  "fidelity": "F1-informed F0 (classical 2D z-y, fixed film polarization); not experimental validation",
+  "inherits": {
+    "route_p_config": "tcad/devsim/route_p_config.json",
+    "blocks": ["stack", "read_condition", "extraction", "polarization.k_step_uC_cm2", "mapping.alpha_g_definition", "mapping.alpha_min", "mapping.alpha_max_relative_uncertainty", "tolerances.map_abs_V", "tolerances.map_rel"],
+    "overrides": {}
+  },
+  "dP_grid_uC_cm2": {
+    "core_gated": [-1.0, -0.5, 0.5, 1.0],
+    "extended_gated_not_required_for_G3": [-2.0, 2.0],
+    "identity": [0.0],
+    "note": "core levels decide G3 (the route-P gating levels); extended +-2 uses the same tolerance, is reported with its own verdict, and does not change the G3 core verdict"
+  },
+  "cases": {
+    "n_top": {"films": ["top"], "polarity": 1},
+    "n_bottom": {"films": ["bottom"], "polarity": 1},
+    "p_top": {"films": ["top"], "polarity": -1},
+    "p_bottom": {"films": ["bottom"], "polarity": -1},
+    "n_both_regression": {"films": ["top", "bottom"], "polarity": 1, "levels_uC_cm2": [-1.0, 0.0, 1.0]},
+    "mesh_levels_n_top": {"mesh_scale": [1.5, 0.6667], "levels_uC_cm2": [0.0, 1.0], "note": "0.6667 not 2/3: exact 2/3 triggers a DEVSIM mesh floating point exception (route P deviation 1)"}
+  },
+  "mapping": {
+    "primary": {
+      "id": "M1_constant_psi_eff_large_signal",
+      "definition": "Large-signal electrostatic map. Let psi_eff(Vg; dP) be the flux-weighted psi_eff of route P on the mid-gate silicon column at gates tied at Vg, Vd = polarity*0.05 V, floating body, for the case geometry with film polarization dP. Vg_read is the extracted baseline (dP = 0) constant-current Vth of the same geometry and mesh level. psi_target = psi_eff(Vg_read; 0). Find Vg* with psi_eff(Vg*; dP) = psi_target. dVth_map = Vg* - Vg_read.",
+      "rationale": "In weak inversion the constant-current criterion at fixed Vd selects a fixed flux-weighted barrier psi_eff; Vth is the gate bias that restores it. This is a full nonlinear solve in both dP and Vg: nothing is linearised, no K or alpha_g is used, and the transport dVth, the current integration and the constant-current interpolation are not used.",
+      "root_finder": "secant starting at Vg_read and Vg_read - 0.05*sign(dP) V (direction guess only, no K or alpha_g), fresh device per (case, dP), bias reached by DEVSIM goto (Vd = 0 first, then Vd), at most 15 iterations",
+      "convergence": "|psi_eff(Vg*; dP) - psi_target| <= 1.0e-6 V; else status ROOT_NOT_CONVERGED and dVth_map = null",
+      "inputs_used": ["geometry", "dP", "baseline Vth of the same geometry (same as route P read point)"],
+      "inputs_forbidden": ["transport dVth(dP != 0)", "any fit parameter"]
+    },
+    "informational": {
+      "M2_one_sided_quadratic": "dVth = -(K1 dP + K2 dP^2)/alpha_g with K1 = [psi_eff(+h) - psi_eff(-h)]/(2h) at h = 0.05 uC/cm^2 (route P k_step), K2 = [psi_eff(+0.5) + psi_eff(-0.5) - 2 psi_eff(0)]/(2*0.5^2) at Vg_read, single film present, alpha_g from both gates tied (route P definition). Candidate (ii); reported and compared, not gated.",
+      "M3_large_signal_dpsi_over_alpha": "dVth = -[psi_eff(Vg_read; dP) - psi_eff(Vg_read; 0)]/alpha_g, large-signal psi shift, small-signal alpha_g. Reported, not gated.",
+      "M0_old_K_map": "dVth = -K dP/alpha_g with the route-P small-signal K (step 0.05) and alpha_g of the same case, for the comparison column. Reported, not gated."
+    },
+    "primary_selection_note": "M1 is chosen before any run because it is the only candidate that is nonlinear in both dP and the gate shift (the failure mode of route P), needs no extra fit coefficient, and cannot be tuned. M2 and M3 are recorded so the choice can be audited; they are not substituted if M1 fails."
+  },
+  "tolerances": {
+    "_justification": "Route P A11 rule reused unchanged: max(map_abs_V, map_rel*|dVth_map|) with map_abs_V = 1.0e-3 V and map_rel = 0.05 (route_p_config.json tolerances). Not loosened. Rationale: see docs/software/ROUTE_P.md 'Tolerance justification'.",
+    "map_abs_V": 1.0e-3,
+    "map_rel": 0.05,
+    "root_psi_V": 1.0e-6,
+    "mirror_top_bottom_V": 1.0e-3,
+    "mirror_np_V": 1.0e-3,
+    "mesh_map_change_V": 1.0e-3
+  },
+  "acceptance": {
+    "G3A1_identity": "dP = 0: root finder returns |dVth_map| <= root_psi_V in Vg-equivalent (target equals start point) for every case.",
+    "G3A2_single_film_agreement_n": "|dVth_transport - dVth_map(M1)| <= max(map_abs_V, map_rel*|dVth_map|) at every core level for n_top and n_bottom. ADR 0006 criterion 3 / G3.",
+    "G3A3_single_film_agreement_p": "same for p_top and p_bottom at every core level.",
+    "G3A4_extended_levels": "same relation at +-2 uC/cm^2 for all four single-film cases; reported with its own verdict; not part of the G3 core verdict.",
+    "G3A5_both_film_regression": "same relation for n_both_regression at +-1 uC/cm^2 (the route-P passing case must still pass).",
+    "G3A6_top_bottom_mirror": "|dVth_map(top) - dVth_map(bottom)| <= mirror_top_bottom_V per level and polarity, and same for the transport values.",
+    "G3A7_np_mirror": "|dVth_map_p(dP) + dVth_map_n(-dP)| <= mirror_np_V per film side at core levels.",
+    "G3A8_sign": "for n, sign(dVth_map) = sign(dVth_transport) = -sign(dP); for p, the signs equal those of -dVth_n(-dP), i.e. sign(dVth_p) = -sign(dP) as well (route P A6 mirror: dVth_p(dP) = -dVth_n(-dP)); at every core level.",
+    "G3A9_mesh": "for n_top at +1.0: A11-rule agreement holds at mesh scales 1.5 and 0.6667 (each with its own baseline) and |dVth_map(1.5) - dVth_map(0.6667)| <= mesh_map_change_V.",
+    "G3A10_status": "every transport point used and every root find converges; a gap in a needed bracket gives NOT_EVALUATED, counted as not passed."
+  },
+  "g3_verdict_rule": "G3 single-film is MET iff G3A1, G3A2, G3A3, G3A5, G3A6, G3A7, G3A8, G3A9 and G3A10 pass. G3A4 is reported separately. If any required check fails, G3 is NOT MET for single-film geometries and the failure is reported without relaxing any tolerance or substituting M2/M3.",
+  "claims_scope": {
+    "validates": "a nonlinear (large-signal) potential-based Vth map for a gate-stack film on one side of the z-y cut, low Vds, clamped read, classical, fixed polarization, fixture parameters",
+    "does_not_validate": ["lateral-wall films (B1, V1, V2)", "floating or separately biased trim electrodes", "operating Vds", "switching dynamics", "quantum confinement", "any measured device", "the transverse (F1) Poisson solver itself: the map is evaluated on the z-y DEVSIM device, so it is a same-solver consistency check of the Vth criterion, not an independent solver comparison"],
+    "preregistered_flag_rule": "ADR 0005 M6: set by L3 from the commit order, not asserted here"
+  }
+}
