@@ -34,12 +34,12 @@ parameters:
   uncertainty: null
   applicability: 'One per tier is the current transverse geometry. Three is a separate multi-sheet sensitivity case. sweep 1 to 3 1 (assumed sweep)'
 - parameter_id: b2.sheet_pitch
-  value: null
+  value: 1.5e-08
   unit: m
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'registry: nanosheet.pitch.lee2022 (doi:10.3390/nano12193349, Table 1), nanosheet.pitch.loubet2017 (doi:10.23919/VLSIT.2017.7998183), cross-check nanosheet.pitch.vtrim_geometry_derived (1.567e-8 m); research/PITCH_WF_EVIDENCE.md'
   uncertainty: null
-  applicability: 'Unresolved in H-10 proposal: Unused for one sheet. For a three-sheet proposal start at 15 nm center pitch and enforce metal/dielectric clearance. Candidate evidence (not adopted): nanosheet.pitch.loubet2017. sweep 1.3e-8 to 2e-8 m (assumed sweep)'
+  applicability: 'Lead-approved 2026-12-07 (#55 wiring) as an assumed, literature-anchored sensitivity input: 5 nm sheet plus 10 nm vertical space, center-to-center. Lee, Kuang and Loubet share one convention (not independent); mostly TCAD inputs, not measured; reference planes for sheet spacing unverified. Unused while sheet_count is 1; matters only for the three-sheet case. Enforce pitch >= t_sheet + 2*t_ox + minimum metal fill in the mesh builder. sweep 1.2e-8 to 2.0e-8 m (assumed sweep; the 1.2e-8 low end is 5 nm + 7 nm imec space with undefined reference planes)'
 - parameter_id: b2.channel_length
   value: 1.6e-08
   unit: m
@@ -90,9 +90,9 @@ parameters:
   uncertainty: null
   applicability: 'Scenario interprets this as channel-to-film dielectric in current cross-section. A separate trim-to-logic lateral spacer is a distinct dimension. sweep 1e-9 to 4e-9 m (assumed sweep)'
 - parameter_id: b2.trim_electrode_work_function
-  value: null
+  value: 4.5
   unit: V
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'registry: trim.tin_work_function.xu2017_vacuum (doi:10.1186/s11671-017-2068-y, UPS 4.50), trim.tin_effective_work_function.kola2025_cfet (doi:10.3390/nano15171306, 4.45), trim.tin_hzo_effective_work_function.baumgarten2024 (doi:10.1002/adfm.202307120, alternate case 4.15); research/PITCH_WF_EVIDENCE.md'
   uncertainty: null
-  applicability: 'Unresolved in H-10 proposal: Nonpolar material and barrier stack must be chosen. Sweep an effective offset independently of the TiN/HZO value. Candidate evidence (not adopted): trim.tin_hzo_effective_work_function.baumgarten2024. sweep 4 to 4.8 V (assumed sweep)'
+  applicability: 'Lead-approved 2026-12-07 (#55 wiring) as an assumed sensitivity input: a generic TiN effective work function; the B2 trim metal is not chosen. Named case 1 (nominal): 4.5 V. Named case 2 (matched comparison with V1/V2, differing only by polar versus nonpolar film): 4.15 V (Baumgarten 2024, as in v1/v2). Report only B2-minus-V1/V2 differences; absolute flat-band needs calibration (ASSUMPTIONS A-050). Vacuum and effective work functions must not be mixed. sweep 4.15 to 4.85 V (assumed sweep; adds TaN 4.6 and W 4.84 abstract-only values; excludes the ideal ab initio 5.0 V)'

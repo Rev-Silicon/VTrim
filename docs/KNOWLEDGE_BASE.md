@@ -50,18 +50,19 @@ All outputs are synthetic fixtures unless stated otherwise. Fidelity labels are 
 | `electrostatics` F1 finite-volume solver (`backends/f1_fv.py`, `poisson.py`) | Built. Solves Poisson with prescribed bound (polarization) and free charge sources, not self-consistent with the ferroelectric; no mobile carriers (A-002, A-048) | F1 | `tests/physics/test_parallel_plates.py`, `test_polarization.py` |
 | `electrostatics/coupling*.py` (K, mesh study) | K extraction built. Mesh convergence observed on the synthetic V1 fixture only. Not mapped to ΔVth (`coupling.py:3-9`) | F1 | `tests/physics/test_coupling.py` |
 | `electrostatics/kvth_mapping` (K to ΔVth, #42) | Built. dVth = -diag(alpha_g)^-1 K_psi dP for n and p; `unvalidated_mapping`; area-mean psi only; linear F1, no screening | F1-informed | `tests/physics/test_kvth_mapping.py` |
+| `electrostatics/m1_table` + `tcad/devsim/m1_table.py` (M1 lookup) | Built. Pinned-hash table `data/mappings/m1_dvth_table.json` (95 points, +-2 uC/cm2 single film n/p top/bottom, +-1 both films), PCHIP reader, `out_of_range` is null. E07/E08 option `mapping=auto|k_map|m1_table`; every wall variant keeps the K-map under `auto`; `m1_table` is a labelled what-if on walls. Unvalidated for walls | F1-informed F0, DEVSIM-derived | `tests/unit/test_m1_table.py`, `docs/software/G3_SINGLE_FILM.md` |
 | `electrostatics/backends/{devsim_solver,tcad_import,scipy_solver}.py` | Stubs for the adapters. DEVSIM and Gmsh stay optional extras. DEVSIM studies run as scripts in `tcad/devsim/` on fixture parameters: z–y MOSFET 13/17 (#39), follow-ups 11/15 (#51), route P: A11 single-film FAIL (6.7 mV residual vs 2.6 mV limit); all other route-P checks pass (ROUTE_P.md); G3 not met (#52). Failed checks are reported. The tcad CI job uses a glibc AVX-512 workaround (#48); the Gmsh preflight rejects invalid meshes and flags obtuse triangles (#44) | F0 (fixture, classical) | `tests/unit/test_devsim_mosfet_zy_deviations.py`, `docs/software/` |
 | `ferroelectric` (Preisach relay) | Built, unfitted, no real HZO parameters. `nls_deterministic` is implemented but non-accumulating (each pulse evaluated from age zero; `preisach.py` docstring). Accumulation, `nls_stochastic` and depolarization deferred. `landau.py` stub | F0 | `tests/physics/test_ferroelectric.py` |
 | `compact` | Stubs; level-1 DC sweep only for E04 | F0 | none |
 | `circuit` (ngspice runner, inverter, StrongARM) | Built. Real ngspice 45.2 in CI; level-1 cards are synthetic. Topology and sizing assumed (A-059, H-08) | F0 | `tests/unit/test_strongarm.py`, `test_ngspice_circuit.py` |
 | `calibration` | CF-ISPP controller (single electrode); E07 and E08 run on an F0 fixture plant (#46) | F0 | `tests/unit/test_e07.py` |
-| `reliability` (retention, endurance, variability) | Stubs (E09 unbuilt) | none | none |
+| `reliability` (retention, scenarios, endurance, variability) | `retention.py` (explicit fractional polarization loss; elapsed time and loss are required, no defaults) and `scenarios.py` (imprint threshold shift, quasi-static read disturb) built as E09 sensitivity scenarios (A-018). `endurance.py`, `variability.py` stay stubs; time-dependent disturb unavailable (H-10) | F0 | `tests/unit/test_e09.py` |
 | `analysis` | Stubs. Matplotlib is declared but unused | none | none |
 | `experiments` | Registry, `e06.py` and `e07.py` built; E08 not merged; `runner.py`, `monte_carlo.py`, `baselines.py`, `sensitivity.py` are stubs | F0 | `tests/unit/test_e06_run.py` |
 | `execution` (L3: config, executor, run directory, seeds) | Built; serial and `ProcessExecutor` (spawn, serial-identical results), reachable via `--executor process --max-workers N` (#45, #50) | n/a | `tests/unit/test_execution_run.py` |
 | `apps/demo` | Streamlit placeholder | n/a | none |
 
-Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. `vtrim run E07` is an F0 fixture on the unvalidated F1-informed K to dVth mapping: 29/30 samples converged, median abs offset 1.24 mV (#46). The route-P check (#52) has run and G3 is not met. `vtrim run E08` (#57) is an F0 fixture of the same kind (six variants, one shared mismatch draw per sample, assumed A_VT scenario; development runs only). Caveat: V1/V2 inherit the small-signal F1 K-map error. Route P (#52) found it about 13% off at +1 uC/cm2 for single-sided films, and a DEVSIM large-signal map (M1, draft #56) is planned as a lookup for E07/E08. Reach and tolerance are built from k_n, so the error rescales the pass/fail threshold itself. E09 and E10 are unbuilt. `vtrim run E01` (gate capacitance and field, 3-level mesh study) and `vtrim run E03` (K matrix with GCI gate) are F1 fixtures with assumed permittivities. `vtrim run <E> --set key=value` / `--sweep key=start:stop:n` override the assumed inputs each experiment declares in `ExperimentSpec.sweepable` (one run per grid point; overrides recorded in `config.json`). Sweep points reuse the same per-sample seeds (paired across grid points by design), so differences between points come from the swept parameter.
+Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.md). `vtrim run E06` is an F0 fixture. `vtrim run E07` is an F0 fixture on the unvalidated F1-informed K to dVth mapping: 29/30 samples converged, median abs offset 1.24 mV (#46). The route-P check (#52) has run and G3 is not met. `vtrim run E08` (#57) is an F0 fixture of the same kind (six variants, one shared mismatch draw per sample, assumed A_VT scenario; development runs only). Caveat: V1/V2 inherit the small-signal F1 K-map error, found about 13% off at +1 uC/cm2 for single-sided gate-stack films (#52). The DEVSIM large-signal M1 lookup (#56 map, #60 table) covers z-y gate-stack films only and **covers no variant geometry**: E07's trim and V1, V2, B2 are all walls, so `mapping=auto` keeps the K-map. `mapping=m1_table` is a sensitivity what-if on a wall; its leverage is about 5.5 times the K-map wall reach at the same P, so it is a magnitude what-if, not a correction (millivolt metrics are not comparable across mappings; use the offset/R metrics). Wall validation depends on the 3D wall pilot (PR #62). Reach and tolerance are built from the trim range R, so the mapping rescales the pass/fail threshold itself. `vtrim run E09` (#61) applies explicit retention, imprint, quasi-static read-disturb and drift scenarios to E08's V1 post-trim state (same paired draws), then re-trims; F0 fixture, unvalidated_mapping, scenario inputs all assumed, no defaults, no lifetime claim; time-dependent disturb is reported unavailable (H-10); temperature and endurance scenarios are not implemented. E10 is unbuilt. `vtrim run E01` (gate capacitance and field, 3-level mesh study) and `vtrim run E03` (K matrix with GCI gate) are F1 fixtures with assumed permittivities. `vtrim run <E> --set key=value` / `--sweep key=start:stop:n` override the assumed inputs each experiment declares in `ExperimentSpec.sweepable` (one run per grid point; overrides recorded in `config.json`). Sweep points reuse the same per-sample seeds (paired across grid points by design), so differences between points come from the swept parameter.
 
 ## 5. Fidelity classes and the evidence ladder
 
@@ -100,7 +101,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 - **Ranked risks:** [SCIENTIFIC_RISKS.md](SCIENTIFIC_RISKS.md).
 - **Limitations and claim boundaries:** [LIMITATIONS.md](LIMITATIONS.md).
 - **Open questions** (Q-, and H- for items that need a person): [research/OPEN_QUESTIONS.md](../research/OPEN_QUESTIONS.md).
-- **Parameters:** [research/parameter_registry.csv](../research/parameter_registry.csv) has 28 rows. The H-10 proposal inputs (57 of 64 config values, including HZO Ec+, Ec− and Ps from PR #49) are wired into `configs/`; 7 stay unresolved (H-10). Task breakdown: PARAMETER_RESEARCH_PLAN (added in the roadmap PR).
+- **Parameters:** [research/parameter_registry.csv](../research/parameter_registry.csv) has 79 data rows. The H-10 proposal inputs are wired into `configs/`: 69 of 70 config values (57 assumed, 10 derived, 2 literature), including the five `sheet_pitch` values, the B2 work function and two joint HZO switching-kinetics scenario sets (6 new entries); 1 stays unresolved, the stand-alone `hzo.switching_time_constant`, which is superseded by the two sets (H-10). Task breakdown: PARAMETER_RESEARCH_PLAN (added in the roadmap PR).
 
 ### Experiment dependencies
 
@@ -136,7 +137,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 
 ```mermaid
 flowchart TD
-  CFG["configs, registry<br/>(57 H-10 proposal inputs, 7 unresolved)"] --> MESH["mesh<br/>(built; Gmsh optional, absent)"]
+  CFG["configs, registry<br/>(69 wired config inputs, 1 unresolved)"] --> MESH["mesh<br/>(built; Gmsh optional, absent)"]
   MESH --> F1["F1 finite-volume solver<br/>(built)"]
   MESH -.-> DS["DEVSIM reference MOSFET<br/>(not installed)"]
   F1 --> K["coupling matrix K<br/>(built, fixture)"]
@@ -172,7 +173,7 @@ Priorities, in order: **physical accuracy, scientific validity, numerical verifi
 | E06 | StrongARM offset measurement | F0 fixture |
 | E07 | Closed-loop calibration under a pulse budget | built, F0 fixture plant (#46) |
 | E08 | Paired Monte Carlo across variants | built (#57; F0 fixture, unvalidated_mapping, development runs only) |
-| E09 | Retention, drift and read-disturb scenarios | unbuilt |
+| E09 | Retention, drift and read-disturb scenarios | built (F0 fixture, unvalidated_mapping, scenario inputs assumed; development runs only; time-dependent disturb, temperature and endurance not available) |
 | E10 | Baseline comparison (B0/B1/B2/V1/V2/UB) and overhead | unbuilt |
 
 Definitions of each experiment's acceptance gates: [VALIDATION.md §5](VALIDATION.md), design: [METHODOLOGY.md](METHODOLOGY.md).
@@ -260,7 +261,7 @@ Full criteria: [ROADMAP.md](ROADMAP.md). Submission is due 24 Jan 2027. The Stag
 | Workstream owners unnamed | CODEOWNERS empty | H-05 |
 | Topology, tier order, trim segmentation | G2 and E06 final form | H-08 |
 | Compute platform | Where long runs happen | H-09 |
-| 7 of 64 config values unresolved; the other 57 are H-10 proposal inputs (assumed, derived or literature) | E01–E03, E08 stay scenario-only | H-10 |
+| 1 of 70 config values unresolved (69 wired: 57 assumed, 10 derived, 2 literature; the open one is the stand-alone HZO switching tau) | E01–E03, E08 stay scenario-only | H-10 |
 | DEVSIM reference is a fixture with failed checks; route P fails for a single film | K to ΔVth mapping stays unvalidated; G3 not met | #39, #51, #52 |
 | HZO switching time constant (model form) and `sheet_pitch` unresolved | E08, E09 stay scenario-only | H-10 |
 | E08–E10 not merged | No Monte Carlo, reliability or baseline results | [ROADMAP.md](ROADMAP.md) |

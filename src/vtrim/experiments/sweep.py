@@ -8,6 +8,8 @@ Seeds are paired across grid points by design: sample ``i`` of every point uses
 fresh random draws.
 Keys must be declared in ``ExperimentSpec.sweepable`` (key -> SI unit); unknown keys raise.
 Values are finite floats in SI units (relative permittivities and fractions are dimensionless).
+A key whose unit is ``enum:a|b|c`` is categorical: ``--set`` takes one of the listed strings and
+``--sweep`` is rejected for it.
 """
 
 from __future__ import annotations
@@ -42,6 +44,11 @@ def _finite(text: str, what: str) -> float:
     return x
 
 
+def enum_choices(unit: str) -> tuple[str, ...] | None:
+    """Allowed strings of a categorical key (unit ``enum:a|b``), else None."""
+    return tuple(unit[5:].split("|")) if unit.startswith("enum:") else None
+
+
 def _check_key(key: str, sweepable: Mapping[str, str], experiment_id: str) -> None:
     if key not in sweepable:
         known = ", ".join(f"{k} [{u}]" for k, u in sweepable.items()) or "none declared"
@@ -53,20 +60,28 @@ def parse_axes(
     sweeps: Sequence[str],
     sweepable: Mapping[str, str],
     experiment_id: str,
-) -> dict[str, list[float]]:
+) -> dict[str, list[float | str]]:
     """Axis values per key (a ``--set`` is a one-point axis); a key may appear only once."""
-    axes: dict[str, list[float]] = {}
+    axes: dict[str, list[float | str]] = {}
     for item in sets:
         key, rhs = _split(item, "--set")
         _check_key(key, sweepable, experiment_id)
         if key in axes:
             raise SweepError(f"key {key!r} given more than once")
-        axes[key] = [_finite(rhs, f"--set {key}")]
+        choices = enum_choices(sweepable[key])
+        if choices is not None:
+            if rhs not in choices:
+                raise SweepError(f"--set {key}: {rhs!r} is not one of {', '.join(choices)}")
+            axes[key] = [rhs]
+        else:
+            axes[key] = [_finite(rhs, f"--set {key}")]
     for item in sweeps:
         key, rhs = _split(item, "--sweep")
         _check_key(key, sweepable, experiment_id)
         if key in axes:
             raise SweepError(f"key {key!r} given more than once")
+        if enum_choices(sweepable[key]) is not None:
+            raise SweepError(f"--sweep {key}: categorical key, use --set {key}=<value>")
         parts = rhs.split(":")
         if len(parts) != 3:
             raise SweepError(f"--sweep {key} expects start:stop:n, got {rhs!r}")
@@ -86,7 +101,7 @@ def parse_axes(
     return axes
 
 
-def grid(axes: Mapping[str, Sequence[float]]) -> list[dict[str, float]]:
+def grid(axes: Mapping[str, Sequence[float | str]]) -> list[dict[str, float | str]]:
     """Cartesian product in key order; no axes gives one empty point (a plain run)."""
     keys = list(axes)
     return [dict(zip(keys, vals, strict=True)) for vals in itertools.product(*axes.values())]
