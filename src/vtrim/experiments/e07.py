@@ -258,12 +258,39 @@ class PlantModel:
 
     k_eff_V_m2_per_C: float
     p_max_C_per_m2: float
-    reach_V: float
+    reach_V: float  # R: the trim range all scenario fractions refer to
     dvth_fn: Callable[[float], float] | None
+    p_max_requested_C_per_m2: float = P_MAX_C_PER_M2
+    reach_plus_V: float | None = None  # |dVth| at +P_MAX (None: linear, equal to R)
+    reach_minus_V: float | None = None  # |dVth| at -P_MAX
+
+    @property
+    def clamped(self) -> bool:
+        return self.p_max_C_per_m2 < self.p_max_requested_C_per_m2
+
+    def record(self) -> dict[str, Any]:
+        """Plant bookkeeping for the output (the P clamp and the trim ranges, never silent)."""
+        rp = self.reach_V if self.reach_plus_V is None else self.reach_plus_V
+        rm = self.reach_V if self.reach_minus_V is None else self.reach_minus_V
+        out: dict[str, Any] = {
+            "p_max_requested_C_per_m2": self.p_max_requested_C_per_m2,
+            "p_max_effective_C_per_m2": self.p_max_C_per_m2,
+            "p_max_clamped": self.clamped,
+            "R_V": self.reach_V,
+            "R_plus_V": rp,
+            "R_minus_V": rm,
+            "R_definition": "min(R_plus, R_minus); linear K-map: |k| P_max",
+        }
+        if self.clamped:
+            out["note"] = (
+                f"P_max clamped {self.p_max_requested_C_per_m2:g} -> {self.p_max_C_per_m2:g} "
+                "C/m^2 to the M1 table grid (no extrapolation)"
+            )
+        return out
 
 
 def k_map_model(k: float, p_max: float = P_MAX_C_PER_M2) -> PlantModel:
-    return PlantModel(k, p_max, abs(k) * p_max, None)
+    return PlantModel(k, p_max, abs(k) * p_max, None, p_max)
 
 
 def m1_model(
@@ -282,7 +309,8 @@ def m1_model(
         return r.dVth_V
 
     reach = min(abs(fn(p_max)), abs(fn(-p_max)))
-    return PlantModel(-reach / p_max, p_max, reach, fn)  # k_eff sign: dVth falls with P
+    r_plus, r_minus = abs(fn(p_max)), abs(fn(-p_max))
+    return PlantModel(-reach / p_max, p_max, reach, fn, p_max_input, r_plus, r_minus)  # k_eff<0
 
 
 # ----------------------------------------------------------------------------- plant
@@ -405,9 +433,13 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         "mapping_used": choice.used,
         "mapping_option": option,
     }
-    names = ("converged", "pulses", "exposure_s", "final_offset_V", "oracle_residual_V")
+    names = (
+        "converged", "pulses", "exposure_s", "final_offset_V", "oracle_residual_V",
+        "final_offset_over_R",
+    )  # fmt: skip
     base: dict[str, Any] = {
-        "labels": labels, "inputs": {**p, "mapping": option}, "mapping_choice": choice.record(),
+        "labels": labels, "inputs": {**p, "mapping": option},
+        "mapping_choice": choice.record(),
     }  # fmt: skip
     if choice.used == "refused":
         refused = {**base, "sample": {"stop_reason": "refused"}}
@@ -435,6 +467,9 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
             )
         model = k_map_model(float(m.K_Vth_V_m2_per_C[0, 0]), p["p_max_C_per_m2"])
     reach = model.reach_V
+    base["mapping_choice"] = {**base["mapping_choice"], "plant": model.record()}
+    if model.clamped:
+        base["labels"] = {**base["labels"], "p_max_clamp": model.record()["note"]}
     rng = np.random.default_rng([seed, 1])
     mismatch = float(rng.normal(0.0, p["sigma_mm_frac"] * reach))
     plant = TrimPlant(
@@ -454,6 +489,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         "exposure_s": res.exposure_s,
         "final_offset_V": res.final_offset_V,
         "oracle_residual_V": oracle,
+        "final_offset_over_R": None if res.final_offset_V is None else res.final_offset_V / reach,
     }
     sample = {
         "stop_reason": res.stop_reason,
@@ -461,6 +497,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         "mapping_used": choice.used,
         "trim_range_V": reach,
         "tolerance_V": tol,
+        "tolerance_over_R": tol / reach,
         "latent_mismatch_V_post_hoc_oracle_only": mismatch,
         "pulse_voltages_V": [p.voltage_V for p in res.history.pulses],
         "observed_offsets_V": [o.offset_V for o in res.history.observations],
@@ -513,6 +550,14 @@ def aggregate(samples: Sequence[dict[str, Any] | None]) -> dict[str, float | Non
         "n_no_residual": float(n - len(resid)),
     }
     out.update(_stats("abs_final_offset_V", resid))
+    rr = [
+        abs(r["metrics"]["final_offset_over_R"])
+        for r in rows
+        if r["metrics"].get("final_offset_over_R") is not None
+    ]
+    out.update(_stats("abs_final_offset_over_R", rr))  # normalized: comparable across mappings
+    trs = [r["trim_range_V"] for r in rows if "trim_range_V" in r]
+    out["trim_range_V.mean"] = float(np.mean(trs)) if trs else None
     out.update(_stats("abs_final_offset_V_converged", resid_c))
     out.update(_stats("pulses", pulses))
     out.update(_stats("pulses_converged", pulses_c))

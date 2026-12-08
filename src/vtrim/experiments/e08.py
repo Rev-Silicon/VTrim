@@ -110,7 +110,8 @@ def run_variants(
     """All variants on one shared latent mismatch. ``mismatch_V`` never reaches a controller.
 
     ``m1`` (a :class:`e07.PlantModel` from the M1 table) replaces the linear K-map plant of V1 and
-    B2; V2 keeps ``k_shared`` with its polarization amplitude scaled to the same trim range.
+    B2. V2 stays linear with ``k_shared`` (the caller passes it already scaled by the M1/K-map
+    leverage ratio, so V2's own reach is |k_shared| P_max, about R) and the same clamped P_max.
     """
     sigma = e07.NOISE_FRAC * reach_V
     out: dict[str, dict[str, Any]] = {}
@@ -131,8 +132,8 @@ def run_variants(
                 kw = {
                     "dvth_fn": m1.dvth_fn, "p_max_C_per_m2": m1.p_max_C_per_m2, "reach_V": reach_V,
                 }  # fmt: skip
-            elif m1 is not None:  # V2 under M1: K-map ratio, same trim range
-                kw = {"p_max_C_per_m2": reach_V / abs(k_n), "reach_V": reach_V}
+            elif m1 is not None:  # V2 under M1: scaled linear plant, its own actual reach
+                kw = {"p_max_C_per_m2": m1.p_max_C_per_m2}
             plant = plant_cls(k_shared if v == "V2" else k_n, mismatch_V, sigma, vs, **kw)
             cfg = CFISPPConfig(
                 e07.ELECTRODE, tol_V, e07.V_START, e07.DV_COARSE, e07.SHRINK, e07.DV_MIN,
@@ -149,7 +150,14 @@ def run_variants(
 
 
 def _metric_names() -> tuple[str, ...]:
-    fields = ("pre_offset_V", "post_offset_V", "converged", "pulses", "exposure_s")
+    fields = (
+        "pre_offset_V",
+        "post_offset_V",
+        "post_offset_over_R",
+        "converged",
+        "pulses",
+        "exposure_s",
+    )
     return tuple(f"{v}.{f}" for v in VARIANTS for f in fields)
 
 
@@ -161,9 +169,17 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
     option = str(inputs.get("mapping", e07.MAPPING_DEFAULT))
     choices = {v: e07.resolve_mapping(option, v) for v in ("V1", "V2", "B2")}
     ch = choices["V1"]  # V1 and B2 share a geometry class; V2 follows V1's choice below
+    v2_status = (
+        "m1_scaled_k_map_ratio_wall_unvalidated" if ch.used == "m1_table" else ch.mapping_status
+    )
     labels = {
         **LABELS,
         "mapping_status": ch.mapping_status,
+        "mapping_status_by_variant": {
+            "V1": ch.mapping_status,
+            "B2": ch.mapping_status,
+            "V2": v2_status,
+        },
         "mapping_used": ch.used,
         "mapping_option": option,
         "mapping_by_variant": {
@@ -199,20 +215,32 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         )  # fmt: skip
     k_row = np.asarray(m.K_Vth_V_m2_per_C, dtype=float)[0]
     k_n, k_shared = float(k_row[0]), float(k_row.sum())
+    k_n_kmap = k_n
     model = None
     if ch.used == "m1_table":
         assert ch.table is not None
         model = e07.m1_model(ch.table)
         k_n = model.k_eff_V_m2_per_C
-    reach = model.reach_V if model is not None else abs(k_n) * e07.P_MAX_C_PER_M2
+        k_shared = k_shared * (k_n / k_n_kmap)  # V2 keeps the K-map ratio k_shared / k_n
+    else:
+        model = e07.k_map_model(k_n, e07.P_MAX_C_PER_M2)
+    base["mapping_choice"] = {**base["mapping_choice"], "plant": model.record()}
+    if model.clamped:
+        base["labels"] = {**base["labels"], "p_max_clamp": model.record()["note"]}
+    reach = model.reach_V
     sigma_mm = e07.SIGMA_MM_FRAC * reach
     mismatch = float(np.random.default_rng([seed, 1]).normal(0.0, sigma_mm))  # shared draw
     tol = e07.TOL_FRAC * reach
-    res = run_variants(mismatch, k_n, k_shared, seed, tol, reach, m1=model)
+    res = run_variants(
+        mismatch, k_n, k_shared, seed, tol, reach, m1=model if ch.used == "m1_table" else None
+    )
     metrics: dict[str, float | None] = {}
     for v, r in res.items():
         metrics[f"{v}.pre_offset_V"] = r["pre_offset_V"]
         metrics[f"{v}.post_offset_V"] = r["post_offset_V"]
+        metrics[f"{v}.post_offset_over_R"] = (
+            None if r["post_offset_V"] is None else r["post_offset_V"] / reach
+        )
         metrics[f"{v}.converged"] = 1.0 if r["converged"] else 0.0
         metrics[f"{v}.pulses"] = float(r["pulses"])
         metrics[f"{v}.exposure_s"] = r["exposure_s"]
@@ -223,6 +251,8 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         "draw_sha256": hashlib.sha256(repr(mismatch).encode()).hexdigest(),
         "trim_range_V": reach,
         "tolerance_V": tol,
+        "tolerance_over_R": tol / reach,
+        "v2_actual_reach_V": abs(k_shared) * model.p_max_C_per_m2,
         "scenario_sigma_mismatch_V": sigma_mm,
         "scenario_implied_A_VT_V_m_if_pelgrom": sigma_mm * math.sqrt(CHANNEL_AREA_M2),
         "k_n_V_m2_per_C": k_n,
@@ -301,6 +331,9 @@ def aggregate(samples: Sequence[dict[str, Any] | None]) -> dict[str, float | Non
     }
     tol = [s["tolerance_V"] for s in samples if s is not None and "tolerance_V" in s]
     out["tolerance_V"] = float(tol[0]) if tol else None
+    rr = [s["trim_range_V"] for s in samples if s is not None and "trim_range_V" in s]
+    out["trim_range_V"] = float(rr[0]) if rr else None
+    out["tolerance_over_R"] = float(tol[0]) / float(rr[0]) if rr and tol else None
     posts: dict[str, list[float | None]] = {}
     pres: dict[str, list[float | None]] = {}
     for v in VARIANTS:
@@ -326,6 +359,10 @@ def aggregate(samples: Sequence[dict[str, Any] | None]) -> dict[str, float | Non
             absc = [None if x is None else abs(x) for x in col]
             out[f"{v}.{tag}_abs_V.median_unconditional"] = st.abs_quantile_unconditional(absc, 0.5)
             out[f"{v}.{tag}_abs_V.p95_unconditional"] = st.abs_quantile_unconditional(absc, 0.95)
+        pn = [x for x in _col(samples, v, "post_offset_over_R") if x is not None]
+        dn = st.describe([abs(x) for x in pn])
+        for k in ("median", "p95"):
+            out[f"{v}.post_abs_over_R.{k}_conditional"] = dn[k]
         out[f"{v}.post_signed_V.std_conditional"] = st.describe(valid)["std"]
         pulses = [x for x in _col(samples, v, "pulses") if x is not None]
         out[f"{v}.pulses.mean"] = float(np.mean(pulses)) if pulses and v in CALIBRATED else None

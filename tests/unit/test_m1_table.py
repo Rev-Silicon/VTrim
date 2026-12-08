@@ -245,3 +245,38 @@ def test_cli_rejects_invalid_mapping_value(tmp_path: Path, exp: str) -> None:
     assert main(["--results-dir", str(out), "run", exp, "--set", "mapping=1"]) == 2
     assert not out.exists() or not list(out.glob("*/manifest.json"))
     assert EXPERIMENTS[exp].sweepable["mapping"] == "enum:auto|k_map|m1_table"
+
+
+def test_e08_v2_actual_reach_equals_R_under_m1() -> None:
+    out = e08.run({"mapping": "m1_table"}, sample_seed(42, 1))
+    smp = out.data["sample"]
+    ratio = smp["v2_actual_reach_V"] / smp["trim_range_V"]
+    assert ratio == pytest.approx(1.0, abs=0.01)  # V2 keeps the K-map ratio k_shared/k_n (~1.004)
+    labs = out.data["labels"]["mapping_status_by_variant"]
+    assert labs["V1"].startswith("m1_table") and labs["V2"].startswith("m1_scaled_k_map")
+    k = e08.run({}, sample_seed(42, 1)).data["sample"]
+    assert k["v2_actual_reach_V"] / k["trim_range_V"] == pytest.approx(1.0, abs=0.01)
+
+
+@pytest.mark.parametrize("mod", [e07, e08])
+def test_p_max_clamp_is_recorded_not_silent(mod: Any) -> None:
+    out = mod.run({"mapping": "m1_table"}, sample_seed(42, 1))
+    pl = out.data["mapping_choice"]["plant"]
+    assert pl["p_max_clamped"] is True
+    assert pl["p_max_requested_C_per_m2"] == pytest.approx(0.14)
+    assert pl["p_max_effective_C_per_m2"] == pytest.approx(0.02)
+    assert pl["R_V"] == min(pl["R_plus_V"], pl["R_minus_V"]) and pl["R_plus_V"] != pl["R_minus_V"]
+    assert "clamped" in pl["note"] and "p_max_clamp" in out.data["labels"]
+    kmap = mod.run({"mapping": "k_map"}, sample_seed(42, 1)).data["mapping_choice"]["plant"]
+    assert kmap["p_max_clamped"] is False and "note" not in kmap
+    assert kmap["R_plus_V"] == kmap["R_minus_V"] == kmap["R_V"]
+
+
+def test_normalized_metrics_present() -> None:
+    o7 = e07.run({"mapping": "m1_table"}, sample_seed(42, 1))
+    R = o7.data["sample"]["trim_range_V"]
+    assert o7.metrics["final_offset_over_R"] == pytest.approx(o7.metrics["final_offset_V"] / R)
+    assert o7.data["sample"]["tolerance_over_R"] == pytest.approx(e07.TOL_FRAC)
+    o8 = e08.run({}, sample_seed(42, 1))
+    R8 = o8.data["sample"]["trim_range_V"]
+    assert o8.metrics["V1.post_offset_over_R"] == pytest.approx(o8.metrics["V1.post_offset_V"] / R8)
