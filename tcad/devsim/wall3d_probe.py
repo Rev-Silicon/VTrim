@@ -135,7 +135,7 @@ def provenance(config: dict[str, Any]) -> dict[str, Any]:
         except Exception:
             return None
 
-    dirty = git("status", "--porcelain")
+    dirty = git("status", "--porcelain", "--untracked-files=no", "--", "src", "tcad", "configs")
     env: dict[str, Any] = {
         "python": sys.version.split()[0],
         "platform": platform.platform(),
