@@ -91,7 +91,7 @@ def test_default_machine_file_is_read(tmp_path: Path) -> None:
         ("max_workers = 0\n", "must be >= 1"),
         ("max_workers = true\n", "expected an integer"),
         ("max_workers = 1.5\n", "expected an integer"),
-        ('executor = "process"\n', "not in"),
+        ('executor = "slurm"\n', "not in"),
         ("executor = 3\n", "non-empty string"),
         ("max_workers = \n", "invalid TOML"),
     ],

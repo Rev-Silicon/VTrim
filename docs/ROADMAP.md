@@ -18,7 +18,7 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 |---|---|---|---|
 | 1 Architecture (ADR 0003 rev. 4, ADR 0004) | Dec 4–5 | ✅ done (#7, #8) | — |
 | 2 Reference snapshots, contract, FE/ES/circuit migrations | Dec 5–9 | ✅ done Dec 5 (#9–#13) | — |
-| 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | ✅ done Dec 5 (#15–#17); `ProcessExecutor` deferred (serial only) | Phase 2 |
+| 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | ✅ done Dec 5 (#15–#17); `ProcessExecutor` added later (parallel, serial-identical) | Phase 2 |
 | 4 E06 StrongARM sense amplifier | Dec 10–19 | ◐ built Dec 5 (#19, #20); awaiting H-08 topology confirmation | frozen contract ✅, executor ✅ |
 | 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | upcoming | E06, the K→ΔVth compact mapping, sourced parameters (H-10) |
 | 6 Research dashboard | Jan 4–15 | upcoming | executor and manifests ✅, real artifacts |
@@ -57,7 +57,7 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 ### Blockers and risks
 - **G2 (Dec 20):** the E06 software is built (Dec 5). G2 now waits on **H-08**: the team or mentor must confirm the StrongARM topology (and n/p order, trim segmentation). If they choose a different topology, the netlist and its tests change; the offset search and runner stay.
 - **Jan 24:** the **K_psi → ΔVth compact mapping** is unscheduled but E07 needs it. Schedule it right after G2.
-- **Jan 24:** all 64 config values (54 in `configs/devices/`, 10 in `configs/materials/`) are `unresolved`, and the 28 rows in `research/parameter_registry.csv` are not wired into configs (H-10). The H-10 text in OPEN_QUESTIONS still says 54 (devices only). Until a mentor approves sourced values, E08 can only report assumed scenarios.
+- **Jan 24:** of the 64 config values, 54 are wired from the H-10 proposal and 10 remain `unresolved` (6 device: 5 `sheet_pitch` + B2 work function; 4 material: HZO coercive fields, saturation polarization, switching time constant) (H-10). The H-10 text in OPEN_QUESTIONS still says 54 (devices only). Mentor review of these values is still pending; E08 reports assumed scenarios.
 - **People-blocked:** H-01–H-03 (G0, due Dec 8), H-05 (owners), H-09 (compute platform), H-10 (sourced device configs).
 - **Local tooling:** ngspice is not installed on the lead's Windows machine. Real circuit runs happen in CI, or on WSL2, Linux or the optional container as described in [SETUP.md](SETUP.md).
 

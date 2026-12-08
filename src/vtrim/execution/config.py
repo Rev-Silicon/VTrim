@@ -20,7 +20,7 @@ from vtrim.core.config import REPO_ROOT
 from vtrim.core.results import ConfigSetting
 
 Source = Literal["cli", "env", "file", "default"]
-EXECUTORS = frozenset({"serial"})
+EXECUTORS = frozenset({"serial", "process"})
 DEFAULT_NGSPICE_TIMEOUT_S = 60
 DEFAULT_EXECUTOR = "serial"
 DEFAULT_MAX_WORKERS = 1

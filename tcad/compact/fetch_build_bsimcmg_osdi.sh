@@ -51,6 +51,18 @@ fi
 
 # Build a new compiler each time. A caller's CARGO_TARGET_DIR cannot select old outputs.
 TARGET=$(mktemp -d "$WORK/openvaf-target.XXXXXXXX")
+readonly TARGET
+STAGING=
+cleanup() {
+  local status=$?
+  # Only this invocation's mktemp directory is eligible for recursive removal.
+  rm -rf -- "$TARGET" || status=1
+  if [ -n "$STAGING" ]; then
+    { rm -f -- "$STAGING/bsimcmg.osdi" && rmdir -- "$STAGING"; } || status=1
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
 (cd "$SRC" && LLVM_SYS_181_PREFIX="$LLVM_PREFIX" PATH="$LLVM_PREFIX/bin:$PATH" \
   CARGO_TARGET_DIR="$TARGET" CARGO_BUILD_BUILD_DIR="$TARGET/build" \
   cargo build --release --locked -p openvaf-driver --features llvm18)
@@ -78,7 +90,6 @@ SUMS
 
 # 4. Compile in a fresh directory and publish only a successful build.
 STAGING=$(mktemp -d "$OUT_DIR/.bsimcmg.XXXXXXXX")
-trap 'rm -f -- "$STAGING/bsimcmg.osdi"; rmdir -- "$STAGING"' EXIT
 "$OPENVAF" "$MODEL/bsimcmg.va" -o "$STAGING/bsimcmg.osdi"
 sha256sum "$STAGING/bsimcmg.osdi"
 mv -T -- "$STAGING/bsimcmg.osdi" "$OUT_DIR/bsimcmg.osdi"
