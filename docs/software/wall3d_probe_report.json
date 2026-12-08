@@ -1,0 +1,123 @@
+{
+ "label": "feasibility probe, not a G3 result; no dVth computed",
+ "fidelity": "F0 numerics (classical Boltzmann Poisson, equilibrium, fixture parameters)",
+ "geometry_nm": {
+  "width_nm": 16.0,
+  "thickness_nm": 5.0,
+  "gate_len_nm": 16.0,
+  "sd_len_nm": 20.0,
+  "gate_ox_nm": 2.337,
+  "wall_sep_nm": 2.0,
+  "hzo_nm": 10.0
+ },
+ "geometry_classification": {
+  "width_nm": "assumed (configs/devices/V1.yaml v1.channel_width, registry-sourced scenario)",
+  "thickness_nm": "assumed (v1.channel_thickness)",
+  "gate_len_nm": "assumed (v1.channel_length; wall z-extent = gate length: extra assumption)",
+  "sd_len_nm": "assumed (no config entry; probe fixture, short to bound the mesh)",
+  "gate_ox_nm": "derived (v1.logic_dielectric_physical_thickness)",
+  "wall_sep_nm": "assumed (v1.trim_logic_separation_dielectric)",
+  "hzo_nm": "assumed (v1.hzo_thickness)"
+ },
+ "fixture": {
+  "temperature_K": 300.0,
+  "eps_r": {
+   "si": 11.7,
+   "hfo2": 25.0,
+   "sio2": 3.9,
+   "hzo": 30.0
+  },
+  "body_doping_p_m3": 1e+21,
+  "sd_doping_n_m3": 1e+26,
+  "ni_m3": 1e+16,
+  "junction_width_nm": 1.0,
+  "phi_i_V": 4.61,
+  "phi_m_gate_V": 4.6,
+  "phi_m_trim_V": 4.15,
+  "is_fixture": true,
+  "classification": "assumed"
+ },
+ "backends": {
+  "gmsh": {
+   "available": true,
+   "version": "4.15.2"
+  },
+  "devsim": {
+   "available": true,
+   "version": "2.12.0"
+  }
+ },
+ "plate_check": {
+  "capacitance_F": 2.25901309604456e-18,
+  "analytic_F": 1.8835272265254545e-18,
+  "rel_error": 0.1993525042968266,
+  "tolerance": 0.02,
+  "passed": false
+ },
+ "mesh": {
+  "h_nm": 1.0,
+  "nodes": 23415,
+  "tets": 34607,
+  "mesh_seconds": 0.6586756909999849,
+  "minSICN_min": 0.2970541233683858,
+  "minSICN_mean": 0.8136842983628637,
+  "n_sicn_lt_0p1": 0,
+  "interfaces": [
+   "if_gate_ox_silicon",
+   "if_hzo_wall_sep",
+   "if_silicon_wall_sep"
+  ],
+  "contacts": [
+   "drain",
+   "gate",
+   "source",
+   "trim"
+  ]
+ },
+ "solve": {
+  "status": "converged",
+  "import_seconds": 0.5235266710000133,
+  "solve_seconds": 1.6385017120000214,
+  "psi_si_min_V": 0.016269174619254652,
+  "psi_si_max_V": 0.5952642933132887,
+  "psi_finite": true
+ },
+ "status": "converged",
+ "peak_rss_mb": 213.16015625,
+ "sweep": [
+  {
+   "h_nm": 2.0,
+   "nodes": 4611,
+   "tets": 5411,
+   "mesh_s": 0.14292706399999133,
+   "import_s": 0.08777680200000759,
+   "solve_s": 0.1832392700000014,
+   "peak_rss_mb": 88.15625,
+   "status": "converged",
+   "minSICN_min": 0.08853659170733828
+  },
+  {
+   "h_nm": 1.0,
+   "nodes": 23415,
+   "tets": 34607,
+   "mesh_s": 0.6586756909999849,
+   "import_s": 0.5235266710000133,
+   "solve_s": 1.6385017120000214,
+   "peak_rss_mb": 213.16015625,
+   "status": "converged",
+   "minSICN_min": 0.2970541233683858
+  },
+  {
+   "h_nm": 0.7,
+   "nodes": 61482,
+   "tets": 99583,
+   "mesh_s": 2.309047712999984,
+   "import_s": 1.3343884519999847,
+   "solve_s": 5.593790969999986,
+   "peak_rss_mb": 515.71484375,
+   "status": "converged",
+   "minSICN_min": 0.2383744513749434
+  }
+ ],
+ "run_env": "WSL2 Ubuntu-22.04, Intel Core Ultra 9 288V, devsim 2.12.0, gmsh 4.15.2, single-thread BLAS"
+}
