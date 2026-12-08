@@ -182,10 +182,11 @@ def test_all_at_risk_relays_see_the_read_field() -> None:
     assert "single_pulse_fraction" in rec_a
 
 
-def test_saturation_retrim_is_controller_limited_not_unrecovered() -> None:
-    """All relays at +1 (read bias above every threshold): CF-ISPP stops on `saturation`
-    (known one-polarity probing limitation). It is classified, counted and excluded."""
-    out = e09.run({"read_bias_V": 3.1}, 1)
+@pytest.mark.parametrize("drift", [3.0, -3.0])
+def test_saturation_retrim_is_controller_limited_not_unrecovered(drift: float) -> None:
+    """Drift of 3 R puts the target outside the reachable range in both directions: CF-ISPP
+    stalls in both polarities and stops on `saturation`. Classified, counted and excluded."""
+    out = e09.run({"drift_frac": drift}, 1)
     assert e09.is_controller_limited("saturation") and not e09.is_controller_limited("budget")
     assert out.data["sample"]["retrim_stop_reason"] == "saturation"
     assert out.metrics["retrim_controller_limited"] == 1.0
@@ -194,3 +195,11 @@ def test_saturation_retrim_is_controller_limited_not_unrecovered() -> None:
     assert agg["true.retrim_recovery.n_controller_limited"] == agg["true.n_degraded_by_scenario"]
     assert agg["true.retrim_recovery.fraction"] is None  # all excluded, not 0
     assert agg["measured.retrim_recovery.fraction"] is None
+
+
+def test_all_plus_one_retrim_now_recovers() -> None:
+    """All relays at +1 (read bias above every threshold). The old one-polarity probe stopped on
+    `saturation`; CF-ISPP now probes negative after the positive stall (#67) and recovers."""
+    out = e09.run({"read_bias_V": 3.1}, 1)
+    assert out.data["sample"]["retrim_stop_reason"] == "success"
+    assert out.metrics["retrim_controller_limited"] == 0.0
