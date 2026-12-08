@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import multiprocessing
 import os
 import time
@@ -176,3 +177,32 @@ def test_grandchild_left_by_exited_job_is_killed(tmp_path: Path) -> None:
         assert ex.result(ex.submit(spec)).status is SimStatus.OK
     time.sleep(5.0)
     assert not marker.exists()
+
+
+def test_cli_process_executor_matches_serial(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`vtrim --executor process` is reachable from the CLI and records what serial records."""
+    from vtrim.cli import main
+    from vtrim.execution.artifacts import read_manifest
+    from vtrim.experiments.registry import EXPERIMENTS, ExperimentSpec
+
+    monkeypatch.setitem(EXPERIMENTS, "E99", ExperimentSpec("E99", "t", "e", "X", T + "typed"))
+    monkeypatch.setattr("vtrim.cli.capture_environment", lambda *a, **k: None)
+    metrics = {}
+    for name, extra in (
+        ("serial", []),
+        ("process", ["--executor", "process", "--max-workers", "2"]),
+    ):
+        out = tmp_path / name
+        rc = main(
+            [*extra, "--results-dir", str(out), "run", "E99", "--samples", "4", "--seed", "5"]
+        )
+        (path,) = out.glob("*/manifest.json")
+        m = read_manifest(path)
+        assert rc == 0, m.warnings
+        assert m.sample_count_completed == 4
+        execution = json.loads((path.parent / "config.json").read_text())["execution"]
+        assert execution["executor"]["value"] == name  # no silent fallback to serial
+        metrics[name] = m.metrics
+    assert metrics["serial"] and metrics["process"] == metrics["serial"]
