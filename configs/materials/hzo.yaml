@@ -18,26 +18,26 @@ parameters:
   uncertainty: null
   applicability: 'MFM half-loop swing after wake-up, under a symmetric remanence approximation. Probe zero to the MFM magnitude for each retained-state sign. sweep 0 to 0.14 C/m^2 (assumed sweep)'
 - parameter_id: hzo.coercive_field_positive
-  value: null
+  value: 110000000.0
   unit: V/m
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'registry: hzo.coercive_field_positive.chouprik2023_type1 (doi:10.3390/nano13233063), hzo.coercive_field_positive.kondratyuk2022 (doi:10.3390/nano12234126), hzo.coercive_field_positive.tin_mfm (doi:10.1021/acsomega.2c06237); nominal chosen within the 10 nm range 1.0 to 1.5 MV/cm'
   uncertainty: null
-  applicability: 'Unresolved in H-10 proposal: Use only in an assumed loop-width sensitivity until wall data exists; preserve branch asymmetry. Candidate evidence (not adopted): hzo.coercive_field_positive.tin_mfm. sweep 80000000 to 200000000 V/m (assumed sweep)'
+  applicability: 'Lead-approved 2026-12-07 (PR #49 follow-up) as an assumed, literature-anchored sensitivity input; not measured or calibrated for a VTrim device. See research/HZO_FE_EVIDENCE.md. Preserve branch asymmetry. sweep 60000000 to 150000000 V/m (assumed sweep; the low end is a 5 nm abstract-only value, doi:10.1038/s41467-026-78705-4)'
 - parameter_id: hzo.coercive_field_negative
-  value: null
+  value: -100000000.0
   unit: V/m
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'registry: hzo.coercive_field_negative.chouprik2023_type1 (doi:10.3390/nano13233063), hzo.coercive_field_negative.kondratyuk2022 (doi:10.3390/nano12234126), hzo.coercive_field_negative.tin_mfm (doi:10.1021/acsomega.2c06237)'
   uncertainty: null
-  applicability: 'Unresolved in H-10 proposal: Signed negative branch, linked to positive branch via loop width and imprint. Candidate evidence (not adopted): hzo.coercive_field_negative.tin_mfm. sweep -200000000 to -80000000 V/m (assumed sweep)'
+  applicability: 'Lead-approved 2026-12-07 (PR #49 follow-up) as an assumed, literature-anchored sensitivity input; not measured or calibrated for a VTrim device. See research/HZO_FE_EVIDENCE.md. Independent signed branch; do not derive it from Ec+ by an offset rule (imprint -0.05 to +0.27 MV/cm depends on stack and history). sweep -150000000 to -60000000 V/m (assumed sweep)'
 - parameter_id: hzo.saturation_polarization
-  value: null
+  value: 0.2
   unit: C/m^2
-  classification: unresolved
-  source: null
+  classification: assumed
+  source: 'unsourced midpoint of the range spanned by registry hzo.saturation_polarization.src1 (doi:10.1109/LED.2018.2872124, 0.264), hzo.saturation_polarization.src2 (doi:10.48550/arXiv.2410.07791, 0.27) and hzo.remanent_polarization.src1 (doi:10.1021/acsomega.2c06237, 0.14); not a measured or fitted value'
   uncertainty: null
-  applicability: 'Unresolved in H-10 proposal: Assumed switching amplitude sweep anchored by TiN remanence and W NLS amplitude. Keep the two capacitor profiles independent. Candidate evidence (not adopted): hzo.saturation_polarization.src1 hzo.remanent_polarization.src1. sweep 0.14 to 0.27 C/m^2 (assumed sweep)'
+  applicability: 'Lead-approved 2026-12-07 (PR #49 follow-up) as an assumed, literature-anchored sensitivity input; not measured or calibrated for a VTrim device. See research/HZO_FE_EVIDENCE.md. Pr versus 2Pr convention unresolved in two sources; the lower bound covers the 2Pr reading. sweep 0.125 to 0.27 C/m^2 (assumed sweep)'
 - parameter_id: hzo.switching_time_constant
   value: null
   unit: s

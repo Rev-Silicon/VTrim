@@ -2,7 +2,7 @@
 
 > **Status: v0.1, 5 Dec 2026. Index and source of truth for agents and contributors.** It points to the detailed docs and does not replace them. When this page and a linked doc disagree, the linked doc wins; fix this page in the same PR.
 
-**Honest summary (audit of 2026-12-05).** No VTrim scientific result exists. Every artifact is a synthetic fixture. Of the 64 values in `configs/**`, 54 now carry H-10 proposal inputs (42 assumed, 10 derived, 2 literature; none is measured or calibrated) and 10 remain `unresolved`. Nothing here is experimental validation.
+**Honest summary (audit of 2026-12-05).** No VTrim scientific result exists. Every artifact is a synthetic fixture. Of the 64 values in `configs/**`, 57 now carry H-10 proposal inputs (45 assumed, 10 derived, 2 literature; none is measured or calibrated) and 7 remain `unresolved`. Nothing here is experimental validation.
 
 ## 1. Motivation and hypotheses
 
@@ -99,7 +99,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 - **Ranked risks:** [SCIENTIFIC_RISKS.md](SCIENTIFIC_RISKS.md).
 - **Limitations and claim boundaries:** [LIMITATIONS.md](LIMITATIONS.md).
 - **Open questions** (Q-, and H- for items that need a person): [research/OPEN_QUESTIONS.md](../research/OPEN_QUESTIONS.md).
-- **Parameters:** [research/parameter_registry.csv](../research/parameter_registry.csv) has 28 rows. The H-10 proposal inputs (54 of 64 config values) are wired into `configs/`; 10 stay unresolved (H-10). Task breakdown: PARAMETER_RESEARCH_PLAN (added in the roadmap PR).
+- **Parameters:** [research/parameter_registry.csv](../research/parameter_registry.csv) has 28 rows. The H-10 proposal inputs (57 of 64 config values, including HZO Ec+, Ec− and Ps from PR #49) are wired into `configs/`; 7 stay unresolved (H-10). Task breakdown: PARAMETER_RESEARCH_PLAN (added in the roadmap PR).
 
 ### Experiment dependencies
 
@@ -135,7 +135,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 
 ```mermaid
 flowchart TD
-  CFG["configs, registry<br/>(54 H-10 proposal inputs, 10 unresolved)"] --> MESH["mesh<br/>(built; Gmsh optional, absent)"]
+  CFG["configs, registry<br/>(57 H-10 proposal inputs, 7 unresolved)"] --> MESH["mesh<br/>(built; Gmsh optional, absent)"]
   MESH --> F1["F1 finite-volume solver<br/>(built)"]
   MESH -.-> DS["DEVSIM reference MOSFET<br/>(not installed)"]
   F1 --> K["coupling matrix K<br/>(built, fixture)"]
@@ -258,7 +258,7 @@ Full criteria: [ROADMAP.md](ROADMAP.md). Submission is due 24 Jan 2027. The Stag
 | Workstream owners unnamed | CODEOWNERS empty | H-05 |
 | Topology, tier order, trim segmentation | G2 and E06 final form | H-08 |
 | Compute platform | Where long runs happen | H-09 |
-| 10 of 64 config values unresolved; the other 54 are H-10 proposal inputs (assumed, derived or literature) | E01–E03, E08 stay scenario-only | H-10 |
+| 7 of 64 config values unresolved; the other 57 are H-10 proposal inputs (assumed, derived or literature) | E01–E03, E08 stay scenario-only | H-10 |
 | No DEVSIM reference transistor | K to ΔVth mapping cannot be checked | not installed; see [SOFTWARE_STACK.md](SOFTWARE_STACK.md) |
 | K to ΔVth mapping unscheduled before this plan | E07 cannot start | [ROADMAP.md](ROADMAP.md) |
 
