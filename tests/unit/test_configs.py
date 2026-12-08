@@ -59,7 +59,9 @@ def test_switching_kinetics_sets_are_separate_and_si() -> None:
         assert p["classification"] == "assumed"
         assert p["value"] is not None
         assert "doi:" in p["source"]
-        assert "W" in p["applicability"]  # stack mismatch is stated
+        assert (
+            "W electrodes" in p["applicability"] or "W bottom electrode" in p["applicability"]
+        )  # stack mismatch is stated
     assert set_a["tau_inf"]["unit"] == "s" and set_a["tau_inf"]["value"] == pytest.approx(2.36e-7)
     assert set_a["activation_field"]["unit"] == "V/m"
     assert set_a["activation_field"]["value"] == pytest.approx(2.42e8)
@@ -89,3 +91,46 @@ def test_pitch_and_work_function_wired() -> None:
     b2 = load_yaml(REPO_ROOT / "configs/devices/B2.yaml", "device")
     wf = next(p for p in b2["parameters"] if p["parameter_id"] == "b2.trim_electrode_work_function")
     assert wf["value"] == pytest.approx(4.5) and wf["classification"] == "assumed"
+
+
+def _all_params() -> list[dict]:
+    out: list[dict] = []
+    for path, schema in CASES:
+        if schema in {"device", "material"}:
+            out.extend(load_yaml(path, schema)["parameters"])
+    return out
+
+
+def test_parameter_counts_pinned() -> None:
+    from collections import Counter
+
+    params = _all_params()
+    counts = Counter(p["classification"] for p in params)
+    assert len(params) == 70
+    assert counts["assumed"] == 57 and counts["derived"] == 10 and counts["literature"] == 2
+    assert counts["unresolved"] == 1  # the stand-alone hzo.switching_time_constant
+
+
+def test_b2_work_function_cases_and_sweeps() -> None:
+    by_id = {p["parameter_id"]: p for p in _all_params()}
+    wf = by_id["b2.trim_electrode_work_function"]["applicability"]
+    assert "4.15 V" in wf and "sweep 4.15 to 4.85 V" in wf
+    for v in ("b0", "b1", "b2", "v1", "v2"):
+        assert "sweep 1.2e-8 to 2.0e-8 m" in by_id[f"{v}.sheet_pitch"]["applicability"]
+
+
+def test_registry_ids_cited_in_configs_exist() -> None:
+    import csv
+    import re
+
+    with (REPO_ROOT / "research/parameter_registry.csv").open(encoding="utf8", newline="") as fh:
+        ids = {row["parameter_id"] for row in csv.DictReader(fh)}
+    pat = re.compile(r"([a-z0-9_]+(?:\.[a-z0-9_]+)+)(?= \(doi:)")
+    missing = []
+    for p in _all_params():
+        src = p["source"] or ""
+        if not src.startswith("registry:"):
+            continue
+        cited = pat.findall(src) or [src.split()[1]]
+        missing += [c for c in cited if c not in ids]
+    assert not missing
