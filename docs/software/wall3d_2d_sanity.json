@@ -1,0 +1,399 @@
+{
+  "status": "ok",
+  "tolerance": 1e-06,
+  "cases": [
+    {
+      "case": "MosfetZY n mesh_scale=1.0",
+      "regions": [
+        {
+          "region": "air",
+          "nodes": 1316,
+          "triangles": 1760,
+          "edges": 3076,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "bot_ox",
+          "nodes": 468,
+          "triangles": 696,
+          "edges": 1163,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "silicon",
+          "nodes": 4011,
+          "triangles": 7600,
+          "edges": 11610,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "top_ox",
+          "nodes": 468,
+          "triangles": 696,
+          "edges": 1163,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 2.220446049250313e-16,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "case": "MosfetZY n mesh_scale=0.5",
+      "regions": [
+        {
+          "region": "air",
+          "nodes": 5004,
+          "triangles": 8272,
+          "edges": 13276,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "bot_ox",
+          "nodes": 1631,
+          "triangles": 2784,
+          "edges": 4414,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "silicon",
+          "nodes": 15539,
+          "triangles": 30240,
+          "edges": 45778,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "top_ox",
+          "nodes": 1631,
+          "triangles": 2784,
+          "edges": 4414,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "case": "RoutePDevice n films=top+bottom",
+      "regions": [
+        {
+          "region": "air",
+          "nodes": 2096,
+          "triangles": 3280,
+          "edges": 5376,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 2.220446049250313e-16,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "bot_fe",
+          "nodes": 819,
+          "triangles": 1392,
+          "edges": 2210,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "bot_ox",
+          "nodes": 351,
+          "triangles": 464,
+          "edges": 814,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "silicon",
+          "nodes": 4011,
+          "triangles": 7600,
+          "edges": 11610,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "top_fe",
+          "nodes": 819,
+          "triangles": 1392,
+          "edges": 2210,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "top_ox",
+          "nodes": 351,
+          "triangles": 464,
+          "edges": 814,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "case": "RoutePDevice n films=top",
+      "regions": [
+        {
+          "region": "air",
+          "nodes": 1628,
+          "triangles": 2368,
+          "edges": 3996,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 2.220446049250313e-16,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "bot_ox",
+          "nodes": 351,
+          "triangles": 464,
+          "edges": 814,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "silicon",
+          "nodes": 4011,
+          "triangles": 7600,
+          "edges": 11610,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "top_fe",
+          "nodes": 819,
+          "triangles": 1392,
+          "edges": 2210,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "top_ox",
+          "nodes": 351,
+          "triangles": 464,
+          "edges": 814,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "case": "RoutePDevice n films=bottom",
+      "regions": [
+        {
+          "region": "air",
+          "nodes": 1628,
+          "triangles": 2368,
+          "edges": 3996,
+          "volume_ratio_minus_1": 2.220446049250313e-16,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "bot_fe",
+          "nodes": 819,
+          "triangles": 1392,
+          "edges": 2210,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "bot_ox",
+          "nodes": 351,
+          "triangles": 464,
+          "edges": 814,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "silicon",
+          "nodes": 4011,
+          "triangles": 7600,
+          "edges": 11610,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "top_ox",
+          "nodes": 351,
+          "triangles": 464,
+          "edges": 814,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        }
+      ],
+      "status": "ok"
+    },
+    {
+      "case": "RoutePDevice p films=top+bottom",
+      "regions": [
+        {
+          "region": "air",
+          "nodes": 2096,
+          "triangles": 3280,
+          "edges": 5376,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 2.220446049250313e-16,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "bot_fe",
+          "nodes": 819,
+          "triangles": 1392,
+          "edges": 2210,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "bot_ox",
+          "nodes": 351,
+          "triangles": 464,
+          "edges": 814,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "silicon",
+          "nodes": 4011,
+          "triangles": 7600,
+          "edges": 11610,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "top_fe",
+          "nodes": 819,
+          "triangles": 1392,
+          "edges": 2210,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        },
+        {
+          "region": "top_ox",
+          "nodes": 351,
+          "triangles": 464,
+          "edges": 814,
+          "volume_ratio_minus_1": 0.0,
+          "node_volume_ratio_minus_1": 0.0,
+          "negative_couplings": 0,
+          "max_angle_deg": 90.0,
+          "finding": false
+        }
+      ],
+      "status": "ok"
+    }
+  ],
+  "provenance": {
+    "git_commit": "7b163dfa1573375caa00d6b1272fcf14fc5491b1",
+    "git_commit_source": "env VTRIM_GIT_COMMIT",
+    "git_dirty": false,
+    "config": {
+      "mode": "2d_sanity",
+      "tolerance": 1e-06
+    },
+    "config_sha256": "5469842a3936cc62020004cce974bc1a733b74762662ff2085eb414673317cd1",
+    "run_env": {
+      "python": "3.12.13",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "machine": "x86_64",
+      "cpu_count": 8,
+      "backends": {
+        "gmsh": {
+          "available": true,
+          "version": "4.15.2"
+        },
+        "devsim": {
+          "available": true,
+          "version": "2.12.0"
+        }
+      },
+      "numpy": "2.5.5"
+    }
+  }
+}

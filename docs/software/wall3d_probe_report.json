@@ -1,0 +1,106 @@
+{
+  "label": "cost of the Kuhn + stock-coupling equilibrium Poisson solve; no dVth",
+  "status": "converged",
+  "runs": [
+    {
+      "h_nm": 2.0,
+      "status": "converged",
+      "nodes": 1728,
+      "tets": 7104,
+      "mesh_seconds": 0.09395441499998469,
+      "import_seconds": 0.23843206900005498,
+      "solve_seconds": 0.22304468200002248,
+      "peak_rss_mb": 84.24609375
+    },
+    {
+      "h_nm": 1.0,
+      "status": "converged",
+      "nodes": 9384,
+      "tets": 45024,
+      "mesh_seconds": 0.29127709500005494,
+      "import_seconds": 0.9502812329999415,
+      "solve_seconds": 0.8195355569999947,
+      "peak_rss_mb": 235.8203125
+    },
+    {
+      "h_nm": 0.7,
+      "status": "converged",
+      "nodes": 27840,
+      "tets": 143520,
+      "mesh_seconds": 0.5336117309999509,
+      "import_seconds": 2.2743830740000703,
+      "solve_seconds": 9.465116074999969,
+      "peak_rss_mb": 664.66796875
+    },
+    {
+      "h_nm": 0.5,
+      "status": "converged",
+      "nodes": 64086,
+      "tets": 341760,
+      "mesh_seconds": 3.4824853410000287,
+      "import_seconds": 16.39814973199998,
+      "solve_seconds": 44.81696662899992,
+      "peak_rss_mb": 1807.234375
+    }
+  ],
+  "provenance": {
+    "git_commit": "7b163dfa1573375caa00d6b1272fcf14fc5491b1",
+    "git_commit_source": "env VTRIM_GIT_COMMIT",
+    "git_dirty": false,
+    "config": {
+      "geometry_nm": {
+        "width_nm": 16.0,
+        "thickness_nm": 5.0,
+        "gate_len_nm": 16.0,
+        "sd_len_nm": 20.0,
+        "gate_ox_nm": 2.337,
+        "wall_sep_nm": 2.0,
+        "hzo_nm": 10.0
+      },
+      "fixture": {
+        "temperature_K": 300.0,
+        "eps_r": {
+          "si": 11.7,
+          "hfo2": 25.0,
+          "sio2": 3.9,
+          "hzo": 30.0
+        },
+        "body_doping_p_m3": 1e+21,
+        "sd_doping_n_m3": 1e+26,
+        "ni_m3": 1e+16,
+        "junction_width_nm": 1.0,
+        "phi_i_V": 4.61,
+        "phi_m_gate_V": 4.6,
+        "phi_m_trim_V": 4.15,
+        "is_fixture": true,
+        "classification": "assumed"
+      },
+      "plate_tol": 0.02,
+      "mode": "cost",
+      "h_nm_list": [
+        2.0,
+        1.0,
+        0.7,
+        0.5
+      ]
+    },
+    "config_sha256": "e8899f548db1cfd9734347c81b464e6efca8b08926c98183c5c87ece852dfd35",
+    "run_env": {
+      "python": "3.12.13",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "machine": "x86_64",
+      "cpu_count": 8,
+      "backends": {
+        "gmsh": {
+          "available": true,
+          "version": "4.15.2"
+        },
+        "devsim": {
+          "available": true,
+          "version": "2.12.0"
+        }
+      },
+      "numpy": "2.5.5"
+    }
+  }
+}

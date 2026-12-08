@@ -1,0 +1,1079 @@
+{
+  "status": "pass",
+  "tolerance": 0.02,
+  "backends": {
+    "gmsh": {
+      "available": true,
+      "version": "4.15.2"
+    },
+    "devsim": {
+      "available": true,
+      "version": "2.12.0"
+    }
+  },
+  "skipped": [],
+  "rows": [
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 144,
+      "volume_ratio": [
+        1.000000000000001,
+        1.0
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 1.8835272265254537e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 4.0900495989962444e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 726,
+      "volume_ratio": [
+        0.9999999999999998,
+        0.9999999999999997
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 1.8835272265254514e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 1.6360198395984977e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 4851,
+      "volume_ratio": [
+        0.9999999999999983,
+        0.9999999999999981
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 1.883527226525443e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 6.135074398494366e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 35301,
+      "volume_ratio": [
+        0.9999999999999983,
+        1.0000000000000007
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 1.88352722652546e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 2.863034719297371e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 144,
+      "volume_ratio": [
+        1.000000000000001,
+        1.0
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 1.1102230246251565e-13,
+      "capacitance_F": 4.143759898355998e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 5.577340362267606e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 726,
+      "volume_ratio": [
+        0.9999999999999998,
+        0.9999999999999997
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 1.1102230246251565e-13,
+      "capacitance_F": 4.143759898355997e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 7.436453816356807e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 4851,
+      "volume_ratio": [
+        0.9999999999999983,
+        0.9999999999999981
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 1.1102230246251565e-13,
+      "capacitance_F": 4.143759898356026e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 6.320985743903286e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 35301,
+      "volume_ratio": [
+        0.9999999999999983,
+        1.0000000000000007
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 1.1102230246251565e-13,
+      "capacitance_F": 4.143759898355983e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 4.090049598996244e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.4,
+      "h_nm": 4.0,
+      "nodes": 100,
+      "volume_ratio": [
+        0.9999999999999997,
+        0.9999999999999993
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 1.883527226525454e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 2.0450247994981222e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.4,
+      "h_nm": 2.0,
+      "nodes": 216,
+      "volume_ratio": [
+        1.0000000000000002,
+        1.000000000000002
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 1.8835272265254537e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 4.0900495989962444e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.4,
+      "h_nm": 1.0,
+      "nodes": 512,
+      "volume_ratio": [
+        1.0000000000000004,
+        1.0
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 1.8835272265254553e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 4.0900495989962444e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.4,
+      "h_nm": 0.5,
+      "nodes": 1200,
+      "volume_ratio": [
+        1.0000000000000002,
+        1.0000000000000002
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 1.8835272265254553e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 4.0900495989962444e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.4,
+      "h_nm": 4.0,
+      "nodes": 100,
+      "volume_ratio": [
+        0.9999999999999997,
+        0.9999999999999993
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 1.1102230246251565e-13,
+      "capacitance_F": 4.143759898356e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.0,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.4,
+      "h_nm": 2.0,
+      "nodes": 216,
+      "volume_ratio": [
+        1.0000000000000002,
+        1.000000000000002
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 1.1102230246251565e-13,
+      "capacitance_F": 4.143759898355998e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 5.577340362267606e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.4,
+      "h_nm": 1.0,
+      "nodes": 512,
+      "volume_ratio": [
+        1.0000000000000004,
+        1.0
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 1.1102230246251565e-13,
+      "capacitance_F": 4.143759898356004e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 9.29556727044601e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "kuhn",
+      "structured": false,
+      "grade": 1.4,
+      "h_nm": 0.5,
+      "nodes": 1200,
+      "volume_ratio": [
+        1.0000000000000002,
+        1.0000000000000002
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 1.1102230246251565e-13,
+      "capacitance_F": 4.143759898355999e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 1.8591134540892018e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "gate",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 528,
+      "volume_ratio": [
+        1.0,
+        1.0000000000000002
+      ],
+      "negative_edges": 259,
+      "max_dev_from_exact_mV": 3.608224830031759e-13,
+      "capacitance_F": 1.8835272265254568e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 1.2270148796988734e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 528,
+      "volume_ratio": [
+        1.357522036265422,
+        1.2690333639358065
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 34.039742375711754,
+      "capacitance_F": 2.4417024592357335e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 0.2963457203323499,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 2235,
+      "volume_ratio": [
+        0.9999999999999998,
+        1.0
+      ],
+      "negative_edges": 799,
+      "max_dev_from_exact_mV": 5.551115123125783e-13,
+      "capacitance_F": 1.8835272265254537e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 4.0900495989962444e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 2235,
+      "volume_ratio": [
+        1.187813499019458,
+        1.228286438171109
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 45.574623692248736,
+      "capacitance_F": 2.25901309604456e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 0.1993525042968266,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 12375,
+      "volume_ratio": [
+        0.9999999999999999,
+        1.0
+      ],
+      "negative_edges": 5568,
+      "max_dev_from_exact_mV": 4.440892098500626e-13,
+      "capacitance_F": 1.8835272265254568e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 1.2270148796988734e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 12375,
+      "volume_ratio": [
+        1.1700001805874842,
+        1.1546922001086857
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 31.941961137857746,
+      "capacitance_F": 2.1609885709307874e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 0.14730944182695266,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 81795,
+      "volume_ratio": [
+        0.9999999999999999,
+        1.0
+      ],
+      "negative_edges": 44051,
+      "max_dev_from_exact_mV": 4.440892098500626e-13,
+      "capacitance_F": 1.8835272265254595e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 2.658532239347559e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 81795,
+      "volume_ratio": [
+        1.1414953644267731,
+        1.1308926592451831
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 17.892126849893053,
+      "capacitance_F": 2.122492889404772e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 0.12687136108997885,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 528,
+      "volume_ratio": [
+        1.0,
+        1.0000000000000002
+      ],
+      "negative_edges": 259,
+      "max_dev_from_exact_mV": 6.106226635438361e-13,
+      "capacitance_F": 4.143759898356003e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 7.436453816356807e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 528,
+      "volume_ratio": [
+        1.357522036265422,
+        1.2690333639358065
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 56.6607778470134,
+      "capacitance_F": 5.409804194892882e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.305530322121022,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 2235,
+      "volume_ratio": [
+        0.9999999999999998,
+        1.0
+      ],
+      "negative_edges": 799,
+      "max_dev_from_exact_mV": 4.440892098500626e-13,
+      "capacitance_F": 4.143759898355997e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 7.436453816356807e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 2235,
+      "volume_ratio": [
+        1.187813499019458,
+        1.228286438171109
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 36.826836898436795,
+      "capacitance_F": 4.933470320513624e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.1905782288377603,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 12375,
+      "volume_ratio": [
+        0.9999999999999999,
+        1.0
+      ],
+      "negative_edges": 5568,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 4.143759898356e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.0,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 12375,
+      "volume_ratio": [
+        1.1700001805874842,
+        1.1546922001086857
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 26.98894943553798,
+      "capacitance_F": 4.763783011838898e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.1496281465846721,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 81795,
+      "volume_ratio": [
+        0.9999999999999999,
+        1.0
+      ],
+      "negative_edges": 44051,
+      "max_dev_from_exact_mV": 2.220446049250313e-13,
+      "capacitance_F": 4.143759898356004e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 9.29556727044601e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": false,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 81795,
+      "volume_ratio": [
+        1.1414953644267731,
+        1.1308926592451831
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 13.66723528783298,
+      "capacitance_F": 4.678940921921138e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.12915348299438545,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 432,
+      "volume_ratio": [
+        0.9999999999999998,
+        0.9999999999999999
+      ],
+      "negative_edges": 165,
+      "max_dev_from_exact_mV": 2.498001805406602e-13,
+      "capacitance_F": 1.883527226525453e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 8.180099197992489e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 432,
+      "volume_ratio": [
+        1.3333333333333348,
+        1.3333333333333344
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 87.3243304966459,
+      "capacitance_F": 2.3905263439615756e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 0.26917535902647033,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 2178,
+      "volume_ratio": [
+        0.9999999999999999,
+        0.9999999999999999
+      ],
+      "negative_edges": 1050,
+      "max_dev_from_exact_mV": 5.551115123125783e-13,
+      "capacitance_F": 1.8835272265254526e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 1.022512399749061e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 2178,
+      "volume_ratio": [
+        1.3333333333333364,
+        1.3333333333333361
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 97.39669513289584,
+      "capacitance_F": 2.494711659475006e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 0.3244893008937303,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 14553,
+      "volume_ratio": [
+        1.0,
+        0.9999999999999999
+      ],
+      "negative_edges": 8200,
+      "max_dev_from_exact_mV": 3.3306690738754696e-13,
+      "capacitance_F": 1.8835272265254464e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 4.2945520789460565e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 14553,
+      "volume_ratio": [
+        1.3333333333333377,
+        1.3333333333333388
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 103.22562978550143,
+      "capacitance_F": 2.492855590921581e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 0.32350387921928553,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 105903,
+      "volume_ratio": [
+        0.9999999999999999,
+        1.0
+      ],
+      "negative_edges": 64800,
+      "max_dev_from_exact_mV": 4.996003610813204e-13,
+      "capacitance_F": 1.8835272265254337e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 1.1043133917289859e-14,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 105903,
+      "volume_ratio": [
+        1.3333333333333408,
+        1.333333333333345
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 104.83511210964758,
+      "capacitance_F": 2.4922516148068888e-18,
+      "analytic_F": 1.8835272265254545e-18,
+      "rel_error": 0.3231832169500141,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": false
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 432,
+      "volume_ratio": [
+        0.9999999999999998,
+        0.9999999999999999
+      ],
+      "negative_edges": 165,
+      "max_dev_from_exact_mV": 3.885780586188048e-13,
+      "capacitance_F": 4.143759898355996e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 9.29556727044601e-16,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 4.0,
+      "nodes": 432,
+      "volume_ratio": [
+        1.3333333333333348,
+        1.3333333333333344
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 95.64015944746835,
+      "capacitance_F": 5.312884409123539e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.28214098776123075,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 2178,
+      "volume_ratio": [
+        0.9999999999999999,
+        0.9999999999999999
+      ],
+      "negative_edges": 1050,
+      "max_dev_from_exact_mV": 3.3306690738754696e-13,
+      "capacitance_F": 4.143759898356005e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 1.1154680724535212e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 2.0,
+      "nodes": 2178,
+      "volume_ratio": [
+        1.3333333333333364,
+        1.3333333333333361
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 95.65266614529011,
+      "capacitance_F": 5.4817144318481375e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.3228841840047149,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 14553,
+      "volume_ratio": [
+        1.0,
+        0.9999999999999999
+      ],
+      "negative_edges": 8200,
+      "max_dev_from_exact_mV": 3.3306690738754696e-13,
+      "capacitance_F": 4.143759898355991e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 2.2309361449070424e-15,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 1.0,
+      "nodes": 14553,
+      "volume_ratio": [
+        1.3333333333333377,
+        1.3333333333333388
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 99.66788649753488,
+      "capacitance_F": 5.477916218557971e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.3219675736355491,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "p1fem",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 105903,
+      "volume_ratio": [
+        0.9999999999999999,
+        1.0
+      ],
+      "negative_edges": 64800,
+      "max_dev_from_exact_mV": 4.440892098500626e-13,
+      "capacitance_F": 4.143759898356179e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 4.313143213486948e-14,
+      "tolerance": 0.02,
+      "passed": true,
+      "role": "p1fem",
+      "uniform_slab": true
+    },
+    {
+      "coupling": "devsim",
+      "mesh_kind": "gmsh",
+      "structured": true,
+      "grade": 1.0,
+      "h_nm": 0.5,
+      "nodes": 105903,
+      "volume_ratio": [
+        1.3333333333333408,
+        1.333333333333345
+      ],
+      "negative_edges": 0,
+      "max_dev_from_exact_mV": 101.01589294172236,
+      "capacitance_F": 5.476691474374913e-18,
+      "analytic_F": 4.143759898356e-18,
+      "rel_error": 0.32167201013450175,
+      "tolerance": 0.02,
+      "passed": false,
+      "role": "gmsh_stock",
+      "uniform_slab": true
+    }
+  ],
+  "provenance": {
+    "git_commit": "7b163dfa1573375caa00d6b1272fcf14fc5491b1",
+    "git_commit_source": "env VTRIM_GIT_COMMIT",
+    "git_dirty": false,
+    "config": {
+      "geometry_nm": {
+        "width_nm": 16.0,
+        "thickness_nm": 5.0,
+        "gate_len_nm": 16.0,
+        "sd_len_nm": 20.0,
+        "gate_ox_nm": 2.337,
+        "wall_sep_nm": 2.0,
+        "hzo_nm": 10.0
+      },
+      "fixture": {
+        "temperature_K": 300.0,
+        "eps_r": {
+          "si": 11.7,
+          "hfo2": 25.0,
+          "sio2": 3.9,
+          "hzo": 30.0
+        },
+        "body_doping_p_m3": 1e+21,
+        "sd_doping_n_m3": 1e+26,
+        "ni_m3": 1e+16,
+        "junction_width_nm": 1.0,
+        "phi_i_V": 4.61,
+        "phi_m_gate_V": 4.6,
+        "phi_m_trim_V": 4.15,
+        "is_fixture": true,
+        "classification": "assumed"
+      },
+      "plate_tol": 0.02,
+      "mode": "w0"
+    },
+    "config_sha256": "47b7546300b40dc14b44610ed1a568614001ff21b8103085eccabed4abf73e68",
+    "run_env": {
+      "python": "3.12.13",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "machine": "x86_64",
+      "cpu_count": 8,
+      "backends": {
+        "gmsh": {
+          "available": true,
+          "version": "4.15.2"
+        },
+        "devsim": {
+          "available": true,
+          "version": "2.12.0"
+        }
+      },
+      "numpy": "2.5.5"
+    }
+  }
+}

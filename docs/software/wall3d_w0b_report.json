@@ -1,0 +1,178 @@
+{
+  "status": "MET",
+  "newton": {
+    "absolute_error": 1.0,
+    "relative_error": 1e-10,
+    "maximum_iterations": 80
+  },
+  "analytic_depletion": {
+    "vg_V": 0.0,
+    "psi_s_depletion_V": 0.36309830889643924,
+    "note": "informational, not a criterion: depletion approximation (no mobile charge, no kT term) psi_s + sqrt(2 eps_si q N_A psi_s)/C_ox = Vg + offset - psi_body; an independent closed form that does not share the numerical Poisson path"
+  },
+  "criteria": {
+    "t_ox_nm": 2.0,
+    "t_si_nm": 200.0,
+    "lateral_nm": 12.0,
+    "eps_r_ox": 3.9,
+    "eps_r_si": 11.7,
+    "na_cm3": 1e+17,
+    "ni_cm3": 10000000000.0,
+    "gate_offset_V": 0.010000000000000675,
+    "vgs_V": [
+      -0.5,
+      0.0,
+      0.5,
+      1.0,
+      1.5
+    ],
+    "psi_tol_V": 0.002,
+    "q_tol_rel": 0.01,
+    "refine_tol_V": 0.001,
+    "is_fixture": true,
+    "classification": "assumed"
+  },
+  "nodes": {
+    "3d": 1200,
+    "3d_fine": 2394,
+    "2d_si": 915
+  },
+  "coupling_report_3d": [
+    {
+      "region": "ox",
+      "tets": 720,
+      "volume_ratio": 1.000000000000001,
+      "node_volume_ratio": 1.000000000000001,
+      "negative_edges": 0,
+      "edges": 1093
+    },
+    {
+      "region": "si",
+      "tets": 3690,
+      "volume_ratio": 1.0000000000000004,
+      "node_volume_ratio": 1.0000000000000002,
+      "negative_edges": 0,
+      "edges": 5383
+    }
+  ],
+  "rows": [
+    {
+      "vg_V": -0.5,
+      "status": "converged",
+      "psi_s_3d_V": -0.044512381232585885,
+      "psi_s_2d_V": -0.044534848148548745,
+      "dpsi_mV": 0.02246691596285988,
+      "dq_rel_of_max": -2.5249487145085204e-05,
+      "q_3d_C_m2": -0.0004972963107255517,
+      "q_2d_C_m2": -0.0004969084044530182,
+      "refine_dpsi_mV": -0.001566588512413869,
+      "lateral_spread_3d_V": 0.0,
+      "passed": true
+    },
+    {
+      "vg_V": 0.0,
+      "status": "converged",
+      "psi_s_3d_V": 0.3651540156531394,
+      "psi_s_2d_V": 0.36520968209125604,
+      "dpsi_mV": -0.05566643811666383,
+      "dq_rel_of_max": 6.256083460424206e-05,
+      "q_3d_C_m2": 0.0010623735311866942,
+      "q_2d_C_m2": 0.0010614124130452257,
+      "refine_dpsi_mV": 0.00035856712449211514,
+      "lateral_spread_3d_V": 0.0,
+      "passed": true
+    },
+    {
+      "vg_V": 0.5,
+      "status": "converged",
+      "psi_s_3d_V": 0.8305716604769566,
+      "psi_s_2d_V": 0.8306516423679426,
+      "dpsi_mV": -0.07998189098601394,
+      "dq_rel_of_max": 8.988780354208671e-05,
+      "q_3d_C_m2": 0.0016594609335607385,
+      "q_2d_C_m2": 0.001658079992925474,
+      "refine_dpsi_mV": 0.0010615073959829857,
+      "lateral_spread_3d_V": 0.0,
+      "passed": true
+    },
+    {
+      "vg_V": 1.0,
+      "status": "converged",
+      "psi_s_3d_V": 0.9983601901782264,
+      "psi_s_2d_V": 0.9984999525255439,
+      "dpsi_mV": -0.13976234731749582,
+      "dq_rel_of_max": 0.00015707218550784565,
+      "q_3d_C_m2": 0.007395313301884745,
+      "q_2d_C_m2": 0.007392900211842602,
+      "refine_dpsi_mV": 0.12158133711670516,
+      "lateral_spread_3d_V": 0.0,
+      "passed": true
+    },
+    {
+      "vg_V": 1.5,
+      "status": "converged",
+      "psi_s_3d_V": 1.0367210173853771,
+      "psi_s_2d_V": 1.0368880825500322,
+      "dpsi_mV": -0.16706516465503363,
+      "dq_rel_of_max": 0.00018775650980593745,
+      "q_3d_C_m2": 0.01536582118408995,
+      "q_2d_C_m2": 0.015362936692716156,
+      "refine_dpsi_mV": 0.44569248509196413,
+      "lateral_spread_3d_V": 0.0,
+      "passed": true
+    }
+  ],
+  "provenance": {
+    "git_commit": "7b163dfa1573375caa00d6b1272fcf14fc5491b1",
+    "git_commit_source": "env VTRIM_GIT_COMMIT",
+    "git_dirty": false,
+    "config": {
+      "mode": "w0b",
+      "w0b": {
+        "t_ox_nm": 2.0,
+        "t_si_nm": 200.0,
+        "lateral_nm": 12.0,
+        "eps_r_ox": 3.9,
+        "eps_r_si": 11.7,
+        "na_cm3": 1e+17,
+        "ni_cm3": 10000000000.0,
+        "gate_offset_V": 0.010000000000000675,
+        "vgs_V": [
+          -0.5,
+          0.0,
+          0.5,
+          1.0,
+          1.5
+        ],
+        "psi_tol_V": 0.002,
+        "q_tol_rel": 0.01,
+        "refine_tol_V": 0.001,
+        "is_fixture": true,
+        "classification": "assumed"
+      },
+      "newton": {
+        "absolute_error": 1.0,
+        "relative_error": 1e-10,
+        "maximum_iterations": 80
+      }
+    },
+    "config_sha256": "03956bb3cf661fbb4fa50dfb5cb401ea7baf66f9eba3de248678c2e8c5a59c26",
+    "run_env": {
+      "python": "3.12.13",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "machine": "x86_64",
+      "cpu_count": 8,
+      "backends": {
+        "gmsh": {
+          "available": true,
+          "version": "4.15.2"
+        },
+        "devsim": {
+          "available": true,
+          "version": "2.12.0"
+        }
+      },
+      "numpy": "2.5.5"
+    }
+  }
+}
