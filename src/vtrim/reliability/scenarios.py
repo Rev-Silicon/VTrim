@@ -24,7 +24,7 @@ StateArray = npt.NDArray[np.int8]  # relay states in {-1, +1}
 
 TIME_DEPENDENT_DISTURB = {
     "status": "unavailable",
-    "reason": "needs the kinetics inputs read_pulse_s, n_reads, kinetics_set (A-061); "
+    "reason": "needs the kinetics inputs read_pulse_s, n_reads, kinetics_set (A-062); "
     "not zero, not estimated",
 }
 

@@ -46,8 +46,11 @@ def test_set_a_tau_and_kai_fraction() -> None:
 def test_set_b_time_and_quoted_value() -> None:
     law = _b()
     assert float(law.t_switch_s(law.alpha_V_per_m)) == pytest.approx(math.e * law.t_inf_s)
-    # paper's quoted 20 ns at 2.5 V on 10 nm (0.1 ns * exp(13/2.5) = 18 ns)
-    assert float(law.t_switch_s(2.5 / 10e-9)) == pytest.approx(1.8e-8, rel=0.02)
+    # The paper quotes 20 ns at 2.5 V on 10 nm; the inferred form gives 0.1 ns * exp(13/2.5) =
+    # 18.1 ns, about 9% below the quoted value (consistent in order of magnitude only).
+    t = float(law.t_switch_s(2.5 / 10e-9))
+    assert t == pytest.approx(1.81e-8, rel=0.01)
+    assert abs(t - 2.0e-8) / 2.0e-8 < 0.10
 
 
 def test_monotone_in_time_and_field() -> None:
@@ -157,3 +160,37 @@ def test_declared_sweepable_and_categorical() -> None:
         parse_axes(["kinetics_set=nope"], [], sw, "E09")
     with pytest.raises(SweepError):
         parse_axes([], ["kinetics_set=1:2:2"], sw, "E09")
+
+
+def test_all_at_risk_relays_see_the_read_field() -> None:
+    """A-062 coupling: no per-relay field scaling; set B flips all at-risk relays or none."""
+    b = _b()
+    s = np.full(50, -1, dtype=np.int8)
+    sus = np.ones(50, dtype=bool)
+    u = np.random.default_rng(0).random(50)
+    kw: dict[str, Any] = {"susceptible": sus, "read_bias_V": 1.5, "t_FE_m": 10e-9, "u": u,
+                          "read_pulse_s": 1e-6}  # fmt: skip
+    t_b = float(b.t_switch_s(1.5 / 10e-9))
+    none, _ = kin.kinetic_disturb(b, s, cumulative_time_s=0.5 * t_b, **kw)
+    allf, rec = kin.kinetic_disturb(b, s, cumulative_time_s=2 * t_b, **kw)
+    assert none.sum() == 0 and allf.sum() == 50
+    assert rec["label"] == "no distribution width" and "single_pulse_switches" in rec
+    a = _a()
+    f, rec_a = kin.kinetic_disturb(a, s, cumulative_time_s=1e-4, **kw)
+    frac = rec_a["switched_fraction_cumulative"]
+    assert f.sum() == int(np.sum(u < frac))  # spread only through the shared draws
+    assert "single_pulse_fraction" in rec_a
+
+
+def test_saturation_retrim_is_controller_limited_not_unrecovered() -> None:
+    """All relays at +1 (read bias above every threshold): CF-ISPP stops on `saturation`
+    (known one-polarity probing limitation). It is classified, counted and excluded."""
+    out = e09.run({"read_bias_V": 3.1}, 1)
+    assert e09.is_controller_limited("saturation") and not e09.is_controller_limited("budget")
+    assert out.data["sample"]["retrim_stop_reason"] == "saturation"
+    assert out.metrics["retrim_controller_limited"] == 1.0
+    agg = e09.aggregate([{"metrics": out.metrics, **out.data["sample"]}])
+    assert agg["retrim.n_controller_limited"] == 1.0
+    assert agg["true.retrim_recovery.n_controller_limited"] == agg["true.n_degraded_by_scenario"]
+    assert agg["true.retrim_recovery.fraction"] is None  # all excluded, not 0
+    assert agg["measured.retrim_recovery.fraction"] is None

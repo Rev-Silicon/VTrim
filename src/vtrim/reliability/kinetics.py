@@ -1,4 +1,4 @@
-"""HZO switching-kinetics scenario laws for time-dependent read disturb (A-018, A-061).
+"""HZO switching-kinetics scenario laws for time-dependent read disturb (A-018, A-062).
 
 Two SEPARATE scenario sets from ``configs/materials/hzo.yaml``; members are never mixed. SI only
 (E in V/m, t in s). Both are assumed, literature-anchored inputs (not VTrim-device fits) and every
@@ -13,6 +13,9 @@ law reports ``extrapolated`` when its field or time lies outside the range the s
   30 ns-0.3 ms. The Lorentzian distribution width is NOT wired (the Gamma = 0.8 of Sec. 3.1 belongs
   to the flat-distribution Eq. 2, not the Lorentzian, whose width is omega), so set B is applied as
   a deterministic mean time: result label ``no distribution width``.
+
+Relay coupling (how the film-level law drives voltage-domain relays) is an UNSOURCED F0
+assumption, see ``kinetic_disturb`` and A-062.
 
 Fitted ranges below are copied from the ``applicability`` text of the config entries.
 """
@@ -159,55 +162,59 @@ def _need(set_name: str, got: Mapping[str, Any], need: tuple[str, ...]) -> None:
 def kinetic_disturb(
     law: Law,
     s: npt.NDArray[np.int8],
-    vc_V: FloatArray,
     *,
     susceptible: FloatArray,
     read_bias_V: float,
     t_FE_m: float,
     cumulative_time_s: float,
+    read_pulse_s: float,
     u: FloatArray,
 ) -> tuple[npt.NDArray[np.bool_], dict[str, Any]]:
-    """Time-dependent read disturb on relays (A-061). Returns (flip mask, record).
+    """Time-dependent read disturb on relays (A-062). Returns (flip mask, record).
 
     ``susceptible`` marks relays whose state opposes the read polarity and that the quasi-static
-    read did not already flip; ``vc_V`` is each relay's coercive voltage magnitude along the read
-    direction. Film field E_read = |V_read| / t_FE (uniform, no depolarization or dielectric
-    division). Relay i sees the law field E_i = E_read * mean(vc)/vc_i (harder relays are driven
-    less; the population mean relay sees E_read). Set A flips relay i iff u_i < F(t, E_i)
-    (``u`` uniform draws, common across inputs so results are monotone); set B flips iff
-    t >= t(E_i). Zero cumulative time flips nothing. The record carries the extrapolation flags.
+    read did not already flip. Film field E_read = |V_read| / t_FE (uniform; no depolarization or
+    dielectric division). UNSOURCED F0 ASSUMPTION (A-062): every at-risk relay sees E_read; the
+    relay-to-relay spread enters only through the shared uniform draws ``u`` (common across inputs
+    and sets, so results are monotone in time and field).
+
+    * Set A (Merz/KAI): relay i flips iff u_i < F(E_read, T), F = 1 - exp(-(T/tau)^beta); T is the
+      cumulative dwell at constant field (the KAI form).
+    * Set B (inferred NLS, no distribution width): all at-risk relays flip iff T >= t(E_read);
+      T is the cumulative time compared against a SINGLE-PULSE mean switching time, which is an
+      assumption. The per-pulse check is reported too (``single_pulse_*`` in the record).
+
+    Zero cumulative time flips nothing. The record carries the extrapolation flags.
     """
     _pos("t_FE_m", t_FE_m)
+    _pos("read_pulse_s", read_pulse_s)
     if not math.isfinite(read_bias_V):
         raise ValueError("read_bias_V must be finite")
     if not math.isfinite(cumulative_time_s) or cumulative_time_s < 0.0:
         raise ValueError("cumulative_time_s must be finite and >= 0")
-    vc = np.asarray(vc_V, dtype=float)
     sus = np.asarray(susceptible, dtype=bool)
     e_read = abs(read_bias_V) / t_FE_m
-    v_mean = float(np.mean(vc))
-    if not v_mean > 0.0 or bool(np.any(vc[sus] <= 0.0)):
-        raise ValueError("coercive voltages along the read direction must be > 0 (relays at risk)")
-    e_i = e_read * v_mean / np.where(sus, vc, v_mean)
+    rec: dict[str, Any] = {"set": law.name, "E_read_V_per_m": e_read}
     if isinstance(law, MerzKAI):
-        flips = sus & (np.asarray(u) < law.switched_fraction(e_i, cumulative_time_s))
+        frac = float(law.switched_fraction(e_read, cumulative_time_s))
+        flips = sus & (np.asarray(u) < frac)
+        rec["switched_fraction_cumulative"] = frac
+        rec["single_pulse_fraction"] = float(law.switched_fraction(e_read, read_pulse_s))
+        rec["time_interpretation"] = "cumulative dwell at constant field (KAI)"
     else:
-        flips = sus & law.has_switched(e_i, cumulative_time_s)
-    rc = law.extrapolation(e_read, cumulative_time_s)
-    rng = RANGE_A if isinstance(law, MerzKAI) else RANGE_B
-    lo, hi = rng["E_V_per_m"]
-    rel = e_i[sus] if sus.any() else np.array([])
-    rel_out = bool(rel.size and (rel.min() < lo or rel.max() > hi))
-    rec: dict[str, Any] = {
-        "set": law.name,
-        "E_read_V_per_m": e_read,
-        "cumulative_time_s": cumulative_time_s,
-        "extrapolated_read_field": rc.field,
-        "extrapolated_time": rc.time,
-        "extrapolated_relay_field": rel_out,
-        "extrapolated": rc.extrapolated or rel_out,
-    }
-    if isinstance(law, NLSInferred):
+        flips = sus & bool(law.has_switched(e_read, cumulative_time_s))
+        rec["t_switch_s"] = float(law.t_switch_s(e_read))
+        rec["single_pulse_switches"] = bool(law.has_switched(e_read, read_pulse_s))
         rec["label"] = law.label
         rec["form"] = "t = t_inf exp(alpha/E), inferred, unconfirmed by the authors"
+        rec["time_interpretation"] = (
+            "cumulative time against a single-pulse mean switching time (assumption)"
+        )
+    rc = law.extrapolation(e_read, cumulative_time_s)
+    rec.update(
+        cumulative_time_s=cumulative_time_s,
+        extrapolated_read_field=rc.field,
+        extrapolated_time=rc.time,
+        extrapolated=rc.extrapolated,
+    )
     return flips, rec
