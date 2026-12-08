@@ -20,7 +20,7 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | 2 Reference snapshots, contract, FE/ES/circuit migrations | Dec 5–9 | ✅ done Dec 5 (#9–#13) | — |
 | 3 Execution layer: config, environment manifest, executor, SimulatorRuntime, doctor, container, setup docs | Dec 8–10 | ✅ done Dec 5 (#15–#17); `ProcessExecutor` added later (parallel, serial-identical) | Phase 2 |
 | 4 E06 StrongARM sense amplifier | Dec 10–19 | ◐ built Dec 5 (#19, #20); awaiting H-08 topology confirmation | frozen contract ✅, executor ✅ |
-| 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | ◐ E07 built (#46, F0 fixture plant, unvalidated mapping); E08 built (#57); E09 built (#61; F0 fixture, scenario inputs assumed); E10 not started | E06 ✅, K→ΔVth mapping (interim, unvalidated), sourced parameters (H-10) |
+| 5 E07 calibration → E08 paired MC → E09 reliability → E10 baselines | Dec 20 – Jan 12 | ◐ E07 built (#46, F0 fixture plant, unvalidated mapping); E08 built (#57); E09 built (#61; F0 fixture, scenario inputs assumed); E10 built (F0 fixture, no verdict; delay/energy unavailable) | E06 ✅, K→ΔVth mapping (interim, unvalidated), sourced parameters (H-10) |
 | 6 Research dashboard | Jan 4–15 | upcoming | executor and manifests ✅, real artifacts |
 | 7 Freeze and submit | Jan 18–24 | upcoming | all |
 
@@ -67,7 +67,7 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 | E07 calibration | `vtrim run E07` (#46): CF-ISPP controller on an F0 fixture plant with the unvalidated mapping. 30 samples, seed 42: 29/30 converged, median abs offset 1.24 mV, p95 3.56 mV; sample 6 `verify_failed`, listed as a failed case. Sensitivity sweep, not a device prediction. Re-run after any mapping change | F0 |
 | E08 paired Monte Carlo | `vtrim run E08` (#57): six variants on one shared mismatch draw; F0 fixture, unvalidated_mapping, development runs only (production not authorized). Caveat: V1/V2 inherit the small-signal F1 K-map error. Route P (#52) found it about 13% off at +1 uC/cm2 for single-sided films, and a DEVSIM large-signal map (M1, draft #56) is planned as a lookup for E07/E08. Reach and tolerance are built from k_n, so the error rescales the pass/fail threshold itself. | F0 |
 | E09 reliability | `vtrim run E09` (#61): explicit retention loss, imprint shift, quasi-static read disturb and additive drift applied to E08's V1 post-trim state (paired draws), then a re-trim; F0 fixture, unvalidated_mapping, every scenario value assumed, no lifetime claim. Time-dependent disturb unavailable (H-10); temperature and endurance not implemented | F0 |
-| E10 baselines | not started | — |
+| E10 baselines | `vtrim run E10`: E08's paired draws; per-variant post-trim distribution, paired BCa differences vs B0 and UB, iso-offset area (assumed Pelgrom form, A-061), programming pulses/time (explicit `pulse_width_s`). F0 fixture, unvalidated_mapping, no pass/fail verdict (H-06 open). Delay, energy, leakage unavailable; E09 per variant not wired. Development runs only | — |
 
 ### Blockers and risks
 - **G2 (Dec 20):** the E06 software is built (Dec 5). G2 now waits on **H-08**: the team or mentor must confirm the StrongARM topology (and n/p order, trim segmentation). If they choose a different topology, the netlist and its tests change; the offset search and runner stay.
@@ -100,7 +100,7 @@ gantt
 | G1 | Dec 12 | Repo scaffold, interfaces, schemas, test fixtures, parameter registry, tool check | ◐ scaffold done; contract frozen (v0.1.1); registry seeded; owners pending (H-05) |
 | G2 | Dec 20 | Baseline solver benchmark; FE unit tests; reference inverter / sense-amp runs | ◐ 4 of 4 built; H-08 pending (see status board) |
 | G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ◐ **not met**: mapping built but unvalidated; route P single-film check fails (#52); controller integrated as E07 on an F0 plant (#46) |
-| G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, B0/B1/B2 comparison | ☐ E08 and E09 built as F0 fixtures (not final evidence); E10 not started |
+| G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, B0/B1/B2 comparison | ☐ E08 and E09 built as F0 fixtures (not final evidence); E10 built as an F0 fixture (not final evidence) |
 | G5 | Jan 18 | Demo consumes verified artifacts; claims and figures mapped to evidence; mentor review | ☐ |
 | G6 | Jan 21–24 | Freeze release, clean-checkout rerun, record pitch, PDF slides, submit, verify receipt | ☐ |
 

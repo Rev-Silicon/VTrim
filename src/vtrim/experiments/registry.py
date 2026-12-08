@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from vtrim.core.results import Fidelity
-from vtrim.experiments import e01, e03, e07, e08, e09
+from vtrim.experiments import e01, e03, e07, e08, e09, e10
 
 
 @dataclass(frozen=True)
@@ -170,7 +170,22 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             sweepable=e09.SWEEPABLE,
         ),
         ExperimentSpec(
-            "E10", "Baseline comparison", "B0/B1/B2/V1/V2/oracle, metrics and tradeoffs", "E"
+            "E10",
+            "Baseline comparison",
+            "B0/B1/B2/V1/V2/oracle, metrics and tradeoffs",
+            "E",
+            "vtrim.experiments.e10:run",
+            is_fixture=True,
+            notes=(
+                "E10 reuses E08's paired draws; mapping_status unvalidated_mapping inherited; "
+                "F1-informed F0 fixture, not experiment evidence; NO pass/fail verdict (H-06 "
+                "thresholds open; tolerance is E08's assumed TOL_FRAC * R)",
+                "E10 iso-offset area uses an ASSUMED Pelgrom form (A-061); delay, energy, "
+                "leakage, programming energy and area proxy are unavailable (None) at F0; "
+                "programming time needs the explicit pulse_width_s input",
+            ),
+            aggregate="vtrim.experiments.e10:aggregate",
+            sweepable=e10.SWEEPABLE,
         ),
     ]
 }
