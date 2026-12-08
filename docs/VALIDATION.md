@@ -288,9 +288,9 @@ Statistical method in §9. Gates:
 
 | Gate | Check | Tolerance | Marker | Status |
 |---|---|---|---|---|
-| V-E08-1 | Pairing integrity: all configs consume identical latent-variation draws per sample index | exact (hash of the per-sample variation vector equal across configs) | unit | *planned* |
+| V-E08-1 | Pairing integrity: all configs consume identical latent-variation draws per sample index | exact (hash of the per-sample variation vector equal across configs) | unit | partial: `tests/unit/test_e08.py` checks the shared draw (hash recorded per sample); registry-keyed streams (9.2) not yet used |
 | V-E08-2 | Seed registry reproducibility: same root entropy + commit + lockfile → identical draws; adding samples never changes earlier ones | bitwise | regression | *planned* |
-| V-E08-3 | Failure accounting complete: Σ status counts = n_requested for every config | exact | unit | *planned* |
+| V-E08-3 | Failure accounting complete: Σ status counts = n_requested for every config | exact | unit | covered by `tests/unit/test_e08.py` (aggregate counts, per variant) |
 | V-E08-4 | CI code coverage on known-truth synthetic data (§9.7) | empirical coverage ∈ [0.93, 0.97] for nominal 0.95 **(P)** | stats, slow | *planned* |
 | V-E08-5 | No fixture leakage: final manifests have `is_fixture: false` | exact | unit | *planned*. The field `RunManifest.is_fixture` exists; round-trip tested in `test_core.py` |
 | V-E08-6 | Reporting table complete (§9.8): no blank cells. Undefined quantities are written "n/a (reason)" | exact | unit | *planned* |

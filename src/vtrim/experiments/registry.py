@@ -81,6 +81,18 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             "Paired Monte Carlo",
             "Before/after distributions, confidence intervals, failure rate",
             "E",
+            "vtrim.experiments.e08:run",
+            is_fixture=True,
+            notes=(
+                "E08 mapping_status: unvalidated_mapping, inherited from E07 (ADR 0006 route P "
+                "pending); re-run after the Dec 27 route-P check",
+                "E08 fidelity is F1-informed F0: paired variants on E07's synthetic trim plant, "
+                "F0 linear surrogate offset readout (no ngspice); not a device prediction and "
+                "not experiment evidence",
+                "E08 mismatch scale is an assumed A_VT scenario (A-036, Q-DEV-01), never a "
+                "measured value",
+            ),
+            aggregate="vtrim.experiments.e08:aggregate",
         ),
         ExperimentSpec(
             "E09",
