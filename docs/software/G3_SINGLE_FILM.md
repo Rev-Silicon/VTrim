@@ -8,6 +8,10 @@ Fidelity: F1-informed F0 (classical 2D z-y drift-diffusion, fixed-polarization f
 
 Route P (`docs/software/ROUTE_P.md`) found that the small-signal map `dVth = -K_psi dP / alpha_g` fails for a single film: transport -59.29 mV against mapped -52.62 mV at +1 uC/cm^2 (6.7 mV residual, 2.6 mV limit). The single-film response is nonlinear in dP and K is taken by moving the film in small steps while alpha_g moves both gates together. The trim geometry is single-sided or wall-type, so this blocks G3.
 
+M1 replaced the failed K-map after route P's A11 failure, i.e. it is a post-failure method change, pre-registered (ddc8f5c) before its own run.
+
+Freeze scope: the config and the criteria were frozen at ddc8f5c. `g3_single_film.py` first appears in 9cf2419, so the code was not frozen at ddc8f5c and the `tol_ok` residual fix made before the study is unauditable from the commit history.
+
 ## Candidates and choice (written before any run)
 
 - (i) Large-signal electrostatic map (M1): solve the same DEVSIM device at the read condition with the drawn dP and find the gate bias that restores the baseline flux-weighted `psi_eff`. No linearisation in dP or Vg, no K, no alpha_g, no fit.
@@ -15,7 +19,7 @@ Route P (`docs/software/ROUTE_P.md`) found that the small-signal map `dVth = -K_
 
 M1 is gated; M2, M3 (`-[psi_eff(Vg_read; dP) - psi_eff(Vg_read; 0)]/alpha_g`) and M0 (old K-map) are informational columns only and are never substituted if M1 fails. Reason for M1: it is nonlinear in both dP and the gate shift, which is the failure mode seen, and it has no free coefficient. Justification for the criterion: at fixed small Vd in weak inversion the constant-current Vth selects a fixed flux-weighted barrier `psi_eff`, so Vth is the gate bias restoring that barrier.
 
-Not circular: M1 uses the geometry, dP and the baseline (dP = 0) Vth only. The transport dVth(dP != 0), the current integration and the constant-current interpolation are not used; transport dVth is computed separately and compared. Limitation: M1 shares the DEVSIM solver and device with transport, so it tests the Vth criterion and the nonlinearity, not an independent solver (the transverse F1 solver is not exercised here).
+Partially independent: M1 uses the geometry, dP and the baseline (dP = 0) Vth only. The transport dVth(dP != 0), the current integration and the constant-current interpolation are not used; transport dVth is computed separately and compared. It tests that the constant-current Vth criterion is equivalent to constant psi_eff with the nonlinearity handled; it does not test F1, K or alpha_g. Limitation: M1 shares the DEVSIM solver and device with transport, so it tests the Vth criterion and the nonlinearity, not an independent solver (the transverse F1 solver is not exercised here).
 
 ## Frozen config
 
@@ -76,14 +80,20 @@ Pre-run note (not a deviation): a unit-test run before the study caught a bug in
 | +1.0 | -59.294 | -59.280 | -0.014 | -52.620 | -58.502 | -59.243 |
 | +2.0 (ext.) | -128.954 | -128.924 | -0.030 | -105.240 | -118.297 | -131.732 |
 
-p device is the exact mirror (dVth_p(dP) = -dVth_n(-dP)). Both films n at +-1: transport +-112.94, M1 within 0.006 mV. Mesh 1.5 and 0.6667 at +1.0: transport -59.332 / -59.275, M1 -59.319 / -59.261, map change 0.058 mV.
+The p device equals the n device mirrored (dVth_p(dP) = -dVth_n(-dP)); this is a fixture symmetry, not independent evidence. Both films n at +-1: transport +-112.94, M1 within 0.006 mV. Mesh 1.5 and 0.6667 at +1.0: transport -59.332 / -59.275, M1 -59.319 / -59.261, map change 0.058 mV. This is a two-level sensitivity (0.058 mV), not a GCI.
 
 ### Checks against the frozen criteria
 
-G3A1 to G3A10: all PASS, including the extended +-2 levels (G3A4). Largest M1 residual 0.061 mV against a limit of 1 mV (5 % of the map exceeds 1 mV only above 20 mV). The old M0 K-map fails at every non-zero single-film level except as shown; M2 and M3 are informational (M3 degrades at +-2, M2 fails the 5 % rule at +-2).
+G3A1 to G3A10: all PASS, including the extended +-2 levels (G3A4). Largest M1 residual 0.061 mV against a limit of 1 mV (5 % of the map exceeds 1 mV only above 20 mV). The old M0 K-map fails the same rule at dP = -2, -1, -0.5, +0.5, +1 and +2 for all four single-film cases (it passes only at dP = 0 and for both films at +-1); M2 and M3 are informational (M3 degrades at +-2, M2 fails the 5 % rule at +-2).
 
-**G3 single-film verdict: MET** for the z-y gate-stack single-film case.
+**G3 single-film:** route P demonstrated in the z–y cut for top and bottom films. A DEVSIM large-signal constant-ψ_eff map (M1) matches transport within 0.061 mV (pre-registered, ddc8f5c). The F1 small-signal K/α_g map FAILS single-film (6.7 mV vs 2.6 mV), so the K→Vth mapping stays unvalidated. M1 shares the solver with transport, covers z–y gate-stack films only (walls need the 3D pilot), and is F1-informed F0 with fixture parameters.
 
 ### Limits of this evidence
 
 M1 and transport share one DEVSIM device and solver, and constant-current Vth at fixed small Vd in weak inversion is essentially a constant-psi_eff criterion, so the agreement is expected and tests the nonlinearity and the Vth criterion, not an independent solver. M1 needs a nonlinear solve of the device per dP; it is not the closed-form K/alpha_g map and is not yet a surrogate-ready formula. It does not cover wall films (3D pilot), floating or separately biased trim, operating Vds, switching, quantum effects or any measured device.
+
+## Downstream use (plan only; the table is not built in this PR)
+
+- For E07/E08, tabulate M1 dVth(dP) per geometry (n/p, top/bottom) on a grid within +-2 uC/cm^2; use it as a lookup with interpolation, or as a monotone fit labelled "fit".
+- Label: "F1-informed F0, DEVSIM-derived, unvalidated for walls".
+- Wall variants keep the K-map with the "unvalidated mapping" label.
