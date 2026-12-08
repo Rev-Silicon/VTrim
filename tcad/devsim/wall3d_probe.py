@@ -150,8 +150,17 @@ def provenance(config: dict[str, Any]) -> dict[str, Any]:
     except Exception:
         env["numpy"] = None
     blob = json.dumps(config, sort_keys=True, default=str).encode()
+    import os
+
+    commit = git("rev-parse", "HEAD")
+    source = "git"
+    if commit is None and os.environ.get("VTRIM_GIT_COMMIT"):
+        # git cannot read a Windows worktree from WSL: the launcher passes the commit it ran from
+        commit, source = os.environ["VTRIM_GIT_COMMIT"], "env VTRIM_GIT_COMMIT"
+        dirty = os.environ.get("VTRIM_GIT_DIRTY", "")
     return {
-        "git_commit": git("rev-parse", "HEAD"),
+        "git_commit": commit,
+        "git_commit_source": source,
         "git_dirty": None if dirty is None else bool(dirty),
         "config": config,
         "config_sha256": hashlib.sha256(blob).hexdigest(),
