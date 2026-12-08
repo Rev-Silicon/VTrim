@@ -160,8 +160,10 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "assumed sensitivity inputs (A-018), not fitted models; no lifetime claim",
                 "E09 retention is a fractional polarization loss; elapsed time is a label, there "
                 "is no kinetic law (Q-FE-07)",
-                "E09 read disturb is quasi-static only; the time-dependent part is unavailable "
-                "(HZO switching-time law, H-10), reported as None, not zero",
+                "E09 read disturb is quasi-static unless read_pulse_s, n_reads, kinetics_set are "
+                "given: then the time-dependent part runs under the Merz/KAI and/or inferred-form "
+                "NLS scenario set (A-061, never mixed, extrapolation flagged); otherwise it is "
+                "unavailable (None, not zero)",
                 "E09 temperature and endurance scenarios are not implemented",
                 "E09 fidelity is F1-informed F0 on E07's synthetic trim plant; not a device "
                 "prediction and not experiment evidence",
