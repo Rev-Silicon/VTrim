@@ -182,10 +182,11 @@ def test_all_at_risk_relays_see_the_read_field() -> None:
     assert "single_pulse_fraction" in rec_a
 
 
-def test_saturation_retrim_is_controller_limited_not_unrecovered() -> None:
+@pytest.mark.parametrize("drift", [3.0, -3.0])
+def test_saturation_retrim_is_controller_limited_not_unrecovered(drift: float) -> None:
     """Drift of 3 R puts the target outside the reachable range in both directions: CF-ISPP
     stalls in both polarities and stops on `saturation`. Classified, counted and excluded."""
-    out = e09.run({"drift_frac": 3.0}, 1)
+    out = e09.run({"drift_frac": drift}, 1)
     assert e09.is_controller_limited("saturation") and not e09.is_controller_limited("budget")
     assert out.data["sample"]["retrim_stop_reason"] == "saturation"
     assert out.metrics["retrim_controller_limited"] == 1.0

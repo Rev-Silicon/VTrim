@@ -532,17 +532,24 @@ def choose(history, budget) -> ProgrammingAction:
     #   st.sens_sign   : sign of dV_os per positive pulse (prior, or learned from a significant change)
     #   st.prev_pol, st.prev_amp, st.step
     #   st.onset[pol]  : smallest amplitude of polarity pol that produced a significant change
-    #   st.stall       : consecutive pulses at v_max without significant progress
+    #   st.stall       : consecutive pulses at v_max without significant progress (any polarity)
+    #   st.stall_pol[p]: consecutive quiet pulses of polarity p at v_max (sign-unknown probing)
     #   st.regress     : consecutive pulses where |e| grew significantly without a sign flip
     # "significant" means |Δe| > k_sig * sqrt(u_k^2 + u_{k-1}^2)
 
-    if st.stall >= cfg.n_stall:
-        return ProgrammingAction(None, "saturation")      # trim range or actuator limit reached
+    pos_stalled = st.stall_pol.get(+1, 0) >= cfg.n_stall
+    neg_stalled = st.stall_pol.get(-1, 0) >= cfg.n_stall
+    if st.sens_sign is not None and st.stall >= cfg.n_stall:
+        return ProgrammingAction(None, "saturation")      # sign known: trim range / actuator limit
+    if st.sens_sign is None and pos_stalled and neg_stalled:
+        return ProgrammingAction(None, "saturation")      # sign unknown: both polarities stalled
     if st.regress >= cfg.n_regress:
         return ProgrammingAction(None, "no_improvement")
-    if st.sens_sign is None:                              # direction unknown: probe, ramping up
-        amp = cfg.v_start_V if st.prev_amp is None else min(st.prev_amp + st.step, cfg.v_max_V)
-        return ProgrammingAction(Pulse(cfg.electrode_id, +amp, cfg.duration_s))
+    if st.sens_sign is None:          # direction unknown: ramp +, then ramp - if + stalled at v_max
+        probe = -1 if pos_stalled else +1
+        same = st.prev_pol == probe and st.prev_amp is not None
+        amp = min(st.prev_amp + st.step, cfg.v_max_V) if same else cfg.v_start_V
+        return ProgrammingAction(Pulse(cfg.electrode_id, probe * amp, cfg.duration_s))
 
     pol = -sign(e) * st.sens_sign                         # polarity expected to reduce |e|
     if st.prev_pol is None:                               # first corrective pulse
@@ -570,7 +577,7 @@ Behaviour summary:
 
     Both runs use the unvalidated F1-informed K to dVth map and a synthetic F0 plant. They compare controller rules only; they are not device evidence.
 - **Hysteresis guard:** a sign flip smaller than `k_sig · u` is not treated as overshoot. This prevents dithering on noise.
-- **Saturation:** at `v_max_V` with no significant progress for `n_stall` pulses, the trim range or actuator limit is reached. Stop and report it; do not keep pulsing.
+- **Saturation:** with the sign known, `n_stall` pulses at `v_max_V` with no significant progress mean the trim range or actuator limit is reached; stop and report it. With the sign unknown, a stalled positive probe is followed by a negative ramp from `v_start_V` (a rail-saturated plant, e.g. every relay at +1, does not respond to positive pulses), and SATURATION is declared only when both polarities have stalled (V-E07-11, PR #67). A sign prior, or a first polarity that works, leaves the rule unchanged. The sign-learning guard needs `uncertainty_V` to be supplied; with `None` it is taken as 0.
 - **Wrong-sign prior:** if pulses in the "correcting" polarity significantly *increase* `|e|`, `replay` flips `sens_sign` once and records it. If that happens a second time, the regress counter eventually stops the loop with `no_improvement`.
 
 ### 14.4 Alternative: reset + single-shot amplitude search

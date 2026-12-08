@@ -202,10 +202,22 @@ def test_run_refuses_when_downstream_use_not_allowed(
 # ---- bidirectional probe when the sign is unknown (rail-saturated plants) ----
 
 
-def _railed_run(rail: int, mismatch_frac: float, prior: int | None) -> e07.CalibrationRun:
-    plant = e07.TrimPlant(K, mismatch_frac * R, 0.0, 0)
+def _railed_run(
+    rail: int, mismatch_frac: float, prior: int | None, sigma_V: float = 0.0, seed: int = 0
+) -> e07.CalibrationRun:
+    plant = e07.TrimPlant(K, mismatch_frac * R, sigma_V, seed)
     plant._s[:] = rail  # test fixture: every relay already at the rail (state set, not observed)
-    return e07.calibrate(plant, CFISPPController(_cfg(sens_sign_prior=prior)), e07.BUDGET, TOL)
+    ctl = CFISPPController(_cfg(sens_sign_prior=prior, meas_sigma_V=sigma_V))
+    return e07.calibrate(plant, ctl, e07.BUDGET, TOL)
+
+
+@pytest.mark.parametrize("rail", [1, -1])
+def test_noisy_rail_saturated_plant_converges_in_most_seeds(rail: int) -> None:
+    """Read sigma 0.005 R with uncertainty_V supplied. Rate over a fixed seed set, not per seed:
+    a few quiet pulses can still pass the 3 sigma guard by chance and learn a false sign
+    (documented residual, V-E07-11)."""
+    ok = sum(_railed_run(rail, 0.5 * rail, None, 0.005 * R, seed).converged for seed in range(50))
+    assert ok >= 45, f"{ok}/50 converged"
 
 
 @pytest.mark.parametrize("rail", [1, -1])

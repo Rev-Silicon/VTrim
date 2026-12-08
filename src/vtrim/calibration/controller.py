@@ -13,7 +13,10 @@ Conventions (SI, signed): ``Observation.offset_V`` is the input-referred offset 
 voltage is signed. ``sens_sign`` is the sign of d(offset)/d(pulse polarity): the offset moves by
 ``sens_sign * polarity`` per pulse. It is either a design-time prior (``sens_sign_prior``, e.g.
 from the sign of the F1-informed K to dVth map) or learned from the first significant change.
-A change is significant when ``|delta e| > k_sig * sqrt(u_k^2 + u_{k-1}^2)``.
+A change is significant when ``|delta e| > k_sig * sqrt(u_k^2 + u_{k-1}^2)``. Observations must
+supply ``uncertainty_V`` (and ``meas_sigma_V`` in the config) for this guard to mean anything:
+with ``None`` the uncertainty is taken as 0 and any noise counts as a change, so a noise
+excursion can learn a false sign (a small residual rate on noisy rail-saturated plants, V-E07-11).
 
 Algorithm per call (first match wins):
   1. last observation not OK                     -> stop SIM_FAILURE / MEASUREMENT_INVALID
