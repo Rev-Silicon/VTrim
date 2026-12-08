@@ -17,7 +17,9 @@ div(eps grad psi) + q (p - n + N_D - N_A) = 0, n = ni exp(psi/Vt), p = ni exp(-p
 psi measured from the intrinsic level of silicon. Equilibrium: Vs = Vd = Vg = Vtrim = 0.
 
 Benchmark first: `plate_check` solves a 3D two-slab parallel plate and compares with the series
-capacitor closed form (tolerance 2 %, fixed before the first run).
+capacitor closed form (tolerance 2 %, fixed before the first run). Gate W0 = `w0_refinement`.
+All 3D solves replace DEVSIM's Voronoi EdgeCouple/NodeVolume by P1-FEM values
+(`apply_p1_fem_couples`); the root cause is documented in WALL3D_PILOT.md section 3.
 
 Run (WSL): python tcad/devsim/wall3d_probe.py --h-nm 2.0 --json out.json
 Missing backends are reported as `unavailable`; the script never raises for that.
@@ -204,7 +206,95 @@ def _vt(temp_k: float) -> float:
     return KB_EV * temp_k
 
 
-def solve_wall_poisson(msh: Path, geo: WallGeometry, mesh_stats: dict[str, Any]) -> dict[str, Any]:
+def apply_p1_fem_couples(device: str, region: str) -> dict[str, Any]:
+    """Replace DEVSIM's 3D Voronoi EdgeCouple and NodeVolume by consistent P1-FEM values.
+
+    DEVSIM builds EdgeCouple (dual-face area) and NodeVolume from circumcentres. On tetrahedra
+    that are not Delaunay-compatible (obtuse dihedral angles, which every Gmsh tet mesh of this
+    geometry contains, including the transfinite one) the per-element contributions are negative
+    and DEVSIM does not carry them (min ElementEdgeCouple = 0), so sum(EdgeCouple*EdgeLength)/3
+    exceeds the true volume (4/3 in the structured case) and a linear potential is not a discrete
+    solution. See WALL3D_PILOT.md section 3.
+
+    For each tet T (volume V, barycentric gradients g_i) the P1 stiffness is
+    K_ij = V g_i . g_j. The DEVSIM edge flux is EdgeCouple * eps * (phi0 - phi1) / L, so the
+    exact P1 operator is obtained with EdgeCouple_ij = L_ij * w_ij, w_ij = -sum_T V_T g_i . g_j.
+    NodeVolume becomes the lumped barycentric volume sum_T V_T / 4 (positive, sums to the true
+    volume). The weights can be negative on obtuse tets (no M-matrix property): fine for Poisson,
+    a caveat for drift-diffusion. The edge flux models (ElectricField, flux) are unchanged.
+    Units: cm, cm^2, cm^3 (DEVSIM). Returns diagnostics.
+    """
+    import devsim as d
+    import numpy as np
+
+    def nodes(name: str) -> Any:
+        return np.asarray(d.get_node_model_values(device=device, region=region, name=name))
+
+    x = np.column_stack([nodes("x"), nodes("y"), nodes("z")])
+    el = np.asarray(d.get_element_node_list(device=device, region=region), dtype=np.int64)
+    d.edge_from_node_model(device=device, region=region, node_model="node_index")
+    n0 = np.asarray(
+        d.get_edge_model_values(device=device, region=region, name="node_index@n0"), dtype=np.int64
+    )
+    n1 = np.asarray(
+        d.get_edge_model_values(device=device, region=region, name="node_index@n1"), dtype=np.int64
+    )
+    length = np.asarray(d.get_edge_model_values(device=device, region=region, name="EdgeLength"))
+    old = np.asarray(d.get_edge_model_values(device=device, region=region, name="EdgeCouple"))
+
+    p = x[el]  # (nt, 4, 3)
+    mat = np.concatenate([np.ones((len(el), 4, 1)), p], axis=2)  # barycentric coefficients
+    inv = np.linalg.inv(mat)  # columns: [a_i, b_i, c_i, d_i] -> grad lambda_i = inv[:, 1:, i]
+    grad = np.transpose(inv[:, 1:, :], (0, 2, 1))  # (nt, 4, 3)
+    vol = np.abs(np.linalg.det(mat)) / 6.0
+    stiff = vol[:, None, None] * np.einsum("tik,tjk->tij", grad, grad)  # (nt, 4, 4)
+
+    n_nodes = len(x)
+    key_all = []
+    val_all = []
+    for i in range(4):
+        for j in range(i + 1, 4):
+            a = np.minimum(el[:, i], el[:, j])
+            b = np.maximum(el[:, i], el[:, j])
+            key_all.append(a * n_nodes + b)
+            val_all.append(-stiff[:, i, j])
+    keys = np.concatenate(key_all)
+    vals = np.concatenate(val_all)
+    ekey = np.minimum(n0, n1) * n_nodes + np.maximum(n0, n1)
+    order = np.argsort(ekey)
+    pos = np.searchsorted(ekey[order], keys)
+    if not np.array_equal(ekey[order][pos], keys):
+        raise RuntimeError("element edge not found in the DEVSIM edge list")
+    w = np.zeros(len(ekey))
+    np.add.at(w, order[pos], vals)
+    d.set_edge_values(device=device, region=region, name="EdgeCouple", values=list(w * length))
+
+    nvol = np.zeros(n_nodes)
+    for i in range(4):
+        np.add.at(nvol, el[:, i], vol / 4.0)
+    d.set_node_values(device=device, region=region, name="NodeVolume", values=list(nvol))
+    back = np.asarray(d.get_edge_model_values(device=device, region=region, name="EdgeCouple"))
+    back_v = nodes("NodeVolume")
+    if not (np.allclose(back, w * length, rtol=1e-12) and np.allclose(back_v, nvol, rtol=1e-12)):
+        raise RuntimeError("DEVSIM did not accept the EdgeCouple/NodeVolume override")
+    return {
+        "region": region,
+        "tets": int(len(el)),
+        "volume_cm3": float(vol.sum()),
+        "devsim_volume_ratio": float((old * length).sum() / 3.0 / vol.sum()),
+        "neg_edge_weights": int((w < 0).sum()),
+        "edges": int(len(w)),
+    }
+
+
+def _check_coupling(coupling: str) -> None:
+    if coupling not in ("fem", "devsim"):
+        raise ValueError(f"coupling must be 'fem' or 'devsim', got {coupling!r}")
+
+
+def solve_wall_poisson(
+    msh: Path, geo: WallGeometry, mesh_stats: dict[str, Any], coupling: str = "fem"
+) -> dict[str, Any]:
     """Equilibrium nonlinear Poisson (Boltzmann carriers, fixed trim P = 0). No transport."""
     import devsim as d
     from devsim.python_packages.model_create import (
@@ -217,6 +307,7 @@ def solve_wall_poisson(msh: Path, geo: WallGeometry, mesh_stats: dict[str, Any])
         CreateSolution,
     )
 
+    _check_coupling(coupling)
     mesh, dev = "w3d_mesh", "w3d_dev"
     vt = _vt(FIXTURE["temperature_K"])
     ni = FIXTURE["ni_m3"] * 1e-6  # cm^-3
@@ -246,6 +337,11 @@ def solve_wall_poisson(msh: Path, geo: WallGeometry, mesh_stats: dict[str, Any])
             d.add_gmsh_interface(mesh=mesh, gmsh_name=i, region0=r0, region1=r1, name=i)
         d.finalize_mesh(mesh=mesh)
         d.create_device(mesh=mesh, device=dev)
+        if coupling == "fem":
+            result["coupling_diagnostics"] = [
+                apply_p1_fem_couples(dev, region) for region in regions
+            ]
+        result["coupling"] = coupling
         result["import_seconds"] = time.perf_counter() - t_imp
 
         for param, val in (("V_t", vt), ("n_i", ni), ("q", Q_C)):
@@ -353,8 +449,14 @@ def plate_check(
     algo3d: int = 1,
     same_eps: bool = False,
     structured: bool = False,
+    coupling: str = "fem",
 ) -> dict[str, Any]:
-    """3D benchmark: two dielectric slabs between two plates vs the series capacitor."""
+    """3D benchmark W0: two dielectric slabs between two plates vs the series capacitor.
+
+    Reports the capacitance error (contact charge) and the maximum deviation of the nodal
+    potential from the exact piecewise-linear profile (mV). `coupling="devsim"` keeps DEVSIM's
+    Voronoi EdgeCouple (fails on non-Delaunay tets); `"fem"` uses P1-FEM couplings.
+    """
     import devsim as d
     import gmsh
     from devsim.python_packages.model_create import (
@@ -365,6 +467,7 @@ def plate_check(
         CreateSolution,
     )
 
+    _check_coupling(coupling)
     a_nm, t1_nm, t2_nm = 20.0, 4.0, 6.0  # lateral side, slab thicknesses (z)
     eps = {"s1": 11.7, "s2": 11.7 if same_eps else 3.9}
     workdir.mkdir(parents=True, exist_ok=True)
@@ -409,6 +512,8 @@ def plate_check(
                 gmsh.model.mesh.setTransfiniteVolume(v)
         gmsh.model.mesh.generate(3)
         gmsh.write(str(msh))
+        _, node_tags, _ = gmsh.model.mesh.getNodes()
+        n_nodes = int(len(node_tags))
     finally:
         gmsh.finalize()
     mesh, dev = "plate_mesh", "plate_dev"
@@ -423,6 +528,9 @@ def plate_check(
         d.add_gmsh_interface(mesh=mesh, gmsh_name="iface", region0="s1", region1="s2", name="iface")
         d.finalize_mesh(mesh=mesh)
         d.create_device(mesh=mesh, device=dev)
+        if coupling == "fem":
+            for region in eps:
+                apply_p1_fem_couples(dev, region)
         for region, e in eps.items():
             d.set_parameter(device=dev, region=region, name="Permittivity", value=e * EPS0_F_PER_CM)
             CreateSolution(dev, region, "Potential")
@@ -468,7 +576,22 @@ def plate_check(
         c_an = area_cm2 / inv
         c_sim = abs(q_top) / bias_v
         rel = abs(c_sim - c_an) / c_an
+        # exact profile: D continuous, E1 = V / (t1 + t2 eps1/eps2), E2 = E1 eps1/eps2
+        e1 = bias_v / (t1_nm + t2_nm * eps["s1"] / eps["s2"])
+        e2 = e1 * eps["s1"] / eps["s2"]
+        max_dev = 0.0
+        for region in eps:
+            zs = d.get_node_model_values(device=dev, region=region, name="z")
+            ps = d.get_node_model_values(device=dev, region=region, name="Potential")
+            for zc, ph in zip(zs, ps, strict=True):
+                z_nm = zc / NM_TO_CM
+                exact = e1 * z_nm if z_nm <= t1_nm else e1 * t1_nm + e2 * (z_nm - t1_nm)
+                max_dev = max(max_dev, abs(ph - exact))
         return {
+            "coupling": coupling,
+            "h_nm": h_nm,
+            "nodes": n_nodes,
+            "max_dev_from_exact_mV": max_dev * 1e3,
             "capacitance_F": c_sim,
             "analytic_F": c_an,
             "rel_error": rel,
@@ -480,6 +603,42 @@ def plate_check(
             d.delete_device(device=dev)
         if mesh in d.get_mesh_list():
             d.delete_mesh(mesh=mesh)
+
+
+def w0_refinement(
+    workdir: Path, h_nm_list: tuple[float, ...] = (4.0, 2.0, 1.0, 0.5)
+) -> dict[str, Any]:
+    """W0 gate: mesh-refinement table for the plate benchmark and the uniform-slab linearity.
+
+    Rows: unstructured Gmsh tets and structured (transfinite) tets, each with `coupling="fem"`
+    (the gate) and `"devsim"` (the unmodified DEVSIM Voronoi couplings, reported for contrast).
+    `same_eps` rows are the uniform charge-free slab (potential must be exactly linear).
+    Returns `status: unavailable` when DEVSIM or Gmsh is missing.
+    """
+    backends = backend_status()
+    if not all(b["available"] for b in backends.values()):
+        return {"status": "unavailable", "backends": backends}
+    rows: list[dict[str, Any]] = []
+    for structured in (False, True):
+        for same_eps in (False, True):
+            for coupling in ("fem", "devsim"):
+                for h in h_nm_list:
+                    r = plate_check(
+                        workdir,
+                        h_nm=h,
+                        same_eps=same_eps,
+                        structured=structured,
+                        coupling=coupling,
+                    )
+                    r.update(structured=structured, uniform_slab=same_eps)
+                    rows.append(r)
+    gate = [r for r in rows if r["coupling"] == "fem"]
+    return {
+        "status": "pass" if all(r["passed"] for r in gate) else "fail",
+        "tolerance": PLATE_TOL,
+        "backends": backends,
+        "rows": rows,
+    }
 
 
 def run_probe(h_nm: float, workdir: Path, geo: WallGeometry | None = None) -> dict[str, Any]:
@@ -516,7 +675,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--h-nm", type=float, default=2.0, help="max tet edge size in nm")
     ap.add_argument("--workdir", type=Path, default=Path("wall3d_work"))
     ap.add_argument("--json", type=Path, default=None)
+    ap.add_argument("--w0", action="store_true", help="run only the W0 refinement table")
     args = ap.parse_args(argv)
+    if args.w0:
+        w0 = w0_refinement(args.workdir)
+        text = json.dumps(w0, indent=2, default=str)
+        if args.json:
+            args.json.write_text(text, encoding="utf-8")
+        print(text)
+        return 0 if w0["status"] in {"pass", "unavailable"} else 1
     rep = run_probe(args.h_nm, args.workdir)
     text = json.dumps(rep, indent=2, default=str)
     if args.json:

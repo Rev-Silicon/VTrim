@@ -1,8 +1,8 @@
 """3D wall feasibility probe (tcad/devsim/wall3d_probe.py): smoke and status handling.
 
 Feasibility only: nothing here asserts a physics accuracy or a G3 result. The 3D parallel-plate
-benchmark is reported by the probe; its outcome is recorded in docs/software/WALL3D_PILOT.md
-(it currently does not meet its 2 % limit) and is deliberately NOT asserted as a pass here.
+benchmark W0 (limit 2 %) is asserted below with P1-FEM edge couplings; the unmodified DEVSIM
+Voronoi couplings fail it on Gmsh tets (root cause in tcad/devsim/WALL3D_PILOT.md section 3).
 Tests needing Gmsh and DEVSIM are marked `needs_gmsh` (skipped when absent; VTRIM_REQUIRE_TCAD=1
 fails instead, as in CI).
 """
@@ -60,4 +60,29 @@ def test_probe_meshes_and_solves_equilibrium_poisson(tmp_path: Path) -> None:
     assert rep["solve"]["psi_finite"] is True
     assert math.isfinite(rep["solve"]["solve_seconds"])
     assert "dVth" not in str(rep.keys())  # the probe computes no threshold shift
-    assert "passed" in rep["plate_check"]  # benchmark reported, outcome not asserted
+    assert rep["plate_check"]["passed"] is True
+    assert rep["solve"]["coupling"] == "fem"
+
+
+@pytest.mark.needs_gmsh
+@pytest.mark.physics
+@pytest.mark.parametrize("structured", [False, True])
+def test_w0_plate_benchmark_and_linear_slab(tmp_path: Path, structured: bool) -> None:
+    """W0: two-slab plate within 2 % at every refinement; uniform slab exactly linear."""
+    probe = _load()
+    for h in (4.0, 2.0, 1.0):
+        plate = probe.plate_check(tmp_path, h_nm=h, structured=structured)
+        assert plate["rel_error"] < probe.PLATE_TOL, plate
+        slab = probe.plate_check(tmp_path, h_nm=h, structured=structured, same_eps=True)
+        assert slab["max_dev_from_exact_mV"] < 1e-6, slab  # P1 is exact for a linear field
+
+
+@pytest.mark.needs_gmsh
+@pytest.mark.physics
+def test_w0_control_unmodified_devsim_couplings_fail_on_gmsh_tets(tmp_path: Path) -> None:
+    """Control: documents the root cause (DEVSIM Voronoi couplings on non-Delaunay tets)."""
+    probe = _load()
+    plate = probe.plate_check(tmp_path, h_nm=2.0, structured=True, coupling="devsim")
+    assert plate["rel_error"] > probe.PLATE_TOL
+    with pytest.raises(ValueError, match="coupling"):
+        probe.plate_check(tmp_path, coupling="bogus")
