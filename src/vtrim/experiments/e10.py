@@ -12,10 +12,15 @@ Reported (``aggregate``):
    statistics, conditional and unconditional), and paired BCa differences of each variant vs B0
    and vs UB (``diff.<a>_vs_<b>.*``). The tolerance is E08's assumed ``TOL_FRAC * R``; it is an
    assumed scenario value, not an H-06 threshold. There is NO pass/fail verdict (H-06 open).
-2. Iso-offset area (``iso_area.<v>.*``): the area factor A/A0 a B0 device needs for its p95 |post
-   offset| to match the variant's, under the ASSUMED Pelgrom form of
-   :data:`vtrim.experiments.baselines.PELGROM_FORM` (A-061). A factor <= 1 means B0 already
-   matches the variant. Undefined (None) when the variant p95 is 0 (UB).
+2. Iso-offset area factor (``iso_offset_area_factor_assumed_inputs.<v>.*``): the area factor
+   A/A0 B0 would need for its p95 |post offset| to match the variant's, under the ASSUMED Pelgrom
+   form of :data:`vtrim.experiments.baselines.PELGROM_FORM` (A-061). CAVEAT (``labels.iso_area_
+   caveat``): it is approximately (1.96 sigma_mm / tol)^2, the ratio of two ASSUMED constants
+   (E08 SIGMA_MM_FRAC and the trim stop tolerance TOL_FRAC), squared. It is not a physical area
+   saving and must not be quoted. The ``assumption_only_expectation`` and the observed/expectation
+   ratio are reported next to it, and the un-squared p95 ratio too. Suppressed (None,
+   ``suppressed_insufficient_n`` = 1) below ``MIN_N_FACTOR`` complete pairs. CIs cover sampling
+   noise only. Nonconverged samples' residuals feed the factor (they are not dropped).
 3. Overheads computable from what exists: programming pulses per device (mean, p95), exposure
    time of the simulated pulses, and programming time = pulses x ``pulse_width_s`` (explicit
    input, no default), optionally x ``devices_per_die`` (serial programming, assumed). Without
@@ -38,10 +43,11 @@ import numpy as np
 
 from vtrim.analysis import statistics as st
 from vtrim.execution.executor import TargetOutput
-from vtrim.experiments import baselines, e08
+from vtrim.experiments import baselines, e07, e08
 
 OWN_INPUTS: dict[str, str] = {
-    "pulse_width_s": "s",  # programming pulse width for the time overhead (assumed, no default)
+    # Must equal e07.PULSE_S (the simulated pulse duration); no default, no other value accepted.
+    "pulse_width_s": "s",
     "devices_per_die": "1",  # trimmed devices per die, programmed serially (assumed, no default)
 }
 SWEEPABLE: dict[str, str] = {**e08.SWEEPABLE, **OWN_INPUTS}
@@ -50,14 +56,36 @@ CALIBRATED = e08.CALIBRATED
 VS_UB = tuple((v, "UB") for v in VARIANTS if v != "UB")
 VS_B0 = tuple((v, "B0") for v in VARIANTS if v != "B0")
 UNAVAILABLE_FIELDS = tuple(baselines.UNAVAILABLE_OVERHEADS)
+MIN_N_FACTOR = 30  # below this many complete pairs the iso-area factor is suppressed
+ISO = "iso_offset_area_factor_assumed_inputs"
+NO_PROG = "not_applicable: no programming flow"
+ISO_CAVEAT = (
+    "ratio of the assumed mismatch sigma to the assumed trim stop tolerance, squared; not a "
+    "physical area saving; do not quote"
+)
 LABELS = {
     **e08.LABELS,
     "experiment": "E10",
     "verdict": "none: H-06 thresholds are open; tolerance is E08's assumed TOL_FRAC * R, not a "
     "requirement",
     "pelgrom_form": baselines.PELGROM_FORM,
+    "iso_area_caveat": ISO_CAVEAT,
     "iso_area_note": "B0 offset incl. read noise is scaled as a whole (noise is small, 0.005 R "
-    "vs mismatch 0.3 R); a factor <= 1 means B0 already matches the variant",
+    "vs mismatch 0.3 R); a factor <= 1 means B0 already matches the variant; CIs cover sampling "
+    "noise only (A-039), not the assumed inputs; residuals of nonconverged samples feed the "
+    "factor; suppressed below n = 30 complete pairs",
+    "iso_area_expectation": "assumption_only_expectation = (1.96 sigma_mm_frac / tol_frac)^2 "
+    "(B2, V1, V2 only); the observed/expectation ratio shows how little the factor adds",
+    "iso_area_b1": "B1 equal to B0 by construction at F0 (gate-control loss not modelled); its "
+    "factor differs from 1 only through independent read-noise draws",
+    "iso_area_b2": "B2 is sensitive to sigma_mm_frac: it saturates and keeps most of the "
+    "mismatch once the mismatch exceeds its reach, so its factor moves with the assumed sigma",
+    "iso_area_review_table": "review computation (not a run of this target, n=60): factor vs "
+    "tol_frac 0.02/0.04/0.08 = 437/147/46; vs sigma_mm_frac 0.15/0.6 = 26/563",
+    "vs_ub_note": "when UB's residual is ~0, diff.<v>_vs_UB equals the marginal statistic of v; "
+    "it is not independent paired evidence",
+    "pulses_note": "pulses = programming pulses applied (plant.n_pulses); read-backs after each "
+    "pulse and the final verify read are not counted; programming time excludes reads",
     "overheads": dict(baselines.UNAVAILABLE_OVERHEADS),
     "e09_per_variant": "unavailable: E09 scenarios act on V1 only",
     "paired": "E08 seed streams reused: same latent draw for every variant and for E08",
@@ -76,6 +104,11 @@ def _resolve(inputs: dict[str, Any]) -> tuple[dict[str, Any], dict[str, float]]:
                 raise ValueError(f"input {k!r} must be a finite number, got {v!r}")
             if v <= 0:
                 raise ValueError(f"input {k!r} must be > 0, got {v}")
+            if k == "pulse_width_s" and not math.isclose(v, e07.PULSE_S, rel_tol=1e-9):
+                raise ValueError(
+                    f"pulse_width_s must equal the simulated pulse duration e07.PULSE_S "
+                    f"({e07.PULSE_S} s), got {v}; the trim loop was run with that width"
+                )
             own[k] = float(v)
     if "devices_per_die" in own and own["devices_per_die"] != int(own["devices_per_die"]):
         raise ValueError("devices_per_die must be an integer")
@@ -102,10 +135,8 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
     if not refused:
         for v in VARIANTS:
             pulses = base.metrics.get(f"{v}.pulses")
-            if v in ("B0", "B1"):
-                t: float | None = 0.0  # no programming pulses by construction
-            elif v == "UB":
-                t = None  # oracle bound, not a physical programming flow
+            if v in ("B0", "B1", "UB"):
+                t: float | None = None  # no programming flow (UB is an oracle bound)
             else:
                 t = baselines.programming_time_s(pulses, width)
             extra[f"{v}.programming_time_s"] = t
@@ -125,7 +156,12 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
             if width is not None and n_dev is not None
             else "unavailable: pulse_width_s and devices_per_die are both required (serial)"
         ),
-        "input_classification": dict.fromkeys(sorted(inputs), "assumed"),
+        "programming_time_status_by_variant": {
+            v: NO_PROG if v in ("B0", "B1", "UB") else "per pulse_width_s above" for v in VARIANTS
+        },
+        "input_classification": {
+            k: "choice" if k == "mapping" else "assumed" for k in sorted(inputs)
+        },
     }
     data = {**base.data, "labels": labels}
     return TargetOutput({**base.metrics, **extra}, base.text_artifacts, base.failed_cases, data)
@@ -142,13 +178,36 @@ def aggregate(samples: Sequence[dict[str, Any] | None]) -> dict[str, float | Non
     posts = {v: _col(samples, v, "post_offset_V") for v in VARIANTS}
     for a, b in VS_UB:
         e08._pair_stats(out, f"diff.{a}_vs_{b}", posts[a], posts[b])
+    sig = [
+        s["scenario_sigma_mismatch_V"] / s["trim_range_V"]
+        for s in samples
+        if s is not None and "scenario_sigma_mismatch_V" in s and "trim_range_V" in s
+    ]
+    sig_frac = float(sig[0]) if sig else None
     for v in VARIANTS:
         ok = [i for i in range(n) if posts[v][i] is not None and posts["B0"][i] is not None]
         xv = np.array([posts[v][i] for i in ok], dtype=float)
         xb = np.array([posts["B0"][i] for i in ok], dtype=float)
-        ci = st.paired_bootstrap(xv, xb, baselines.iso_area_statistic)
-        e08._put_ci(out, f"iso_area.{v}.factor_vs_B0", ci)
-        out[f"iso_area.{v}.n_pairs"] = float(len(ok))
+        key = f"{ISO}.{v}"
+        out[f"{key}.n_pairs"] = float(len(ok))
+        small = len(ok) < MIN_N_FACTOR
+        out[f"{key}.suppressed_insufficient_n"] = 1.0 if small else 0.0
+        exp = None
+        if v in ("B2", "V1", "V2") and sig_frac is not None and out["tolerance_over_R"]:
+            exp = (1.96 * sig_frac / out["tolerance_over_R"]) ** 2
+        out[f"{key}.assumption_only_expectation"] = exp
+        if small:
+            for suffix in ("est", "lo", "hi"):
+                out[f"{key}.factor.{suffix}"] = None
+                out[f"{key}.p95_ratio.{suffix}"] = None
+            out[f"{key}.observed_over_expectation"] = None
+        else:
+            ci = st.paired_bootstrap(xv, xb, baselines.iso_area_statistic)
+            e08._put_ci(out, f"{key}.factor", ci)
+            e08._put_ci(out, f"{key}.p95_ratio", st.paired_bootstrap(xv, xb, baselines.p95_ratio))
+            out[f"{key}.observed_over_expectation"] = (
+                None if exp is None or ci.estimate is None else ci.estimate / exp
+            )
         for f in UNAVAILABLE_FIELDS:
             out[f"{v}.{f}"] = None
         for f in ("programming_time_s", "programming_time_per_die_s"):

@@ -51,6 +51,12 @@ def iso_area_statistic(variant: np.ndarray, b0: np.ndarray) -> float:
     return float("nan") if f is None else f
 
 
+def p95_ratio(variant: np.ndarray, b0: np.ndarray) -> float:
+    """Un-squared p95 |offset| ratio B0 / variant (NaN where undefined)."""
+    q = float(np.quantile(np.abs(variant), 0.95))
+    return float(np.quantile(np.abs(b0), 0.95)) / q if q > 0.0 else float("nan")
+
+
 def programming_time_s(pulses: float | None, pulse_width_s: float | None) -> float | None:
     """Pulse count x pulse width; None if either is missing (never zero by default)."""
     if pulses is None or pulse_width_s is None:
