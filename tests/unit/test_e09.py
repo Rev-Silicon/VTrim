@@ -156,19 +156,28 @@ def test_aggregate_counts_and_failures_stay_in_denominators() -> None:
     rows.append(None)  # crashed job
     out = e09.aggregate(rows)
     assert out["n_samples"] == 11 and out["n_crashed"] == 1
-    assert out["pre.n_valid"] == 10 and out["pre.n_invalid"] == 1
-    assert out["pre.frac_within_tol"] == out["pre.n_within_tol"] / 11  # crash in denominator
+    assert out["measured.pre.n_valid"] == 10 and out["measured.pre.n_invalid"] == 1
+    assert (
+        out["measured.pre.frac_within_tol"] == out["measured.pre.n_within_tol"] / 11
+    )  # crash in denominator
     assert out["read_disturb_time_dependent.offset_p95_V"] is None
-    assert out["pre_abs_V.p95_unconditional"] is None  # +inf imputed beyond the 95th percentile
-    assert out["retrim_recovery.fraction"] is not None
-    assert out["retrim_recovery.n_recovered"] <= out["n_degraded_by_scenario"]
+    assert (
+        out["measured.pre_abs_V.p95_unconditional"] is None
+    )  # +inf imputed beyond the 95th percentile
+    assert out["measured.retrim_recovery.fraction"] is not None
+    assert out["measured.retrim_recovery.n_recovered"] <= out["measured.n_degraded_by_scenario"]
     assert out["pre.n_converged"] + out["pre.n_stop.verify_failed"] <= 10
 
 
 def test_aggregate_all_crashed_is_none() -> None:
     out = e09.aggregate([None, None])
-    assert out["pre_abs_V.median_conditional"] is None and out["retrim_recovery.fraction"] is None
-    assert out["pre.frac_within_tol"] == 0.0 and out["n_degraded_by_scenario"] == 0.0
+    assert (
+        out["measured.pre_abs_V.median_conditional"] is None
+        and out["measured.retrim_recovery.fraction"] is None
+    )
+    assert (
+        out["measured.pre.frac_within_tol"] == 0.0 and out["measured.n_degraded_by_scenario"] == 0.0
+    )
 
 
 def test_run_without_scenario_raises() -> None:
@@ -191,3 +200,57 @@ def test_cli_run_and_three_point_sweep(tmp_path: Path) -> None:
     mans = [read_manifest(p) for p in sorted(d.glob("*/manifest.json"))]
     assert len(mans) == 3 and all(m.is_fixture for m in mans)
     assert all(m.metrics["agg.n_samples"] == 3.0 for m in mans)
+
+
+# ---- sign coverage
+def test_retention_with_negative_polarization_decays_toward_zero() -> None:
+    s = np.where(np.arange(400) % 4 == 0, 1, -1).astype(np.int8)  # P = -0.5
+    r = retention.apply_retention_loss(
+        s, elapsed_time_s=1.0, loss_fraction=0.4, rng=np.random.default_rng(3)
+    )
+    assert r.p_before == -0.5 and abs(r.p_after - (-0.3)) <= 2 / 400
+    assert abs(r.p_after) < abs(r.p_before) and r.p_after < 0  # |P| falls, sign kept
+    assert (r.s[s == 1] == 1).all()  # only relays aligned with sign(P) (-1) flipped
+
+
+def test_negative_imprint_favours_plus_state() -> None:
+    s = -np.ones(100, dtype=np.int8)
+    u = e07.V_LO + (e07.V_HI - e07.V_LO) * (np.arange(100) + 0.5) / 100
+    s2, up2, _, n = scenarios.apply_imprint(s, u, -u, shift_V=-1.5)
+    assert n == int(np.count_nonzero(u <= 1.5)) and (s2[u <= 1.5] == 1).all()
+    assert np.allclose(up2, u - 1.5)
+
+
+# ---- noise-free (oracle-only) view and the zero-loss no-op
+def test_zero_loss_is_noop_on_true_state_and_noise_only_on_measured() -> None:
+    zero = {"retention_loss_frac": 0.0, "elapsed_time_s": 1e5}
+    rows = []
+    for i in range(12):
+        r = _rec(i, zero)
+        m = r["metrics"]
+        assert m["scn_true_offset_V"] == m["pre_true_offset_V"]  # unchanged state, exactly
+        sigma = e07.NOISE_FRAC * r["trim_range_V"]
+        assert abs(m["scn_offset_V"] - m["scn_true_offset_V"]) < 6 * sigma  # only read noise
+        assert abs(m["pre_offset_V"] - m["pre_true_offset_V"]) < 6 * sigma
+        rows.append({"metrics": m, **{k: v for k, v in r.items() if k != "metrics"}})
+    out = e09.aggregate(rows)
+    assert (
+        out["true.n_degraded_by_scenario"] == 0.0 and out["true.retrim_recovery.fraction"] is None
+    )
+    assert out["true.scn.n_within_tol"] == out["true.pre.n_within_tol"]
+
+
+def test_true_offset_non_decreasing_in_loss_when_sign_aligned() -> None:
+    # Per sample, on the noise-free column. Sign-aligned = the pre residual and the loss-induced
+    # shift have the same sign; otherwise a loss can legitimately cancel a residual (not tested).
+    losses = (0.0, 0.2, 0.4, 0.6, 0.8)
+    n_aligned = 0
+    for i in range(16):
+        tr = [_rec(i, {"retention_loss_frac": f, "elapsed_time_s": 1e5})["metrics"] for f in losses]
+        pre, end = tr[0]["pre_true_offset_V"], tr[-1]["scn_true_offset_V"]
+        if pre * (end - pre) < 0:
+            continue
+        n_aligned += 1
+        mags = [abs(x["scn_true_offset_V"]) for x in tr]
+        assert all(a <= b + 1e-15 for a, b in zip(mags, mags[1:], strict=False))
+    assert n_aligned >= 4
