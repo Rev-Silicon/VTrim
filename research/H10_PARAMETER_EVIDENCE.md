@@ -11,10 +11,10 @@ expresses the same proposal in SI with shared geometry and variant overrides.
 These are F1 electrostatic inputs and uncalibrated F2 sensitivity inputs.
 Null entries need a model-specific input or evidence before use.
 Status (2026-12-07): the project lead adopted the non-null proposals into the
-executable configs (PR #41), including the Si and SiO₂ permittivities. That is
-54 of 64 values: 42 assumed, 10 derived and 2 literature. Of the 10 null
-entries, HZO Ec+, Ec− and Ps were later adopted as assumed inputs from
-[HZO_FE_EVIDENCE.md](HZO_FE_EVIDENCE.md) (PR #49); 7 remain `unresolved`. Mentor review is still pending; see H-10 in
+executable configs (PR #41), including the Si and SiO₂ permittivities. HZO Ec+,
+Ec− and Ps were then adopted as assumed inputs from
+[HZO_FE_EVIDENCE.md](HZO_FE_EVIDENCE.md) (PR #49). Current totals: 57 of 64
+values wired (45 assumed, 10 derived, 2 literature) and 7 `unresolved`. Mentor review is still pending; see H-10 in
 [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
 ## Paired geometry and dielectric
