@@ -1,6 +1,6 @@
 # H-10 parameter audit and proposed inputs
 
-**Outcome.** The 54 proposal inputs (42 assumed, 10 derived, 2 literature) are now wired into `configs/devices/` and `configs/materials/` in SI; 10 entries stay unresolved (five `sheet_pitch`, the B2 work function, and the four HZO coercive-field, saturation-polarization and switching-time entries). The paragraphs below record the audit as of f6d0e98 and are kept unchanged as history.
+**Outcome.** The 54 proposal inputs (42 assumed, 10 derived, 2 literature) are now wired into `configs/devices/` and `configs/materials/` in SI; 10 entries stayed unresolved (five `sheet_pitch`, the B2 work function, and the four HZO coercive-field, saturation-polarization and switching-time entries). HZO Ec+, Ec− and Ps were later wired as assumed inputs from [HZO_FE_EVIDENCE.md](HZO_FE_EVIDENCE.md) (PR #49), so 7 remain unresolved. The paragraphs below record the audit as of f6d0e98 and are kept unchanged as history.
 
 The checked-in configs at f6d0e98 contain **54 device and 10 material**
 unresolved entries. B0/B1 have 9 each, B2/V1/V2 have 12 each, and UB has
@@ -11,9 +11,10 @@ expresses the same proposal in SI with shared geometry and variant overrides.
 These are F1 electrostatic inputs and uncalibrated F2 sensitivity inputs.
 Null entries need a model-specific input or evidence before use.
 Status (2026-12-07): the project lead adopted the non-null proposals into the
-executable configs (PR #41), including the Si and SiO₂ permittivities. That is
-54 of 64 values: 42 assumed, 10 derived and 2 literature. The 10 null entries
-remain `unresolved`. Mentor review is still pending; see H-10 in
+executable configs (PR #41), including the Si and SiO₂ permittivities. HZO Ec+,
+Ec− and Ps were then adopted as assumed inputs from
+[HZO_FE_EVIDENCE.md](HZO_FE_EVIDENCE.md) (PR #49). Current totals: 57 of 64
+values wired (45 assumed, 10 derived, 2 literature) and 7 `unresolved`. Mentor review is still pending; see H-10 in
 [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
 
 ## Paired geometry and dielectric
