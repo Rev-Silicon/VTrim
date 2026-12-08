@@ -101,3 +101,9 @@ def test_positive_dP_raises_n_current_and_zero_term_identity(rp: ModuleType) -> 
             d.close()
     assert ids["on0"] == ids["off0"]
     assert ids["pos"] > 2.0 * ids["on0"]  # film-to-channel P puts + charge near the n channel
+
+
+def test_frozen_config_hash_matches_preregistration(rp: ModuleType) -> None:
+    # sha256 recorded in the PRE-REGISTRATION commit 452ccd2; any edit to the config changes it
+    h = rp.ext.config_hash(rp.load_rp_config())
+    assert h == "e53df9e99620b625c36df165d838be374ef311693348af3d2f58d6f2f7eec00a"

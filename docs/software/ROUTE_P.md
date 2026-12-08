@@ -60,7 +60,7 @@ VTRIM_REQUIRE_TCAD=1 uv run --locked --extra tcad pytest -q tests/unit/test_rout
 ```
 
 ## Results
-Run on WSL2 Ubuntu 22.04, DEVSIM 2.12.0, one core. Report: `docs/software/route_p_report.json` (config sha256 `e53df9e9...c00a`, mosfet_zy config unchanged). All Id-Vg points converged (0 gaps). Total compute about 7 minutes (first pass 254 s, two re-run groups 80 s and 70 s, plus a 144 s smoke run of the primary group). Label: F1-informed F0, classical, fixture parameters.
+Run on WSL2 Ubuntu 22.04, DEVSIM 2.12.0, one core. Report: `docs/software/route_p_report.json` (merged from three runs, see its `provenance` block; `wall_seconds` covers only the last run) (config sha256 `e53df9e9...c00a`, mosfet_zy config unchanged). All Id-Vg points converged (0 gaps). Total compute about 7 minutes (first pass 254 s, two re-run groups 80 s and 70 s, plus a 144 s smoke run of the primary group). Label: F1-informed F0, classical, fixture parameters.
 
 ### Deviations (recorded; no tolerance changed)
 
@@ -89,7 +89,11 @@ p device (own K, alpha_g): dP = +1.0 gives -112.935 mV transport vs -112.950 map
 | top film only | -59.294 | -52.620 | -6.674 | 2.63 |
 | bottom film only | -59.294 | -52.620 | -6.674 | 2.63 |
 
-Post-hoc diagnostic (not pre-registered, not gated), top film only, dVth in mV at dP = -1, -0.5, +0.5, +1, +2: +45.98, +24.59, -28.05, -59.29, -128.95. The response of a single film is nonlinear in dP (slope about 49 mV per uC/cm^2 at -0.5 and about 59 at +1), so the small-signal K (step 0.05 uC/cm^2) does not predict a 1 uC/cm^2 step. The both-film case is linear. Reading: the mapping is a small-signal relation; the registered single-film test applies it at a finite step outside that film configuration's linear range. This is a finding, not a tolerance to relax.
+Post-hoc diagnostic (not pre-registered, not gated), top film only, dVth in mV at dP = -1, -0.5, +0.5, +1, +2: +45.98, +24.59, -28.05, -59.29, -128.95. The response of a single film is nonlinear in dP (slope about 49 mV per uC/cm^2 at -0.5 and about 59 at +1), so the small-signal K (step 0.05 uC/cm^2) does not predict a 1 uC/cm^2 step. The both-film case is linear. Hypothesis (untested): the mapping is a small-signal relation and a single film puts a finite step outside the linear range of that asymmetric stack. Consequence regardless of cause: the mapped shift is off by about 13 % at 1 uC/cm^2 for a single-sided film, and a wall film is also single-sided, so this bears on G3 for the real trim geometry. This is a finding, not a tolerance to relax.
+
+### ADR 0006 gate status (reviewer-corrected)
+
+G1 met (A2, A14). G2 criterion 2 met (A1, A3 to A8); criterion 1 (analytic long-channel) not addressed. **G3 NOT met**: the single-film A11 fails, and the both-film pass is a near-identity of the 1D geometry. G4 met by commit 452ccd2. G5 not tested.
 
 ### Checks against the frozen criteria
 
@@ -104,11 +108,11 @@ Post-hoc diagnostic (not pre-registered, not gated), top film only, dVth in mV a
 | A7 differential Gauss | PASS | 6e-14 relative (control 1.8e-13) |
 | A8 D-continuity at film faces | PASS | at most 1.7e-5 relative |
 | A9 top/bottom mirror | PASS | 0 V |
-| A10 superposition | PASS | residual 5.6 mV against a 5.65 mV limit (marginal; the single films are nonlinear) |
+| A10 superposition | PASS, not a superposition success | Residual 5.6 mV against a 5.65 mV limit: it passes only because the 5 % relative tolerance covers the same nonlinearity that fails the single-film A11 |
 | A11 mapping, both films n | PASS | residuals at most 1.5e-5 V |
 | A11 mapping, top-only, bottom-only | **FAIL** | 6.7 mV vs 2.6 mV limit |
 | A12 mapping, p | PASS | residuals at most 1.5e-5 V |
-| A13 GCI (levels 1.5, 1.0, 0.6667) | PASS | GCI 1.4e-8 V, observed p = 1.31, limit 2.26 mV; dVth levels -112.94689, -112.94690, -112.94691 mV |
+| A13 GCI (levels 1.5, 1.0, 0.6667) | PASS, not informative | The observed order p = 1.31 and GCI 1.4e-8 V come from level differences of about 1e-5 mV, i.e. solver noise. Because of the 1D identity dVth is mesh-insensitive and p is not meaningful. Scale 0.6667 gives a refinement ratio of 1.4999, not 1.5 (GCI used 1.5). Limit 2.26 mV; dVth levels -112.94689, -112.94690, -112.94691 mV |
 | A14 all statuses OK | PASS | 0 gaps |
 
 Route O sanity (informational): applying dphi = dVth(+1.0) to the P = 0 stack gives Vth 0.216515 V against 0.216521 V from route P (6e-6 V). The mapping agrees to the unscreened closed form `-(t_fe/eps_fe) dP` to 0.01 % because the read point is weak inversion in a thin fully depleted body, where screening is negligible (alpha_g = 0.995).

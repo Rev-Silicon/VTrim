@@ -682,5 +682,24 @@
    "any measured device"
   ],
   "preregistered_flag_rule": "ADR 0005 M6: preregistered is set by L3 from the commit order, not asserted here"
+ },
+ "provenance": {
+  "preregistration_commit": "452ccd2d4e26d65e530bf22e3156d6019ee38d01",
+  "preregistered": true,
+  "preregistered_note": "452ccd2 (frozen config and spec) precedes every run; L3 sets the contract flag",
+  "route_p_config_sha256_preregistered": "e53df9e99620b625c36df165d838be374ef311693348af3d2f58d6f2f7eec00a",
+  "code_base_commit": "452ccd2d4e26d65e530bf22e3156d6019ee38d01",
+  "code_note": "runs used the working tree on top of 452ccd2; the code was committed afterwards in 85c7ff1",
+  "merged_from_runs": "three runs merged; wall_seconds covers only the last run (mesh_fine, 69.5 s); total compute about 7 min",
+  "group_run_id": {
+   "n_both": "run1",
+   "n_top": "run1",
+   "n_bottom": "run1",
+   "p_both": "run1",
+   "control": "run1",
+   "mesh_coarse": "run1",
+   "n_top_diag": "run2 (post-hoc, not pre-registered)",
+   "mesh_fine": "run3 (re-run after harness fix, scale 0.6667)"
+  }
  }
 }
