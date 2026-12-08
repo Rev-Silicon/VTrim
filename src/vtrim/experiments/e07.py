@@ -56,16 +56,26 @@ from vtrim.core.interfaces import (
     SimStatus,
     StopReason,
 )
-from vtrim.device.geometry import CrossSectionDimensions, TrimWall
-from vtrim.device.mesh import RectilinearMesh, build_cfet_mesh
+from vtrim.device.mesh import RectilinearMesh
 from vtrim.electrostatics.backends.f1_fv import F1FiniteVolumeBackend
 from vtrim.electrostatics.coupling import extract_coupling
 from vtrim.electrostatics.coupling_study import assemble_validated_coupling
 from vtrim.electrostatics.kvth_mapping import KVthMappingResult, map_polarization_to_vth
 from vtrim.execution.executor import TargetOutput
+from vtrim.experiments._electrostatics import (
+    EPS0 as _EPS0,
+)
+from vtrim.experiments._electrostatics import (
+    EPS_R,
+    LEVELS,
+    REFINEMENT_RATIO,
+    build_mesh,
+)
+from vtrim.experiments._electrostatics import (
+    GCI_LIMIT as GCI_LIMIT,
+)
+from vtrim.experiments.sweep import resolve_inputs
 
-_NM = 1e-9
-_EPS0 = 8.8541878128e-12
 # Labels recorded in every result.
 MAPPING_STATUS = "unvalidated_mapping"
 OFFSET_READOUT = "f0_linear_surrogate"
@@ -78,14 +88,7 @@ LABELS = {
     "rerun": "re-run after the Dec 27 route-P check",
 }
 
-# Geometry: H-10 V1 values where they exist (width, sheet thickness, oxide, isolation, film,
-# trim-channel separation); metal thickness and padding have no H-10 entry (assumed here).
-DIMS = CrossSectionDimensions(16 * _NM, 5 * _NM, 2.337e-9, 3 * _NM, 10 * _NM, 10 * _NM)
-WALL = TrimWall(2 * _NM, 10 * _NM)
-EPS_R = {"si": 11.7, "hfo2": 25.0, "sio2": 3.9, "hzo": 30.0}  # configs/materials (assumed)
-LEVELS = (4, 8, 16)  # mesh-refinement study, ratio 2 ((2, 4, 8) is non-monotone and fails)
-REFINEMENT_RATIO = 2.0
-GCI_LIMIT = 0.02  # V-E01-13 pass limit (<= 2%) on the scaled fine-grid GCI of K_psi and alpha_g
+# Geometry, permittivities and the mesh-study levels live in _electrostatics (shared with E01/E03).
 
 # Trim plant (assumed scenario inputs).
 P_MAX_C_PER_M2 = 0.14  # hzo.remanent_polarization (assumed, H-10)
@@ -94,6 +97,19 @@ N_RELAYS = 400
 SIGMA_MM_FRAC = 0.3  # mismatch sigma / R
 NOISE_FRAC = 0.005  # readout noise sigma / R
 TOL_FRAC = 0.04  # stop tolerance / R (>= 3 sigma noise guard)
+# Sweepable assumed scenario inputs (key -> SI unit); the defaults are the constants above.
+SWEEPABLE: dict[str, str] = {
+    "sigma_mm_frac": "1",  # mismatch sigma / R
+    "noise_frac": "1",  # readout noise sigma / R; 0 is the deliberate noiseless limit
+    "tol_frac": "1",  # stop tolerance / R
+    "p_max_C_per_m2": "C/m^2",  # saturation polarization of the relay population
+}
+DEFAULTS: dict[str, float] = {
+    "sigma_mm_frac": SIGMA_MM_FRAC,
+    "noise_frac": NOISE_FRAC,
+    "tol_frac": TOL_FRAC,
+    "p_max_C_per_m2": P_MAX_C_PER_M2,
+}
 # Controller and budget (assumed scenario inputs).
 V_START, DV_COARSE, DV_MIN, SHRINK, V_MAX = 1.0, 0.25, 0.01, 2.0, 3.5
 PULSE_S = 1e-7
@@ -117,10 +133,7 @@ class MappingBundle:
 
 
 def _mesh(sub: int) -> tuple[RectilinearMesh, Any]:
-    mesh = build_cfet_mesh("V1", DIMS, upper_tier="n", wall=WALL, subdivisions=sub)
-    ids = mesh.geometry.region_ids.reshape(mesh.y_edges_m.size - 1, mesh.x_edges_m.size - 1)
-    eps = np.vectorize(lambda r: EPS_R.get(mesh.geometry.materials[int(r)], 3.9) * _EPS0)(ids)
-    return mesh, eps
+    return build_mesh(sub)
 
 
 @functools.lru_cache(maxsize=1)
@@ -152,7 +165,15 @@ def build_mapping() -> MappingBundle:
 class TrimPlant:
     """Synthetic trim plant. The latent mismatch is private; only ``measure`` exposes data."""
 
-    def __init__(self, k_n_V_m2_per_C: float, mismatch_V: float, sigma_V: float, seed: int) -> None:
+    def __init__(
+        self,
+        k_n_V_m2_per_C: float,
+        mismatch_V: float,
+        sigma_V: float,
+        seed: int,
+        p_max_C_per_m2: float = P_MAX_C_PER_M2,
+    ) -> None:
+        self._p_max = p_max_C_per_m2
         self._k = k_n_V_m2_per_C
         self._mismatch_V = mismatch_V  # latent: never passed to a controller
         self._sigma_V = sigma_V
@@ -165,7 +186,7 @@ class TrimPlant:
 
     @property
     def P_C_per_m2(self) -> float:
-        return float(P_MAX_C_PER_M2 * self._s.mean())
+        return float(self._p_max * self._s.mean())
 
     @property
     def dVth_trim_V(self) -> float:
@@ -183,7 +204,7 @@ class TrimPlant:
 
     def oracle_residual_V(self) -> float:
         """Labelled UB: best |offset| a perfect continuous actuator could reach (uses latent)."""
-        reach = abs(self._k) * P_MAX_C_PER_M2
+        reach = abs(self._k) * self._p_max
         return max(abs(self._mismatch_V) - reach, 0.0)
 
 
@@ -231,11 +252,22 @@ def calibrate(
 
 
 def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
-    """One Monte Carlo sample; ``seed`` is ``sample_seed(master, index)``."""
+    """One Monte Carlo sample; ``seed`` is ``sample_seed(master, index)``.
+
+    ``inputs`` may override the assumed scenario parameters in ``SWEEPABLE`` (SI; dimensionless
+    fractions relative to the trim range R); unknown keys raise (job FAILED).
+    """
+    p = resolve_inputs(
+        inputs,
+        DEFAULTS,
+        positive=("sigma_mm_frac", "tol_frac", "p_max_C_per_m2"),
+        bounds={"tol_frac": (0.0, 1.0)},
+    )
     bundle = build_mapping()
     m = bundle.mapping
     base: dict[str, Any] = {
         "labels": LABELS,
+        "inputs": p,
         "mapping": {
             "status": m.status.value,
             "mapping_status": m.mapping_status,
@@ -253,13 +285,13 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
             dict.fromkeys(names), {}, (why,), {**base, "sample": {"stop_reason": "refused"}}
         )
     k_n = float(m.K_Vth_V_m2_per_C[0, 0])
-    reach = abs(k_n) * P_MAX_C_PER_M2
+    reach = abs(k_n) * p["p_max_C_per_m2"]
     rng = np.random.default_rng([seed, 1])
-    mismatch = float(rng.normal(0.0, SIGMA_MM_FRAC * reach))
-    plant = TrimPlant(k_n, mismatch, NOISE_FRAC * reach, seed)
-    tol = TOL_FRAC * reach
+    mismatch = float(rng.normal(0.0, p["sigma_mm_frac"] * reach))
+    plant = TrimPlant(k_n, mismatch, p["noise_frac"] * reach, seed, p["p_max_C_per_m2"])
+    tol = p["tol_frac"] * reach
     cfg = CFISPPConfig(
-        ELECTRODE, tol, V_START, DV_COARSE, SHRINK, DV_MIN, V_MAX, PULSE_S, NOISE_FRAC * reach,
+        ELECTRODE, tol, V_START, DV_COARSE, SHRINK, DV_MIN, V_MAX, PULSE_S, p["noise_frac"] * reach,
         sens_sign_prior=None,
     )  # fmt: skip
     res = calibrate(plant, CFISPPController(cfg), BUDGET, tol)
