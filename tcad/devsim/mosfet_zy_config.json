@@ -1,0 +1,57 @@
+{
+  "_comment": "Frozen configuration for the z-y DEVSIM MOSFET verification (ADR 0006 step 1). Every device value is a synthetic fixture (is_fixture: true, classification: assumed), not data. Tolerances and the Vth normalisation were written before the first run and are not modified after results (ADR 0005 X6).",
+  "is_fixture": true,
+  "classification": "assumed",
+  "device": {
+    "temperature_K": 300.0,
+    "L_g_m": 3.0e-7,
+    "L_sd_m": 6.0e-8,
+    "t_si_m": 1.0e-8,
+    "t_ox_m": 1.5e-9,
+    "eps_r_si": 11.7,
+    "eps_r_ox": 3.9,
+    "body_doping_m3": 1.0e21,
+    "sd_doping_m3": 1.0e26,
+    "sd_junction_width_m": 1.0e-9,
+    "ni_m3": 1.0e16,
+    "mu_channel_m2_Vs": 0.05,
+    "mu_minority_m2_Vs": 0.02,
+    "phi_m_V": 4.6,
+    "phi_i_V": 4.61,
+    "srh_tau_s": null
+  },
+  "normalisation": {
+    "I0_per_W_over_L_A": 1.0e-8,
+    "W_eff_m": 1.0e-6,
+    "W_eff_source": "fixture: unit-cut width, not a gated-perimeter value",
+    "linear_Vds_V": 0.05,
+    "high_Vds_V": 0.8
+  },
+  "sweeps": {
+    "idvg_start_V": -0.1,
+    "idvg_step_V": 0.03,
+    "idvg_points": 41,
+    "idvd_vg_V": [0.5, 0.8, 1.1],
+    "idvd_stop_V": 1.0,
+    "idvd_points": 21,
+    "ss_window_decades_below_I0": [4.0, 1.0],
+    "gm_fit_window_points": 5
+  },
+  "quantum": {"quantum_confinement": "classical_only", "quantum_limit_thickness_m": 4.0e-9},
+  "tolerances": {
+    "conservation_rel": 1.0e-3,
+    "linear_id_rel": 0.05,
+    "linear_id_min_overdrive_V": 0.2,
+    "idvg_high_rel": 0.10,
+    "idvd_rel": 0.10,
+    "ss_rel": 0.03,
+    "vth_cc_vs_reference_V": 5.0e-3,
+    "vth_gm_vs_reference_V": 5.0e-3,
+    "route_O_offset_V": 1.0e-3,
+    "route_O_dphi_V": 0.05,
+    "mesh_vth_V": 1.0e-3,
+    "mesh_id_rel": 0.01,
+    "mirror_vth_V": 1.0e-3,
+    "mirror_id_rel": 1.0e-3
+  }
+}
