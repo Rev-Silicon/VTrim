@@ -1,0 +1,674 @@
+{
+  "status": "ok",
+  "statement": "no disagreement larger than 8.3 mV observed at the probe points; trend not established; the meshes differ and there is no refinement study of the difference",
+  "runs": [
+    {
+      "points_nm": [
+        [
+          8.0,
+          2.5,
+          8.0
+        ],
+        [
+          4.0,
+          2.5,
+          8.0
+        ],
+        [
+          12.0,
+          2.5,
+          8.0
+        ],
+        [
+          8.0,
+          1.25,
+          4.0
+        ],
+        [
+          8.0,
+          2.5,
+          14.4
+        ]
+      ],
+      "h_nm": 2.0,
+      "kuhn": {
+        "mesh": {
+          "nodes": 1728,
+          "tets": 7104,
+          "cells": 1184,
+          "regions": [
+            "gate_ox",
+            "silicon",
+            "wall_sep",
+            "hzo"
+          ],
+          "interfaces": [
+            "if_gate_ox_silicon",
+            "if_hzo_wall_sep",
+            "if_silicon_wall_sep"
+          ],
+          "contacts": [
+            "drain",
+            "gate",
+            "source",
+            "trim"
+          ],
+          "grid_cells": [
+            16,
+            7,
+            28
+          ],
+          "h_nm": 2.0,
+          "grade": 1.0,
+          "mesh_seconds": 0.08614937699996972,
+          "mesh": "kuhn"
+        },
+        "solve": {
+          "status": "converged",
+          "coupling_diagnostics": [
+            {
+              "region": "silicon",
+              "tets": 4032,
+              "volume_ratio": 1.0000000000000033,
+              "node_volume_ratio": 1.0000000000000033,
+              "negative_edges": 0,
+              "edges": 5739
+            },
+            {
+              "region": "gate_ox",
+              "tets": 2208,
+              "volume_ratio": 1.000000000000002,
+              "node_volume_ratio": 1.0000000000000022,
+              "negative_edges": 0,
+              "edges": 3347
+            },
+            {
+              "region": "wall_sep",
+              "tets": 144,
+              "volume_ratio": 1.0000000000000036,
+              "node_volume_ratio": 1.0000000000000036,
+              "negative_edges": 0,
+              "edges": 285
+            },
+            {
+              "region": "hzo",
+              "tets": 720,
+              "volume_ratio": 1.0000000000000036,
+              "node_volume_ratio": 1.0000000000000036,
+              "negative_edges": 0,
+              "edges": 1093
+            }
+          ],
+          "coupling": "devsim",
+          "import_seconds": 0.09007024300001376,
+          "solve_seconds": 0.13649849499995526,
+          "psi_si_min_V": 0.01664402189248778,
+          "psi_si_max_V": 0.5952642933132886,
+          "psi_finite": true,
+          "probe_psi_V": [
+            0.05128896472211533,
+            0.04064384971478357,
+            0.07005603967872218,
+            0.09818130835609054,
+            0.26125886980258595
+          ]
+        }
+      },
+      "gmsh_p1fem": {
+        "mesh": {
+          "h_nm": 2.0,
+          "nodes": 4611,
+          "tets": 5411,
+          "mesh_seconds": 0.17600161100006062,
+          "minSICN_min": 0.08853659170733828,
+          "minSICN_mean": 0.8010337406890451,
+          "n_sicn_lt_0p1": 1,
+          "interfaces": [
+            "if_gate_ox_silicon",
+            "if_hzo_wall_sep",
+            "if_silicon_wall_sep"
+          ],
+          "contacts": [
+            "drain",
+            "gate",
+            "source",
+            "trim"
+          ]
+        },
+        "solve": {
+          "status": "converged",
+          "coupling_diagnostics": [
+            {
+              "region": "silicon",
+              "tets": 2947,
+              "volume_ratio": 1.0,
+              "node_volume_ratio": 1.0000000000000002,
+              "negative_edges": 851,
+              "edges": 4693
+            },
+            {
+              "region": "gate_ox",
+              "tets": 1617,
+              "volume_ratio": 1.0,
+              "node_volume_ratio": 1.0,
+              "negative_edges": 662,
+              "edges": 2764
+            },
+            {
+              "region": "wall_sep",
+              "tets": 248,
+              "volume_ratio": 0.9999999999999997,
+              "node_volume_ratio": 0.9999999999999999,
+              "negative_edges": 166,
+              "edges": 449
+            },
+            {
+              "region": "hzo",
+              "tets": 599,
+              "volume_ratio": 1.0000000000000002,
+              "node_volume_ratio": 1.0000000000000002,
+              "negative_edges": 172,
+              "edges": 1009
+            }
+          ],
+          "coupling": "p1fem",
+          "import_seconds": 0.1539133869999887,
+          "solve_seconds": 0.09000398099999529,
+          "psi_si_min_V": 0.01761109789324178,
+          "psi_si_max_V": 0.5979009048929969,
+          "psi_finite": true,
+          "probe_psi_V": [
+            0.05901301346016363,
+            0.045740902994878256,
+            0.0731378216533224,
+            0.08992175892555859,
+            0.2662606896981662
+          ]
+        }
+      },
+      "diff_mV": [
+        -7.7240487380483005,
+        -5.097053280094688,
+        -3.0817819746002257,
+        8.259549430531948,
+        -5.0018198955802395
+      ],
+      "max_abs_diff_mV": 8.259549430531948,
+      "status": "ok"
+    },
+    {
+      "points_nm": [
+        [
+          8.0,
+          2.5,
+          8.0
+        ],
+        [
+          4.0,
+          2.5,
+          8.0
+        ],
+        [
+          12.0,
+          2.5,
+          8.0
+        ],
+        [
+          8.0,
+          1.25,
+          4.0
+        ],
+        [
+          8.0,
+          2.5,
+          14.4
+        ]
+      ],
+      "h_nm": 1.0,
+      "kuhn": {
+        "mesh": {
+          "nodes": 9384,
+          "tets": 45024,
+          "cells": 7504,
+          "regions": [
+            "gate_ox",
+            "silicon",
+            "wall_sep",
+            "hzo"
+          ],
+          "interfaces": [
+            "if_gate_ox_silicon",
+            "if_hzo_wall_sep",
+            "if_silicon_wall_sep"
+          ],
+          "contacts": [
+            "drain",
+            "gate",
+            "source",
+            "trim"
+          ],
+          "grid_cells": [
+            31,
+            11,
+            56
+          ],
+          "h_nm": 1.0,
+          "grade": 1.0,
+          "mesh_seconds": 0.23994203699999161,
+          "mesh": "kuhn"
+        },
+        "solve": {
+          "status": "converged",
+          "coupling_diagnostics": [
+            {
+              "region": "silicon",
+              "tets": 26880,
+              "volume_ratio": 0.9999999999999981,
+              "node_volume_ratio": 0.9999999999999983,
+              "negative_edges": 0,
+              "edges": 35205
+            },
+            {
+              "region": "gate_ox",
+              "tets": 12384,
+              "volume_ratio": 1.000000000000009,
+              "node_volume_ratio": 1.000000000000009,
+              "negative_edges": 0,
+              "edges": 17105
+            },
+            {
+              "region": "wall_sep",
+              "tets": 960,
+              "volume_ratio": 0.9999999999999982,
+              "node_volume_ratio": 0.999999999999998,
+              "negative_edges": 0,
+              "edges": 1509
+            },
+            {
+              "region": "hzo",
+              "tets": 4800,
+              "volume_ratio": 0.9999999999999983,
+              "node_volume_ratio": 0.9999999999999982,
+              "negative_edges": 0,
+              "edges": 6501
+            }
+          ],
+          "coupling": "devsim",
+          "import_seconds": 0.9641173809999373,
+          "solve_seconds": 1.7973678170000085,
+          "psi_si_min_V": 0.016343520085453585,
+          "psi_si_max_V": 0.5952642933132887,
+          "psi_finite": true,
+          "probe_psi_V": [
+            0.05013642623143904,
+            0.04014393307544892,
+            0.06558425266560218,
+            0.09910202188374882,
+            0.2693547714963146
+          ]
+        }
+      },
+      "gmsh_p1fem": {
+        "mesh": {
+          "h_nm": 1.0,
+          "nodes": 23415,
+          "tets": 34607,
+          "mesh_seconds": 2.278526829999919,
+          "minSICN_min": 0.2970541233683858,
+          "minSICN_mean": 0.8136842983628637,
+          "n_sicn_lt_0p1": 0,
+          "interfaces": [
+            "if_gate_ox_silicon",
+            "if_hzo_wall_sep",
+            "if_silicon_wall_sep"
+          ],
+          "contacts": [
+            "drain",
+            "gate",
+            "source",
+            "trim"
+          ]
+        },
+        "solve": {
+          "status": "converged",
+          "coupling_diagnostics": [
+            {
+              "region": "silicon",
+              "tets": 21137,
+              "volume_ratio": 1.0,
+              "node_volume_ratio": 1.0,
+              "negative_edges": 6465,
+              "edges": 29102
+            },
+            {
+              "region": "gate_ox",
+              "tets": 8474,
+              "volume_ratio": 0.9999999999999999,
+              "node_volume_ratio": 1.0,
+              "negative_edges": 2310,
+              "edges": 12936
+            },
+            {
+              "region": "wall_sep",
+              "tets": 984,
+              "volume_ratio": 0.9999999999999999,
+              "node_volume_ratio": 1.0,
+              "negative_edges": 254,
+              "edges": 1612
+            },
+            {
+              "region": "hzo",
+              "tets": 4012,
+              "volume_ratio": 1.0,
+              "node_volume_ratio": 0.9999999999999999,
+              "negative_edges": 1176,
+              "edges": 5759
+            }
+          ],
+          "coupling": "p1fem",
+          "import_seconds": 2.0529834179999398,
+          "solve_seconds": 1.6246585249999725,
+          "psi_si_min_V": 0.016475276544057164,
+          "psi_si_max_V": 0.5952755561631148,
+          "psi_finite": true,
+          "probe_psi_V": [
+            0.051267378699862684,
+            0.04019045111453791,
+            0.0648448115233538,
+            0.10116829850483954,
+            0.27044364072863974
+          ]
+        }
+      },
+      "diff_mV": [
+        -1.1309524684236447,
+        -0.046518039088991325,
+        0.7394411422483732,
+        -2.0662766210907124,
+        -1.0888692323251514
+      ],
+      "max_abs_diff_mV": 2.0662766210907124,
+      "status": "ok"
+    },
+    {
+      "points_nm": [
+        [
+          8.0,
+          2.5,
+          8.0
+        ],
+        [
+          4.0,
+          2.5,
+          8.0
+        ],
+        [
+          12.0,
+          2.5,
+          8.0
+        ],
+        [
+          8.0,
+          1.25,
+          4.0
+        ],
+        [
+          8.0,
+          2.5,
+          14.4
+        ]
+      ],
+      "h_nm": 0.7,
+      "kuhn": {
+        "mesh": {
+          "nodes": 27840,
+          "tets": 143520,
+          "cells": 23920,
+          "regions": [
+            "gate_ox",
+            "silicon",
+            "wall_sep",
+            "hzo"
+          ],
+          "interfaces": [
+            "if_gate_ox_silicon",
+            "if_hzo_wall_sep",
+            "if_silicon_wall_sep"
+          ],
+          "contacts": [
+            "drain",
+            "gate",
+            "source",
+            "trim"
+          ],
+          "grid_cells": [
+            45,
+            16,
+            81
+          ],
+          "h_nm": 0.7,
+          "grade": 1.0,
+          "mesh_seconds": 1.342918884000028,
+          "mesh": "kuhn"
+        },
+        "solve": {
+          "status": "converged",
+          "coupling_diagnostics": [
+            {
+              "region": "silicon",
+              "tets": 89424,
+              "volume_ratio": 0.9999999999999963,
+              "node_volume_ratio": 0.9999999999999963,
+              "negative_edges": 0,
+              "edges": 112525
+            },
+            {
+              "region": "gate_ox",
+              "tets": 34224,
+              "volume_ratio": 1.000000000000001,
+              "node_volume_ratio": 1.0000000000000013,
+              "negative_edges": 0,
+              "edges": 45315
+            },
+            {
+              "region": "wall_sep",
+              "tets": 3312,
+              "volume_ratio": 1.000000000000001,
+              "node_volume_ratio": 1.000000000000001,
+              "negative_edges": 0,
+              "edges": 4729
+            },
+            {
+              "region": "hzo",
+              "tets": 16560,
+              "volume_ratio": 1.0000000000000002,
+              "node_volume_ratio": 1.0000000000000002,
+              "negative_edges": 0,
+              "edges": 21313
+            }
+          ],
+          "coupling": "devsim",
+          "import_seconds": 5.525615313999992,
+          "solve_seconds": 10.247282477999988,
+          "psi_si_min_V": 0.016348811360133244,
+          "psi_si_max_V": 0.5952642933132887,
+          "psi_finite": true,
+          "probe_psi_V": [
+            0.05074882179541273,
+            0.04064084880767371,
+            0.06584500844106127,
+            0.10090920345057752,
+            0.2740191085631963
+          ]
+        }
+      },
+      "gmsh_p1fem": {
+        "mesh": {
+          "h_nm": 0.7,
+          "nodes": 61482,
+          "tets": 99583,
+          "mesh_seconds": 5.668431770999973,
+          "minSICN_min": 0.2383744513749434,
+          "minSICN_mean": 0.8155615287438509,
+          "n_sicn_lt_0p1": 0,
+          "interfaces": [
+            "if_gate_ox_silicon",
+            "if_hzo_wall_sep",
+            "if_silicon_wall_sep"
+          ],
+          "contacts": [
+            "drain",
+            "gate",
+            "source",
+            "trim"
+          ]
+        },
+        "solve": {
+          "status": "converged",
+          "coupling_diagnostics": [
+            {
+              "region": "silicon",
+              "tets": 61213,
+              "volume_ratio": 1.0,
+              "node_volume_ratio": 1.0,
+              "negative_edges": 18264,
+              "edges": 80487
+            },
+            {
+              "region": "gate_ox",
+              "tets": 24401,
+              "volume_ratio": 0.9999999999999999,
+              "node_volume_ratio": 1.0,
+              "negative_edges": 7091,
+              "edges": 34432
+            },
+            {
+              "region": "wall_sep",
+              "tets": 2571,
+              "volume_ratio": 1.0,
+              "node_volume_ratio": 1.0,
+              "negative_edges": 709,
+              "edges": 3999
+            },
+            {
+              "region": "hzo",
+              "tets": 11398,
+              "volume_ratio": 1.0000000000000002,
+              "node_volume_ratio": 1.0,
+              "negative_edges": 3317,
+              "edges": 15528
+            }
+          ],
+          "coupling": "p1fem",
+          "import_seconds": 4.628242971999953,
+          "solve_seconds": 6.2845950180000045,
+          "psi_si_min_V": 0.01628794895061917,
+          "psi_si_max_V": 0.5952642933132887,
+          "psi_finite": true,
+          "probe_psi_V": [
+            0.050491434451154116,
+            0.03984059001809385,
+            0.06458736625581589,
+            0.10031744900832362,
+            0.2705269450685064
+          ]
+        }
+      },
+      "diff_mV": [
+        0.2573873442586125,
+        0.800258789579865,
+        1.2576421852453779,
+        0.5917544422539001,
+        3.4921634946898927
+      ],
+      "max_abs_diff_mV": 3.4921634946898927,
+      "status": "ok"
+    }
+  ],
+  "provenance": {
+    "git_commit": "7b163dfa1573375caa00d6b1272fcf14fc5491b1",
+    "git_commit_source": "env VTRIM_GIT_COMMIT",
+    "git_dirty": false,
+    "config": {
+      "geometry_nm": {
+        "width_nm": 16.0,
+        "thickness_nm": 5.0,
+        "gate_len_nm": 16.0,
+        "sd_len_nm": 20.0,
+        "gate_ox_nm": 2.337,
+        "wall_sep_nm": 2.0,
+        "hzo_nm": 10.0
+      },
+      "fixture": {
+        "temperature_K": 300.0,
+        "eps_r": {
+          "si": 11.7,
+          "hfo2": 25.0,
+          "sio2": 3.9,
+          "hzo": 30.0
+        },
+        "body_doping_p_m3": 1e+21,
+        "sd_doping_n_m3": 1e+26,
+        "ni_m3": 1e+16,
+        "junction_width_nm": 1.0,
+        "phi_i_V": 4.61,
+        "phi_m_gate_V": 4.6,
+        "phi_m_trim_V": 4.15,
+        "is_fixture": true,
+        "classification": "assumed"
+      },
+      "plate_tol": 0.02,
+      "mode": "crosscheck",
+      "h_nm_list": [
+        2.0,
+        1.0,
+        0.7
+      ],
+      "probe_points_nm": [
+        [
+          8.0,
+          2.5,
+          8.0
+        ],
+        [
+          4.0,
+          2.5,
+          8.0
+        ],
+        [
+          12.0,
+          2.5,
+          8.0
+        ],
+        [
+          8.0,
+          1.25,
+          4.0
+        ],
+        [
+          8.0,
+          2.5,
+          14.4
+        ]
+      ]
+    },
+    "config_sha256": "828395717266a234ef29eac34238f7fae7a91fc370a62b210485be0d1aef1a10",
+    "run_env": {
+      "python": "3.12.13",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "machine": "x86_64",
+      "cpu_count": 8,
+      "backends": {
+        "gmsh": {
+          "available": true,
+          "version": "4.15.2"
+        },
+        "devsim": {
+          "available": true,
+          "version": "2.12.0"
+        }
+      },
+      "numpy": "2.5.5"
+    }
+  }
+}
