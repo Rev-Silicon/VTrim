@@ -7,7 +7,7 @@ parameters (`is_fixture: true`, `classification: assumed`), all taken from the f
 
 Observables on the plane z = z_mid of the n-tier silicon cross-section, weights = dual (trapezoid)
 areas (exactly the bilinear area mean for `psi_mean`):
-  psi_mean = sum(w psi) / sum(w)                       (F1/E07 metric M1, `coupling.channel_potential`)
+  psi_mean = sum(w psi) / sum(w)                       (F1/E07 metric M1)
   psi_eff  = Ut ln( sum(w exp(psi/Ut)) / sum(w) )      (pilot / route P flux-weighted metric)
 dVth = Vg* - Vg_read, Vg* from the pilot secant root finder restoring the baseline observable
 (dP = 0, Vg_read = 0 V; 15 iterations, residual 1e-6 V). Route P polarization: bound surface
@@ -60,7 +60,7 @@ def _probe() -> Any:
 
 # ----------------------------------------------------------------------------- mesh writer
 
-_HELPERS = '''
+_HELPERS = """
 def _nb(kind, virt, f, axis, off):
     idx = [int(v) for v in f]
     idx[axis] += off
@@ -70,11 +70,11 @@ def _nb(kind, virt, f, axis, off):
     if not v:
         return None
     return [k for k, i in virt.items() if i == v][0]
-'''
+"""
 
 
 def _ext_writer() -> Any:
-    """kuhn_mesh with virtual (metal) cells: void cells whose identity is passed to the contact rule."""
+    """kuhn_mesh with virtual (metal) cells: void, identity passed to the contact rule."""
     if "kuhn_ext" in sys.modules:
         return sys.modules["kuhn_ext"]
     src = (HERE / "kuhn_mesh.py").read_text(encoding="utf-8")
@@ -93,7 +93,8 @@ def _ext_writer() -> Any:
         ),
         (
             "cname = contact_of_face(names[m_lo - 1], axis, +1, plane)",
-            "cname = contact_of_face(names[m_lo - 1], axis, +1, plane, _nb(kind, virt, f, axis, 0))",
+            "cname = contact_of_face(names[m_lo - 1], axis, +1, plane, "
+            "_nb(kind, virt, f, axis, 0))",
         ),
         (
             "cname = contact_of_face(names[m_hi - 1], axis, -1, plane)",
@@ -142,31 +143,31 @@ EPS = {"si": 11.7, "hfo2": 25.0, "sio2": 3.9, "hzo": 30.0}  # = config materials
 
 
 def spec_f1_extruded(h_nm: float, workdir: Path) -> dict[str, Any]:
-    """The full F1 V1 cross-section (both tiers, isolation, padding, metal as contacts), extruded."""
-    import numpy as np
-
+    """Full F1 V1 cross-section (both tiers, isolation, padding, metal as contacts), extruded."""
     from vtrim.device.geometry import CrossSectionDimensions, TrimWall, cross_section_regions
 
     km = _ext_writer()
     nm = 1e-9
     dims = CrossSectionDimensions(16 * nm, 5 * nm, 2.337 * nm, 3 * nm, 10 * nm, 10 * nm)
     rects = cross_section_regions("V1", dims, upper_tier="n", wall=TrimWall(2 * nm, 10 * nm))
-    r = [
-        (q.name, q.material, q.x0_m / nm, q.x1_m / nm, q.y0_m / nm, q.y1_m / nm) for q in rects
-    ]
+    r = [(q.name, q.material, q.x0_m / nm, q.x1_m / nm, q.y0_m / nm, q.y1_m / nm) for q in rects]
     pad = dims.padding_m / nm
     x_all = sorted({e for q in r for e in (q[2], q[3])})
     y_all = sorted({e for q in r for e in (q[4], q[5])})
     x_all = [x_all[0] - pad, *x_all, x_all[-1] + pad]
     y_all = [y_all[0] - pad, *y_all, y_all[-1] + pad]
-    xs = km.merge_lines(*[km.uniform_lines(x_all[i], x_all[i + 1], h_nm) for i in range(len(x_all) - 1)])
-    ys = km.merge_lines(*[km.uniform_lines(y_all[i], y_all[i + 1], h_nm) for i in range(len(y_all) - 1)])
+    xs = km.merge_lines(
+        *[km.uniform_lines(x_all[i], x_all[i + 1], h_nm) for i in range(len(x_all) - 1)]
+    )
+    ys = km.merge_lines(
+        *[km.uniform_lines(y_all[i], y_all[i + 1], h_nm) for i in range(len(y_all) - 1)]
+    )
     lz = 2 * h_nm
     zs = km.uniform_lines(0.0, lz, h_nm)
     mat_of = {"si": "si", "hfo2": "hfo2", "sio2": "sio2", "hzo": "hzo"}
 
     def material(cx: float, cy: float, cz: float) -> str | None:
-        for name, m, x0, x1, y0, y1 in r:
+        for _name, m, x0, x1, y0, y1 in r:
             if x0 < cx < x1 and y0 < cy < y1:
                 if m == "logic_metal":
                     return "@gate"
@@ -323,9 +324,11 @@ class DiagDevice:
         wf = cfg["doping_and_workfunctions"]
         self.vt = pr.KB_EV * cfg["tier_p"]["temperature_K"]
         self.newton = dict(cfg["solver"]["newton"])
-        boltz = mode == "boltzmann"
-        self.off_g = wf["phi_i_V"] - wf["phi_m_gate_V"] if boltz else 0.0
-        self.off_t = wf["phi_i_V"] - wf["phi_m_trim_V"]["V1"] if boltz else 0.0
+        # modes add ingredients cumulatively: dielectric < wf < fixed < boltzmann
+        rank = ("dielectric", "wf", "fixed", "boltzmann").index(mode)
+        boltz, fixed = rank == 3, rank == 2
+        self.off_g = wf["phi_i_V"] - wf["phi_m_gate_V"] if rank >= 1 else 0.0
+        self.off_t = wf["phi_i_V"] - wf["phi_m_trim_V"]["V1"] if rank >= 1 else 0.0
         tag = uuid.uuid4().hex[:8]
         self.mesh_name, self.device = f"dg_mesh_{tag}", f"dg_dev_{tag}"
         dev, mesh = self.device, self.mesh_name
@@ -362,7 +365,9 @@ class DiagDevice:
             d.set_parameter(device=dev, name=param, value=val)
         si = spec["si"]
         for region, er in regions.items():
-            d.set_parameter(device=dev, region=region, name="Permittivity", value=er * pr.EPS0_F_PER_CM)
+            d.set_parameter(
+                device=dev, region=region, name="Permittivity", value=er * pr.EPS0_F_PER_CM
+            )
             CreateSolution(dev, region, "Potential")
             ef = "(Potential@n0 - Potential@n1)*EdgeInverseLength"
             CreateEdgeModel(dev, region, "ElectricField", ef)
@@ -372,7 +377,11 @@ class DiagDevice:
                 dev, region, "PotentialEdgeFlux", "Permittivity*ElectricField", "Potential"
             )
             kw: dict[str, Any] = {}
-            if region == si and boltz:
+            if region == si and fixed:
+                CreateNodeModel(dev, region, "NetDoping", f"-{nb}")
+                CreateNodeModel(dev, region, "PotentialNodeCharge", "-q*NetDoping")
+                kw["node_model"] = "PotentialNodeCharge"
+            elif region == si and boltz:
                 if spec["doping"] == "pilot":
                     c = f"0.5*(tanh(z/{w_cm}) - tanh((z-{lg_cm})/{w_cm}))"
                     CreateNodeModel(dev, region, "NetDoping", f"{nsd}*(1-{c}) - {nb}*{c}")
@@ -380,13 +389,19 @@ class DiagDevice:
                     CreateNodeModel(dev, region, "NetDoping", f"-{nb}")
                 CreateNodeModel(dev, region, "Electrons", "n_i*exp(Potential/V_t)")
                 CreateNodeModel(dev, region, "Holes", "n_i*exp(-Potential/V_t)")
-                CreateNodeModelDerivative(dev, region, "Electrons", "n_i*exp(Potential/V_t)", "Potential")
-                CreateNodeModelDerivative(dev, region, "Holes", "n_i*exp(-Potential/V_t)", "Potential")
+                CreateNodeModelDerivative(
+                    dev, region, "Electrons", "n_i*exp(Potential/V_t)", "Potential"
+                )
+                CreateNodeModelDerivative(
+                    dev, region, "Holes", "n_i*exp(-Potential/V_t)", "Potential"
+                )
                 rho = "-q*(Holes - Electrons + NetDoping)"
                 CreateNodeModel(dev, region, "PotentialNodeCharge", rho)
                 CreateNodeModelDerivative(dev, region, "PotentialNodeCharge", rho, "Potential")
                 CreateNodeModel(dev, region, "PotentialInit", "V_t*asinh(NetDoping/(2*n_i))")
-                d.set_node_values(device=dev, region=region, name="Potential", init_from="PotentialInit")
+                d.set_node_values(
+                    device=dev, region=region, name="Potential", init_from="PotentialInit"
+                )
                 kw["node_model"] = "PotentialNodeCharge"
             elif region == spec["hzo"]:
                 CreateNodeModel(dev, region, "FixedShape", "0")
@@ -463,7 +478,9 @@ class DiagDevice:
         a = sum(self.w)
         mean = sum(wi * psi[i] for i, wi in zip(self.idx, self.w, strict=True)) / a
         m = max(psi[i] for i in self.idx)
-        s = sum(wi * math.exp((psi[i] - m) / self.vt) for i, wi in zip(self.idx, self.w, strict=True))
+        s = sum(
+            wi * math.exp((psi[i] - m) / self.vt) for i, wi in zip(self.idx, self.w, strict=True)
+        )
         eff = m + self.vt * math.log(s / a)
         return mean, eff
 
@@ -512,10 +529,13 @@ class DiagDevice:
                 va, ra, vb = vb, rb, vb - rb * (vb - va) / (rb - ra)
             return {"status": "ROOT_NOT_CONVERGED", "dvth_V": None}
         except Exception as exc:
-            return {"status": f"SOLVE_FAILED: {type(exc).__name__}: {str(exc)[:100]}", "dvth_V": None}
+            return {
+                "status": f"SOLVE_FAILED: {type(exc).__name__}: {str(exc)[:100]}",
+                "dvth_V": None,
+            }
 
     def levels(self, levels: list[float], k_ref: float) -> dict[str, Any]:
-        """dVth at each dP (uC/cm^2) for both observables, plus the F1 K-map value for comparison."""
+        """dVth at each dP (uC/cm^2) for both observables, with the E07 K-map value."""
         self.goto(0.0, 0.0)
         base = self._obs()
         rows = []
@@ -560,7 +580,7 @@ class DiagDevice:
 
 
 def f1_reference() -> dict[str, Any]:
-    """K_psi[n, trim_n] and alpha_g[n] straight from the F1 coupling extraction (levels 4, 8, 16)."""
+    """K_psi[n, trim_n] and alpha_g[n] from the F1 coupling extraction (levels 4, 8, 16)."""
     from vtrim.experiments._electrostatics import LEVELS, coupling_levels
 
     out = []
@@ -619,16 +639,23 @@ def run_task(task: str, workdir: Path, hmin: float | None, only: str | None) -> 
     if task == "d1":
         out["f1_reference"] = f1_reference()
         cases: dict[str, Any] = {}
+
+        def f1(h: float) -> Any:
+            return spec_f1_extruded(h, workdir)
+
+        def px(h: float) -> Any:
+            return spec_pilot(cfg, workdir, extruded=True, hmin=h)
+
         todo = [
-            ("L-F1_h1.0", lambda: (spec_f1_extruded(1.0, workdir), "dielectric", True)),
-            ("L-F1_h0.5", lambda: (spec_f1_extruded(0.5, workdir), "dielectric", True)),
-            ("L-pilot_h1.0",
-             lambda: (spec_pilot(cfg, workdir, extruded=True, hmin=1.0), "dielectric", True)),
-            ("B-pilot_h1.0",
-             lambda: (spec_pilot(cfg, workdir, extruded=True, hmin=1.0), "boltzmann", False)),
-            ("B-pilot_h0.667",
-             lambda: (spec_pilot(cfg, workdir, extruded=True, hmin=2 / 3), "boltzmann", False)),
-        ]  # fmt: skip
+            ("step0_dielectric_F1xs_h1.0", lambda: (f1(1.0), "dielectric", True)),
+            ("step0_dielectric_F1xs_h0.5", lambda: (f1(0.5), "dielectric", True)),
+            ("step1_wf_F1xs_h1.0", lambda: (f1(1.0), "wf", True)),
+            ("step2_fixed_doping_F1xs_h1.0", lambda: (f1(1.0), "fixed", True)),
+            ("step3_4_boltzmann_F1xs_h1.0", lambda: (f1(1.0), "boltzmann", False)),
+            ("step5_boltzmann_pilotxs_h1.0", lambda: (px(1.0), "boltzmann", False)),
+            ("step5_boltzmann_pilotxs_h0.667", lambda: (px(2 / 3), "boltzmann", False)),
+            ("side_dielectric_pilotxs_h1.0", lambda: (px(1.0), "dielectric", True)),
+        ]
         for name, mk in todo:
             if only and name != only:
                 continue
