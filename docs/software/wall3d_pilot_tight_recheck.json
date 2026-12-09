@@ -1,0 +1,23 @@
+{
+  "label": "informational addendum; does not change a verdict",
+  "config_sha256": "46528c6202e7a2c9e6e5524c4617c381e66727ae73f4ef9d5320baa5651edf40",
+  "preregistered_hash_ok": true,
+  "tight_newton": {
+    "absolute_error": 1e-14,
+    "relative_error": 1e-13
+  },
+  "results": {
+    "loose": {
+      "psi_eff_baseline_V": 0.07072796776238764,
+      "dvth_dP_plus1_V": -0.07759853690582225,
+      "status": "converged"
+    },
+    "tight": {
+      "psi_eff_baseline_V": 0.07072796776238764,
+      "dvth_dP_plus1_V": -0.07759853690582225,
+      "status": "converged"
+    }
+  },
+  "diff_dvth_V": 0.0,
+  "diff_psi_eff_V": 0.0
+}
