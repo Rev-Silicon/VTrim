@@ -275,32 +275,50 @@ def build_wall_mesh(geo: WallGeometry, h_nm: float, out_file: Path) -> dict[str,
 
 
 def build_wall_mesh_kuhn(
-    geo: WallGeometry, h_nm: float, out_file: Path, grade: float = 1.0
+    geo: WallGeometry,
+    h_nm: float,
+    out_file: Path,
+    grade: float = 1.0,
+    *,
+    variant: str = "V1",
+    mid_plane: bool = False,
+    b1_wall_nm: float = 15.0,
 ) -> dict[str, Any]:
     """Tensor-product Kuhn mesh of the wall geometry (primary path; no Gmsh).
 
     Grid planes sit on every material interface, so the mesh conforms exactly. `h_nm` is the
     target cell size per interval (n = ceil(L/h) equal cells); `grade` > 1 grows the source/drain
     cells geometrically away from the channel (non-uniform spacing, still Delaunay).
+    `variant="B1"` replaces the separation and film by one passive SiO2 wall of width
+    `b1_wall_nm` (= sep + film + metal of the F1 B1 footprint) with no trim contact; V1 and B2
+    share the geometry. `mid_plane=True` makes the gate-length cell count even, so a grid plane
+    sits exactly at z = L_g/2 (the barrier plane of the pilot observable).
     """
+    if variant not in ("V1", "B1", "B2"):
+        raise ValueError(f"variant must be V1, B1 or B2, got {variant!r}")
     km = _kuhn()
     w, t, lg, lsd = geo.width_nm, geo.thickness_nm, geo.gate_len_nm, geo.sd_len_nm
     ox, sep, fe = geo.gate_ox_nm, geo.wall_sep_nm, geo.hzo_nm
     x_trim = w + sep + fe
-    xs = km.merge_lines(
-        km.uniform_lines(-ox, 0.0, h_nm),
-        km.uniform_lines(0.0, w, h_nm),
-        km.uniform_lines(w, w + sep, h_nm),
-        km.uniform_lines(w + sep, x_trim, h_nm),
-    )
+    if variant == "B1":
+        x_end = w + b1_wall_nm
+        wall_x = km.uniform_lines(w, x_end, h_nm)
+    else:
+        wall_x = km.merge_lines(
+            km.uniform_lines(w, w + sep, h_nm), km.uniform_lines(w + sep, x_trim, h_nm)
+        )
+    xs = km.merge_lines(km.uniform_lines(-ox, 0.0, h_nm), km.uniform_lines(0.0, w, h_nm), wall_x)
     ys = km.merge_lines(
         km.uniform_lines(-ox, 0.0, h_nm),
         km.uniform_lines(0.0, t, h_nm),
         km.uniform_lines(t, t + ox, h_nm),
     )
+    n_gate = max(1, math.ceil(lg / h_nm - 1e-9))
+    if mid_plane and n_gate % 2:
+        n_gate += 1
     zs = km.merge_lines(
         km.geometric_lines(-lsd, 0.0, h_nm, grade, fine_at="b"),
-        km.uniform_lines(0.0, lg, h_nm),
+        km.uniform_lines(0.0, lg, lg / n_gate),
         km.geometric_lines(lg, lg + lsd, h_nm, grade, fine_at="a"),
     )
 
@@ -314,9 +332,12 @@ def build_wall_mesh_kuhn(
             (0, -ox, 0, w, ox, lg),
             (0, t, 0, w, ox, lg),
         ],
-        "wall_sep": [(w, 0, 0, sep, t, lg)],
-        "hzo": [(w + sep, 0, 0, fe, t, lg)],
     }
+    if variant == "B1":
+        boxes["wall_pass"] = [(w, 0, 0, b1_wall_nm, t, lg)]
+    else:
+        boxes["wall_sep"] = [(w, 0, 0, sep, t, lg)]
+        boxes["hzo"] = [(w + sep, 0, 0, fe, t, lg)]
 
     def material(cx: float, cy: float, cz: float) -> str | None:
         for name, items in boxes.items():
@@ -342,7 +363,9 @@ def build_wall_mesh_kuhn(
 
     t0 = time.perf_counter()
     stats = km.write_kuhn_mesh(out_file, xs, ys, zs, material, contact)
-    stats.update(h_nm=h_nm, grade=grade, mesh_seconds=time.perf_counter() - t0, mesh="kuhn")
+    stats.update(
+        h_nm=h_nm, grade=grade, variant=variant, mesh_seconds=time.perf_counter() - t0, mesh="kuhn"
+    )
     return stats
 
 
