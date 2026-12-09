@@ -49,3 +49,21 @@ Documentation check, no new solve: state from `G3_SINGLE_FILM.md` and `ROUTE_P.m
 - D3 not converging: the 3D numbers are not yet usable either way.
 
 Every result is labelled F0 numerics, frozen-QF proxy, not transport; none supports a transport, I-V, SS or DIBL claim.
+
+## Amendment 2026-12-09 (before any diagnostic run): D1a ingredient ladder
+
+Added on the coordinator's instruction after the independent review of PR #68 found the F1 reference and the 3D pilot differ in several ingredients at once; mismatch (2) (channel physics) is likely the largest. This amendment adds to the plan above and replaces nothing; D1 configurations L-F1, L-pilot and B-pilot, D2, D3 and D4 stay as written (D1's B-pilot is now step 5 of the ladder).
+
+**D1a.** Start from the 3D extruded infinite strip with silicon as a pure dielectric: no carriers, no doping, no work-function offsets, all terminals at 0 V, the F1 observable (area-mean phi over channel_n), on the full F1 V1 cross-section (both tiers, isolation, padding). If the pipeline is consistent this reproduces the E07 K-map (`K_psi`, `alpha_g`, `dVth = -K_psi dP / alpha_g`). Then switch on one ingredient at a time, recording `dVth` at dP = -1, -0.5, +0.5, +1 uC/cm^2 (and +-2) after each step with the pilot secant procedure, so the 4 to 11 times gap is attributed step by step:
+
+| step | ingredient added | observable | geometry |
+|---|---|---|---|
+| 0 | none (dielectric Si, 0 V terminals) | area-mean | F1 section, extruded |
+| 1 | work-function offsets (gate 0.01 V, trim 0.46 V as in the pilot config) | area-mean | same |
+| 2 | body doping as fixed charge (uniform p, 1e21 m^-3, no carriers) | area-mean | same |
+| 3 | Boltzmann carriers with frozen quasi-Fermi levels | area-mean | same |
+| 4 | observable changed to the exp-weighted `psi_eff` (same solves as step 3) | exp-weighted | same |
+| 5 | cross-section changed to the pilot section (one tier, void surroundings) | both | pilot section, extruded |
+| 6 | finite z with n+ source/drain grounded (the pilot geometry) | both | pilot, h = 1.0 |
+
+Expected before running (stated so the outcome can be wrong): steps 1 and 2 leave `dVth` unchanged, because a dielectric with fixed charge and a uniform bias offset is linear, so only the response to dP and Vg matters; the change should appear at step 3 (screening, nonlinearity) and step 4 (definition). Reading: the step at which `dVth` moves toward the pilot value, and by how much, is that ingredient's contribution; the ladder is order dependent (ingredients interact), so the table is an attribution along one path and not a unique decomposition. Step 0 failing to reproduce the F1 numbers (criterion fixed here: `K_psi` and `alpha_g` within 2 % of the F1 level-16 values) would put the extraction or the 3D machinery in question before any later step is read.
