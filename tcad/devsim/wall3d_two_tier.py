@@ -1095,7 +1095,7 @@ def main(argv: list[str] | None = None) -> int:
         rep = {**head, **mesh_report(geo, levels, args.workdir, args.variant)}
         rep["variant_V2"] = mesh_report(geo, [1.5], args.workdir, "V2")
         costs = []
-        for h in (1.5, 1.0):
+        for h in (1.5, 1.0, 2.0 / 3.0):
             costs.append(solve_cost(args.variant, h, args.workdir))
         rep["measured_solve_cost"] = costs
         rep["status"] = "done"
