@@ -55,7 +55,7 @@ Priority: **P1** blocks a gate or a model, **P2** affects a figure or claim, **P
 |---|---|---|---|---|---|
 | Q-CIR-01 | P1 | Can BSIM-CMG's `DELVTRAND` be set per instance in ngspice, and what are the signs of `DELVTRAND` and `delvto` for p-type devices? | This is how mismatch and trim get injected per transistor. A sign error flips the result. | COMPACT_MODEL, METHODOLOGY | open |
 | Q-CIR-02 | P1 | Do the Ubuntu-apt and Windows ngspice builds support OSDI, and which ngspice version is needed to load BSIM-CMG 111.2.1? | Decides whether the BSIM-CMG path is usable in CI and on Windows. | COMPACT_MODEL | open |
-| Q-CIR-03 | P1 | Do the ASAP7 v107 model cards run with the BSIM-CMG version available via OSDI? | The planned realistic model-card path. | METHODOLOGY | open |
+| Q-CIR-03 | P1 | Do the ASAP7 v107 model cards run with the BSIM-CMG version available via OSDI? | The planned realistic model-card path. | METHODOLOGY | answered (2026-12-09): runs with caveats, see Answers |
 | Q-CIR-04 | P2 | What are the licences of PTM cards, the BSIM-CMG use agreement and OpenVAF, and is OpenVAF still maintained? | Determines what can be committed and redistributed. | METHODOLOGY, COMPACT_MODEL | open |
 | Q-CIR-05 | P2 | What write-verify scheme does Sharifi 2021 use for FeFETs (step sizes, verify reads, stop rules)? | Template for the calibration controller. | METHODOLOGY | open |
 | Q-CIR-06 | P3 | Do DEVSIM wheels exist for Python 3.12 on Windows and Linux? | The optional transport backend. | ELECTROSTATICS | open |
@@ -102,3 +102,8 @@ Priority: **P1** blocks a gate or a model, **P2** affects a figure or claim, **P
 ## Answers
 
 <!-- Add answers here using the template above, newest first. -->
+
+### Q-CIR-03 — answer (2026-12-09, engineer agent; Tier 2 evidence, awaiting lead approval)
+**Answer:** Partly yes, runs with caveats. The ASAP7 `7nm_{TT,FF,SS}_160803.pm` cards (BSIM-CMG **107.0.0**, HSPICE `level = 72`) load and simulate in ngspice 45.2 with our BSIM-CMG **111.0.0** OSDI after a mechanical `.model` header rewrite (`level = 72` to `bsimcmg_va type=+/-1`). All 24 models give finite DC results. ngspice ignores four card parameters (`version`, `coremod`, `capmod`, `nseg`). `capmod = 0` hides a real 107 vs 111 difference (111 always includes accumulation capacitance for `bulkmod = 1`), which is unquantified. RVT Idsat per fin is 35.4 uA (N) and 31.1 uA (P) at VDD = 0.7 V, within 4 to 8 percent below Clark et al. 2016 Tables 3 and 4. A 2-fin RVT inverter has a monotone DC transfer and delays of 8.6 / 9.8 ps at 1 fF. ASAP7 is a FinFET predictive PDK, not CFET, so it supports relative, scenario-level comparisons only (R-09). It is not yet wired into E04, E05 or E10.
+**Evidence:** [ASAP7_BSIMCMG.md](../docs/software/ASAP7_BSIMCMG.md): source `The-OpenROAD-Project/asap7_pdk_r1p7` commit 58d72c9d291e186a77468586ab0c43d8a21eda6a (BSD-3-Clause, `LICENSE` read), card sha256s, warnings, sanity table; Clark et al., Microelectronics Journal 53 (2016) 105-115, doi:10.1016/j.mejo.2016.04.006, Tables 3 and 4, p. 113; BSIM-CMG 107.0.0 and 111.0.0 manuals and Verilog-A from bsim.berkeley.edu.
+**Confidence:** high that the cards load and run; medium on the numeric agreement (the paper's Vt and Idsat definitions are not stated, so Vt is indicative only); low on how large the 107 to 111 model-equation differences are (no document lists them; the 107 reference decks were not run).
