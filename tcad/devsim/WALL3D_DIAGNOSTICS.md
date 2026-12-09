@@ -67,3 +67,72 @@ Added on the coordinator's instruction after the independent review of PR #68 fo
 | 6 | finite z with n+ source/drain grounded (the pilot geometry) | both | pilot, h = 1.0 |
 
 Expected before running (stated so the outcome can be wrong): steps 1 and 2 leave `dVth` unchanged, because a dielectric with fixed charge and a uniform bias offset is linear, so only the response to dP and Vg matters; the change should appear at step 3 (screening, nonlinearity) and step 4 (definition). Reading: the step at which `dVth` moves toward the pilot value, and by how much, is that ingredient's contribution; the ladder is order dependent (ingredients interact), so the table is an attribution along one path and not a unique decomposition. Step 0 failing to reproduce the F1 numbers (criterion fixed here: `K_psi` and `alpha_g` within 2 % of the F1 level-16 values) would put the extraction or the 3D machinery in question before any later step is read.
+
+## Results (run 2026-12-09 on the plan and amendment above)
+
+**Post-hoc exploratory diagnostic; does not change the pre-registered verdict.** F0 numerics, frozen-QF proxy, not transport; fixture parameters. Reports: `docs/software/wall3d_diag_d1.json`, `_d2.json`, `_d3_h<hmin>.json` (seven levels) and the collected `wall3d_diag_summary.json` (made by `wall3d_diag_summary.py`). All carry provenance (git commit of the runner, config sha256, run environment). Code: `wall3d_diag.py`. The new runner reproduces the pilot at the pilot mesh: D2 gives exactly the pilot numbers (dVth(+1) = -77.60 mV, dVth(-1) = +31.06 mV exp-weighted), which checks the new code path against the committed pilot reports.
+
+### D1a / D1 / D2: ingredient ladder (dVth in mV; E07 K-map: -7.37 at +1, -3.69 at +0.5, +3.69 at -0.5, +7.37 at -1)
+
+| step | ingredient added | observable | -1 | -0.5 | +0.5 | +1 uC/cm^2 |
+|---|---|---|---|---|---|---|
+| 0 | dielectric Si, 0 V terminals, F1 section extruded, h = 1.0 | area-mean | +7.62 | +3.81 | -3.81 | -7.62 |
+| 0 | same, h = 0.5 | area-mean | +7.45 | +3.72 | -3.72 | -7.45 |
+| 1 | + work-function offsets (gate 0.01 V, trim 0.46 V) | area-mean | +7.62 | +3.81 | -3.81 | -7.62 |
+| 2 | + fixed body doping | area-mean | +7.62 | +3.81 | -3.81 | -7.62 |
+| 3 | + Boltzmann carriers (frozen QF) | area-mean | +7.62 | +3.81 | -3.81 | -7.62 |
+| 4 | observable changed to exp-weighted psi_eff | exp-weighted | +14.68 | +8.90 | -13.42 | -32.14 |
+| 5 | pilot section (one tier, void surroundings), extruded | area-mean | +10.65 | +5.33 | -5.33 | -10.65 |
+| 5 | same | exp-weighted | +25.90 | +17.21 | -30.16 | -71.31 |
+| 6 | finite z with grounded S/D (the pilot geometry), h = 1.0 | area-mean | +10.51 | +5.26 | -5.25 | -10.50 |
+| 6 | same | exp-weighted | +31.06 | +20.38 | -33.67 | -77.60 |
+
+(steps 0 to 5 at h = 1.0 nm uniform unless stated; the step-5 pilot-section exp-weighted value is -58.0 mV at +1 for h = 0.667, so these ladder values are not mesh converged for the exp-weighted observable; D3 below).
+
+- **D1a: the pipeline is consistent.** With silicon as a dielectric and the F1 observable the 3D extruded model reproduces the E07 map. `K_psi` = 0.7453 (h = 1.0) and 0.7289 (h = 0.5) V m^2/C against the F1 level-16 value 0.7214 (+3.3 % and +1.0 %; the 2 % criterion of the amendment is met at h = 0.5, not at h = 1.0; F1's own value moves from 0.7355 to 0.7214 between its levels 4 and 16, the same direction); `alpha_g` = 0.97821 and 0.97858 against 0.97875 (-0.06 %, -0.02 %). `dVth(+1)` = -7.45 mV at h = 0.5 against -7.37 mV (within the 1 mV floor). The K-map extraction and the 3D machinery are therefore not the cause.
+- **Steps 1 to 3 changed nothing** in the area-mean `dVth` (differences below 1e-6 mV). This contradicts the expectation stated before the run only in the sense that I expected the effect to appear at step 3: the body (1e21 m^-3 acceptors, n_i = 1e16 m^-3, 5 nm thick) is fully depleted, mobile carriers are negligible, and the Boltzmann device is a dielectric with fixed charge, which is linear. So mobile-charge screening is not part of the gap in this Tier P configuration.
+- **Step 4, the observable, is the largest single ingredient** in the ladder: -7.62 to -32.14 mV at +1 (4.2 times), and strongly asymmetric (+14.7 at -1). The exp-weighted metric also moves with the work-function offsets: on the dielectric device with 0 V terminals it gives -11.80 mV at +1 (spread of psi over the section 2.1 Ut), and with the offsets -32.14 mV (spread 4.9 Ut). The 0.46 V trim bias (work function 4.15 V) is what makes the potential non-uniform across the section, which is where the exp-weighted observable departs from the area mean. This is an interaction, not a separable contribution.
+- **Step 5, the cross-section,** adds +3.0 mV to the area-mean value (-7.62 to -10.65: the tier-2 channel, tier isolation and SiO2 fill of F1 reduce the response by about 28 %) and moves the exp-weighted value from -32.1 to -71.3 mV.
+- **Step 6, finite z,** is small: area-mean -10.65 to -10.50, exp-weighted -71.3 to -77.6 (finite length with grounded S/D adds 9 %). Side run: a dielectric device on the pilot section with the area-mean observable gives -10.65 mV, identical to the Boltzmann device, so the cross-section effect is not a carrier effect.
+
+### D3: mesh convergence on a graded mesh (+1 uC/cm^2, pilot geometry, h_max = 2.0 nm, growth 0.4)
+
+| h_min (nm) | nodes | peak RSS (GB, so far in that process) | area-mean dVth (mV) | exp-weighted dVth (mV) |
+|---|---|---|---|---|
+| 0.9 | 2458 | 0.10 | -13.33 | -119.60 |
+| 0.6 | 4091 | 0.13 | -12.54 | -106.53 |
+| 0.4 | 6264 | 0.19 | -9.97 | -60.94 |
+| 0.2667 | 9304 | 0.25 | -10.39 | -70.10 |
+| 0.1778 | 14219 | 0.38 | -9.79 | -54.92 |
+| 0.1185 | 21426 | 0.59 | -9.54 | -49.98 |
+| 0.0790 | 30967 | 0.90 | -9.43 | -48.13 |
+
+The memory cap was never approached (0.9 GB at h_min = 0.079 nm, 31k nodes; the graded mesh is far smaller than the uniform pilot mesh at comparable wall resolution). The three coarsest levels are under-resolved in the bulk (h_max = 2 nm) and not in the asymptotic range; from h_min = 0.2667 on the sequence is monotone and shrinking. Roache GCI (r = 1.5 on h_min, indicative because h_max is fixed):
+
+- exp-weighted, levels 0.1778, 0.1185, 0.079: observed order 2.41, Richardson value -47.0 mV, GCI of the fine level 1.4 mV (the earlier triple 0.2667, 0.1778, 0.1185: order 2.77, -47.6 mV, GCI 3.0 mV); successive differences 15.2, 4.9, 1.85 mV.
+- area-mean, same levels: order 2.09, Richardson -9.35 mV, GCI 0.10 mV; differences 0.60, 0.25, 0.11 mV.
+
+So the pilot W2 difference **does shrink under graded refinement**: the last difference is 1.85 mV against the pilot's 14.7 mV, and it is still falling (about 0.7 mV expected for the next level, not run). The converged exp-weighted `dVth(+1)` of about -47 mV (uncertainty from the GCI about 1.4 mV) is smaller than the pilot working-mesh value (-77.6 mV, which was 1.65 times its converged value); the converged area-mean value is -9.35 mV. Against the E07 value -7.37 mV the converged ratios are 6.4 (exp-weighted) and 1.27 (area-mean). Only +1 uC/cm^2 was run in D3.
+
+### D4: which observable the 2D validation used
+
+`G3_SINGLE_FILM.md` and `ROUTE_P.md`: the 2D G3 validation (M1 against transport constant-current Vth) used the flux-weighted `psi_eff` on the mid-gate column, with `area_mean` as an informational column; in the z-y film device the column spread was 0.003 Ut and the two metrics agreed to 1e-6 (`ROUTE_P.md`, alpha_g = 0.99494, K_psi = 11.238 V m^2/C for both). So that validation does not discriminate between the observables: where psi is uniform they are the same number. In the wall cross-section the spread at +1 uC/cm^2 is 2 to 9 Ut (2.1 Ut dielectric F1 section without offsets, 4.9 with offsets, 6.9 pilot section, 8.1 pilot geometry at h = 1.0), and the metrics differ by a factor of about 4 to 7. The argument for the exp-weighted metric (constant-current Vth in weak inversion selects a flux-weighted barrier) is physical, and G3 supports it only in the uniform limit. Which observable gives the transport `dVth` in a wall geometry is therefore not settled by any existing result; only a Tier T (drift-diffusion) comparison in the wall geometry can settle it.
+
+### Reading of the 4 to 11 times gap (diagnostic, not a verdict)
+
+1. The reference and the 3D machinery agree: D1a reproduces the E07 `K_psi`, `alpha_g` and `dVth` (1.0 % at h = 0.5). The E07 K-map is not wrong as an area-mean dielectric calculation.
+2. Mobile charge is not the cause (steps 1 to 3 add nothing; the body is fully depleted).
+3. The dominant cause is the observable: with the pilot's exp-weighted `psi_eff`, a sheet of bound charge beside one wall face and a 0.46 V trim bias make psi vary by several Ut over the 16 x 5 nm section, and the exp-weighted metric follows the highest-psi region (ladder step 4, 4.2 times at the F1 section; 2 to 9 Ut spread).
+4. The second cause is the cross-section: the pilot's single-tier geometry without SiO2 fill and tier 2 responds about 40 % more in area-mean (-10.65 against -7.62 mV) and much more in the exp-weighted metric (-71 against -32 mV).
+5. Finite length is minor (about 9 % in the exp-weighted value).
+6. Mesh: about 40 % of the pilot's -77.6 mV (exp-weighted, h = 1.0) was discretization error; the converged value is about -47 mV, and the converged area-mean value is -9.35 mV. The pilot's failure of W2 was a real mesh problem and it shrinks under refinement.
+7. What remains after convergence: 6.4 times (exp-weighted) or 1.27 times (area-mean) the E07 value. The first is the observable question (D4: unresolved without Tier T), the second is the cross-section difference between F1 and the pilot geometry.
+
+Limits: the ladder is one path through interacting ingredients; steps 4 to 6 are at the uniform h = 1.0 mesh (not converged for the exp-weighted metric); D3 is a single level (+1) and a single geometry; none of this is a transport result; and a converged exp-weighted number is not a validated `dVth` (Vd = 0 in Tier P).
+
+## Deviation log
+
+- **2026-12-09, runs.** The plan (5a9ccae) and the amendment (3977a79) were committed before any diagnostic run. The runner was committed before the runs (commit 421222b; the D1 and D2 reports record it, the D3 reports record the same commit); a later edit moved the `resource` import inside a function so the module imports on Windows (no behaviour change in the runs). No run was in flight at the usage-limit stop (the plan had been committed, the code was not yet written); nothing was rerun for that reason.
+- **2026-12-09, D3 levels.** The plan named h_min = 0.9, 0.6, 0.4 "and finer while memory allows". The first three levels showed a non-monotone sequence because the graded mesh was under-resolved in the bulk; I then ran h_min = 0.2667, 0.1778, 0.1185, 0.079 (ratio 1.5), chosen after seeing the first three, and report all seven. The h_max (2.0 nm) and growth (0.4) were not changed. This addition is post-hoc like the rest of this document.
+- **2026-12-09, expectation.** The amendment predicted the change to appear at step 3 (screening); it did not (steps 1 to 3 unchanged). Recorded as found.
+- **2026-12-09, provenance caveat.** The reports record the runner commit through the launcher (git cannot read a Windows worktree from WSL), and the dirty flag is not measured there (it reads False by default). The `wall3d_diag.py` that ran for D1 (and possibly D2, which started after the edit) differs from commit 421222b only by the later lazy `resource` import.

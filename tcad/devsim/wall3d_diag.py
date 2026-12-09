@@ -27,7 +27,6 @@ import argparse
 import importlib.util
 import json
 import math
-import resource
 import sys
 import time
 import uuid
@@ -600,6 +599,8 @@ INFO = [-2.0, 2.0]
 
 
 def _mem_gb() -> float:
+    import resource  # POSIX only; the diagnostics run in WSL
+
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6
 
 
