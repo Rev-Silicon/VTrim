@@ -1,0 +1,1652 @@
+{
+  "label": "post-hoc exploratory diagnostic; does not change the pre-registered verdict",
+  "fidelity": "F0 numerics, frozen-QF proxy, not transport",
+  "is_fixture": true,
+  "classification": "assumed",
+  "task": "d1",
+  "e07_K_Vth_V_m2_per_C": -0.73705399,
+  "f1_reference": {
+    "levels": [
+      {
+        "subdivisions": 4,
+        "K_psi_n_trim_n_V_m2_per_C": 0.7354774887480484,
+        "alpha_g_n": 0.9783329416647485,
+        "K_Vth_V_m2_per_C": -0.7517660475548815
+      },
+      {
+        "subdivisions": 8,
+        "K_psi_n_trim_n_V_m2_per_C": 0.7262826301016243,
+        "alpha_g_n": 0.9786230924621155,
+        "K_Vth_V_m2_per_C": -0.7421474474655728
+      },
+      {
+        "subdivisions": 16,
+        "K_psi_n_trim_n_V_m2_per_C": 0.7213942145068964,
+        "alpha_g_n": 0.9787535596401997,
+        "K_Vth_V_m2_per_C": -0.7370539881071684
+      }
+    ],
+    "metric": "M1 area-mean psi over channel_n (coupling.channel_potential)",
+    "source": "vtrim.experiments._electrostatics.coupling_levels()"
+  },
+  "cases": {
+    "step0_dielectric_F1xs_h1.0": {
+      "label": "F1 V1 cross-section extruded, h=1 nm",
+      "mode": "dielectric",
+      "nodes": 10614,
+      "tets": 39456,
+      "grid_cells": [
+        57,
+        64,
+        2
+      ],
+      "coupling_diagnostics": [
+        {
+          "region": "si",
+          "tets": 1920,
+          "volume_ratio": 0.9999999999999979,
+          "node_volume_ratio": 0.999999999999998,
+          "negative_edges": 0,
+          "edges": 3018
+        },
+        {
+          "region": "hfo2",
+          "tets": 3096,
+          "volume_ratio": 1.0000000000000049,
+          "node_volume_ratio": 1.000000000000005,
+          "negative_edges": 0,
+          "edges": 5034
+        },
+        {
+          "region": "sio2",
+          "tets": 33240,
+          "volume_ratio": 0.9999999999999992,
+          "node_volume_ratio": 0.9999999999999991,
+          "negative_edges": 0,
+          "edges": 48729
+        },
+        {
+          "region": "hzo",
+          "tets": 1200,
+          "volume_ratio": 0.9999999999999981,
+          "node_volume_ratio": 0.9999999999999982,
+          "negative_edges": 0,
+          "edges": 1914
+        }
+      ],
+      "face_area_cm2": 9.999999999999997e-14,
+      "linear_K_alpha": {
+        "K_psi_V_m2_per_C": {
+          "area_mean": 0.7453451852467233,
+          "exp_weighted": 1.1232033031867954
+        },
+        "alpha_g": {
+          "area_mean": 0.9782086401462994,
+          "exp_weighted": 0.9782064725707643
+        }
+      },
+      "baseline_psi_mean_V": -4.700897503295514e-62,
+      "baseline_psi_eff_V": -9.115745035929407e-64,
+      "spread_Ut_dP_plus1": 2.140342300161174,
+      "levels": [
+        {
+          "level_uC_cm2": -1.0,
+          "dvth_E07map_V": 0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.007619490921029391,
+            "iterations": 2,
+            "residual_V": -5.600243166413511e-19,
+            "seconds": 0.5434504730001208
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.005550093780528107,
+            "iterations": 2,
+            "residual_V": 3.1217043169190495e-09,
+            "seconds": 0.5897162010005559
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -0.5,
+          "dvth_E07map_V": 0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.003809745460514695,
+            "iterations": 2,
+            "residual_V": -6.390777223273709e-19,
+            "seconds": 0.5167766160011524
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.003207280388803027,
+            "iterations": 2,
+            "residual_V": 2.2016599762926525e-09,
+            "seconds": 0.43568801699439064
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 0.5,
+          "dvth_E07map_V": -0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.003809745460514695,
+            "iterations": 2,
+            "residual_V": 6.390777223273709e-19,
+            "seconds": 0.4154943440007628
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.004669883405310684,
+            "iterations": 2,
+            "residual_V": 2.568582099446437e-08,
+            "seconds": 0.432749881001655
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 1.0,
+          "dvth_E07map_V": -0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.007619490921029391,
+            "iterations": 2,
+            "residual_V": 5.600243166413511e-19,
+            "seconds": 0.5242766119990847
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.011799117468600859,
+            "iterations": 2,
+            "residual_V": 3.6854696494614814e-07,
+            "seconds": 0.5013669820036739
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -2.0,
+          "dvth_E07map_V": 0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.015238981842058782,
+            "iterations": 2,
+            "residual_V": -1.0267614016014455e-18,
+            "seconds": 0.597367688002123
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.00883799199388885,
+            "iterations": 2,
+            "residual_V": 2.3646162996410203e-09,
+            "seconds": 0.613371516999905
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 2.0,
+          "dvth_E07map_V": -0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.015238981842058782,
+            "iterations": 2,
+            "residual_V": 1.0267614016014455e-18,
+            "seconds": 0.6508975460019428
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.03880292457474789,
+            "iterations": 3,
+            "residual_V": 2.561400994083307e-09,
+            "seconds": 0.9106895809964044
+          },
+          "spread_Ut_at_read": null
+        }
+      ],
+      "seconds": 13.404822656004399,
+      "peak_rss_GB_so_far": 0.244568
+    },
+    "step0_dielectric_F1xs_h0.5": {
+      "label": "F1 V1 cross-section extruded, h=0.5 nm",
+      "mode": "dielectric",
+      "nodes": 39330,
+      "tets": 151440,
+      "grid_cells": [
+        113,
+        124,
+        2
+      ],
+      "coupling_diagnostics": [
+        {
+          "region": "si",
+          "tets": 7680,
+          "volume_ratio": 0.9999999999999978,
+          "node_volume_ratio": 0.9999999999999979,
+          "negative_edges": 0,
+          "edges": 11472
+        },
+        {
+          "region": "hfo2",
+          "tets": 10080,
+          "volume_ratio": 0.9999999999999984,
+          "node_volume_ratio": 0.9999999999999984,
+          "negative_edges": 0,
+          "edges": 15530
+        },
+        {
+          "region": "sio2",
+          "tets": 128880,
+          "volume_ratio": 0.9999999999999999,
+          "node_volume_ratio": 0.9999999999999997,
+          "negative_edges": 0,
+          "edges": 185787
+        },
+        {
+          "region": "hzo",
+          "tets": 4800,
+          "volume_ratio": 0.9999999999999989,
+          "node_volume_ratio": 0.9999999999999988,
+          "negative_edges": 0,
+          "edges": 7224
+        }
+      ],
+      "face_area_cm2": 4.999999999999999e-14,
+      "linear_K_alpha": {
+        "K_psi_V_m2_per_C": {
+          "area_mean": 0.7288730938498036,
+          "exp_weighted": 1.0553773342022135
+        },
+        "alpha_g": {
+          "area_mean": 0.9785750734340836,
+          "exp_weighted": 0.9785733173054888
+        }
+      },
+      "baseline_psi_mean_V": -1.6771966618203584e-59,
+      "baseline_psi_eff_V": -2.81980379778083e-61,
+      "spread_Ut_dP_plus1": 2.1052457838788703,
+      "levels": [
+        {
+          "level_uC_cm2": -1.0,
+          "dvth_E07map_V": 0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.007448310442774632,
+            "iterations": 2,
+            "residual_V": -1.0131322499002716e-18,
+            "seconds": 3.178272390003258
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.005516721560349862,
+            "iterations": 2,
+            "residual_V": 3.120574954690314e-09,
+            "seconds": 3.110980944999028
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -0.5,
+          "dvth_E07map_V": 0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.003724155221387316,
+            "iterations": 2,
+            "residual_V": -4.23298572016418e-19,
+            "seconds": 2.5632177779989433
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.0031692146610465635,
+            "iterations": 2,
+            "residual_V": 2.081421472677203e-09,
+            "seconds": 3.2011044480022974
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 0.5,
+          "dvth_E07map_V": -0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.003724155221387316,
+            "iterations": 2,
+            "residual_V": 4.23298572016418e-19,
+            "seconds": 3.8958699389986577
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.004483786779769884,
+            "iterations": 2,
+            "residual_V": 1.9340377927640207e-08,
+            "seconds": 2.9689196749968687
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 1.0,
+          "dvth_E07map_V": -0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.007448310442774632,
+            "iterations": 2,
+            "residual_V": 1.0131322499002716e-18,
+            "seconds": 3.562728238001
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.011036183999824162,
+            "iterations": 2,
+            "residual_V": 2.38752920107832e-07,
+            "seconds": 3.7300308120029513
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -2.0,
+          "dvth_E07map_V": 0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.014896620885549263,
+            "iterations": 2,
+            "residual_V": -1.666596142290746e-18,
+            "seconds": 4.6305612990036025
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.008823517927212856,
+            "iterations": 2,
+            "residual_V": 2.4495520924150416e-09,
+            "seconds": 4.369304831998306
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 2.0,
+          "dvth_E07map_V": -0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.014896620885549263,
+            "iterations": 2,
+            "residual_V": 1.666596142290746e-18,
+            "seconds": 4.143198054000095
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.034163468096679084,
+            "iterations": 3,
+            "residual_V": 9.021941388409616e-10,
+            "seconds": 4.753362969997397
+          },
+          "spread_Ut_at_read": null
+        }
+      ],
+      "seconds": 85.60948329600069,
+      "peak_rss_GB_so_far": 0.70322
+    },
+    "step1_wf_F1xs_h1.0": {
+      "label": "F1 V1 cross-section extruded, h=1 nm",
+      "mode": "wf",
+      "nodes": 10614,
+      "tets": 39456,
+      "grid_cells": [
+        57,
+        64,
+        2
+      ],
+      "coupling_diagnostics": [
+        {
+          "region": "si",
+          "tets": 1920,
+          "volume_ratio": 0.9999999999999979,
+          "node_volume_ratio": 0.999999999999998,
+          "negative_edges": 0,
+          "edges": 3018
+        },
+        {
+          "region": "hfo2",
+          "tets": 3096,
+          "volume_ratio": 1.0000000000000049,
+          "node_volume_ratio": 1.000000000000005,
+          "negative_edges": 0,
+          "edges": 5034
+        },
+        {
+          "region": "sio2",
+          "tets": 33240,
+          "volume_ratio": 0.9999999999999992,
+          "node_volume_ratio": 0.9999999999999991,
+          "negative_edges": 0,
+          "edges": 48729
+        },
+        {
+          "region": "hzo",
+          "tets": 1200,
+          "volume_ratio": 0.9999999999999981,
+          "node_volume_ratio": 0.9999999999999982,
+          "negative_edges": 0,
+          "edges": 1914
+        }
+      ],
+      "face_area_cm2": 9.999999999999997e-14,
+      "linear_K_alpha": {
+        "K_psi_V_m2_per_C": {
+          "area_mean": 0.7453451852467236,
+          "exp_weighted": 2.8666519366388252
+        },
+        "alpha_g": {
+          "area_mean": 0.9782086401462994,
+          "exp_weighted": 0.9401727242248896
+        }
+      },
+      "baseline_psi_mean_V": 0.019806111934166027,
+      "baseline_psi_eff_V": 0.026916438445630353,
+      "spread_Ut_dP_plus1": 4.916766161835246,
+      "levels": [
+        {
+          "level_uC_cm2": -1.0,
+          "dvth_E07map_V": 0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.007619490921029388,
+            "iterations": 2,
+            "residual_V": -3.469446951953614e-18,
+            "seconds": 0.5485346549976384
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.014678153274492031,
+            "iterations": 2,
+            "residual_V": 1.7158053219196168e-07,
+            "seconds": 0.5810925030018552
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -0.5,
+          "dvth_E07map_V": 0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.0038097454605146913,
+            "iterations": 2,
+            "residual_V": -3.469446951953614e-18,
+            "seconds": 0.42867517900594976
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.008898739404991201,
+            "iterations": 2,
+            "residual_V": 1.4763776237658455e-07,
+            "seconds": 0.42075965800177073
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 0.5,
+          "dvth_E07map_V": -0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.0038097454605146948,
+            "iterations": 2,
+            "residual_V": 0.0,
+            "seconds": 0.4822903930034954
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.013417387012572028,
+            "iterations": 3,
+            "residual_V": 9.03781216532451e-11,
+            "seconds": 0.5817374589969404
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 1.0,
+          "dvth_E07map_V": -0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.007619490921029393,
+            "iterations": 2,
+            "residual_V": -3.469446951953614e-18,
+            "seconds": 0.5721824530046433
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.03214034082702362,
+            "iterations": 3,
+            "residual_V": 1.4434745065905474e-09,
+            "seconds": 0.7983000800013542
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -2.0,
+          "dvth_E07map_V": 0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.015238981842058782,
+            "iterations": 2,
+            "residual_V": 0.0,
+            "seconds": 0.7945172770050704
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.021286132157814858,
+            "iterations": 2,
+            "residual_V": 6.890096862846584e-08,
+            "seconds": 0.7041933979999158
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 2.0,
+          "dvth_E07map_V": -0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.015238981842058782,
+            "iterations": 2,
+            "residual_V": 0.0,
+            "seconds": 0.7215806919994066
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.08254888802154903,
+            "iterations": 3,
+            "residual_V": 6.261773044524688e-09,
+            "seconds": 0.8766203049963224
+          },
+          "spread_Ut_at_read": null
+        }
+      ],
+      "seconds": 14.446209135996469,
+      "peak_rss_GB_so_far": 0.70322
+    },
+    "step2_fixed_doping_F1xs_h1.0": {
+      "label": "F1 V1 cross-section extruded, h=1 nm",
+      "mode": "fixed",
+      "nodes": 10614,
+      "tets": 39456,
+      "grid_cells": [
+        57,
+        64,
+        2
+      ],
+      "coupling_diagnostics": [
+        {
+          "region": "si",
+          "tets": 1920,
+          "volume_ratio": 0.9999999999999979,
+          "node_volume_ratio": 0.999999999999998,
+          "negative_edges": 0,
+          "edges": 3018
+        },
+        {
+          "region": "hfo2",
+          "tets": 3096,
+          "volume_ratio": 1.0000000000000049,
+          "node_volume_ratio": 1.000000000000005,
+          "negative_edges": 0,
+          "edges": 5034
+        },
+        {
+          "region": "sio2",
+          "tets": 33240,
+          "volume_ratio": 0.9999999999999992,
+          "node_volume_ratio": 0.9999999999999991,
+          "negative_edges": 0,
+          "edges": 48729
+        },
+        {
+          "region": "hzo",
+          "tets": 1200,
+          "volume_ratio": 0.9999999999999981,
+          "node_volume_ratio": 0.9999999999999982,
+          "negative_edges": 0,
+          "edges": 1914
+        }
+      ],
+      "face_area_cm2": 9.999999999999997e-14,
+      "linear_K_alpha": {
+        "K_psi_V_m2_per_C": {
+          "area_mean": 0.7453451852467236,
+          "exp_weighted": 2.86663682154989
+        },
+        "alpha_g": {
+          "area_mean": 0.9782086401462995,
+          "exp_weighted": 0.940173316203486
+        }
+      },
+      "baseline_psi_mean_V": 0.01979980363353978,
+      "baseline_psi_eff_V": 0.026909867831226862,
+      "spread_Ut_dP_plus1": 4.91655227949173,
+      "levels": [
+        {
+          "level_uC_cm2": -1.0,
+          "dvth_E07map_V": 0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.007619490921029388,
+            "iterations": 2,
+            "residual_V": 0.0,
+            "seconds": 0.4922831079966272
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.01467793171649819,
+            "iterations": 2,
+            "residual_V": 1.715705519808597e-07,
+            "seconds": 0.6069686980044935
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -0.5,
+          "dvth_E07map_V": 0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.0038097454605146948,
+            "iterations": 2,
+            "residual_V": 3.469446951953614e-18,
+            "seconds": 0.40989292100130115
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.008898622878073671,
+            "iterations": 2,
+            "residual_V": 1.4763135958162366e-07,
+            "seconds": 0.40493983699707314
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 0.5,
+          "dvth_E07map_V": -0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.0038097454605146948,
+            "iterations": 2,
+            "residual_V": 3.469446951953614e-18,
+            "seconds": 0.4061865020048572
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.013417280288734349,
+            "iterations": 3,
+            "residual_V": 9.03765187687533e-11,
+            "seconds": 0.5213053810002748
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 1.0,
+          "dvth_E07map_V": -0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.0076194909210293895,
+            "iterations": 2,
+            "residual_V": 3.469446951953614e-18,
+            "seconds": 0.4839156939997338
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.03214016324774246,
+            "iterations": 3,
+            "residual_V": 1.4434719183831213e-09,
+            "seconds": 0.6490828259993577
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -2.0,
+          "dvth_E07map_V": 0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.015238981842058782,
+            "iterations": 2,
+            "residual_V": 3.469446951953614e-18,
+            "seconds": 0.5946197439989191
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.021285752072940655,
+            "iterations": 2,
+            "residual_V": 6.889549058336497e-08,
+            "seconds": 0.7896987450003508
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 2.0,
+          "dvth_E07map_V": -0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.015238981842058782,
+            "iterations": 2,
+            "residual_V": 0.0,
+            "seconds": 0.7119140290014911
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.08254867162865476,
+            "iterations": 3,
+            "residual_V": 6.261753650316226e-09,
+            "seconds": 0.8722932009986835
+          },
+          "spread_Ut_at_read": null
+        }
+      ],
+      "seconds": 13.160343144998478,
+      "peak_rss_GB_so_far": 0.70322
+    },
+    "step3_4_boltzmann_F1xs_h1.0": {
+      "label": "F1 V1 cross-section extruded, h=1 nm",
+      "mode": "boltzmann",
+      "nodes": 10614,
+      "tets": 39456,
+      "grid_cells": [
+        57,
+        64,
+        2
+      ],
+      "coupling_diagnostics": [
+        {
+          "region": "si",
+          "tets": 1920,
+          "volume_ratio": 0.9999999999999979,
+          "node_volume_ratio": 0.999999999999998,
+          "negative_edges": 0,
+          "edges": 3018
+        },
+        {
+          "region": "hfo2",
+          "tets": 3096,
+          "volume_ratio": 1.0000000000000049,
+          "node_volume_ratio": 1.000000000000005,
+          "negative_edges": 0,
+          "edges": 5034
+        },
+        {
+          "region": "sio2",
+          "tets": 33240,
+          "volume_ratio": 0.9999999999999992,
+          "node_volume_ratio": 0.9999999999999991,
+          "negative_edges": 0,
+          "edges": 48729
+        },
+        {
+          "region": "hzo",
+          "tets": 1200,
+          "volume_ratio": 0.9999999999999981,
+          "node_volume_ratio": 0.9999999999999982,
+          "negative_edges": 0,
+          "edges": 1914
+        }
+      ],
+      "face_area_cm2": 9.999999999999997e-14,
+      "baseline_psi_mean_V": 0.019799803479622936,
+      "baseline_psi_eff_V": 0.026909867550337523,
+      "spread_Ut_dP_plus1": 4.916552154949513,
+      "levels": [
+        {
+          "level_uC_cm2": -1.0,
+          "dvth_E07map_V": 0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.00761949087474924,
+            "iterations": 2,
+            "residual_V": -8.260059303211165e-14,
+            "seconds": 0.548068410003907
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.014677931592853325,
+            "iterations": 2,
+            "residual_V": 1.715700847157442e-07,
+            "seconds": 0.5867482820031
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -0.5,
+          "dvth_E07map_V": 0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.0038097454270358227,
+            "iterations": 2,
+            "residual_V": -2.4081431293510036e-14,
+            "seconds": 0.4189764769980684
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.00889862278425388,
+            "iterations": 2,
+            "residual_V": 1.4763104968368301e-07,
+            "seconds": 0.48096566099411575
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 0.5,
+          "dvth_E07map_V": -0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.0038097453823137386,
+            "iterations": 2,
+            "residual_V": -4.7541831582620375e-14,
+            "seconds": 0.46250989899999695
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.013417280085998774,
+            "iterations": 3,
+            "residual_V": 9.037586651272633e-11,
+            "seconds": 0.5885584970019409
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 1.0,
+          "dvth_E07map_V": -0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.0076194906641784575,
+            "iterations": 2,
+            "residual_V": -3.3554409251124184e-13,
+            "seconds": 0.539258233999135
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.032140162754122834,
+            "iterations": 3,
+            "residual_V": 1.4434484510439383e-09,
+            "seconds": 0.7507580689998576
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -2.0,
+          "dvth_E07map_V": 0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.015238981793932486,
+            "iterations": 2,
+            "residual_V": -2.8593793999220907e-13,
+            "seconds": 0.8755815850017825
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.02128575194625343,
+            "iterations": 2,
+            "residual_V": 6.889502238496825e-08,
+            "seconds": 0.6709892539947759
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 2.0,
+          "dvth_E07map_V": -0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.015238980210086382,
+            "iterations": 2,
+            "residual_V": -5.962636634437857e-12,
+            "seconds": 0.7235784810036421
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.08254867074714048,
+            "iterations": 3,
+            "residual_V": 6.2610194043188905e-09,
+            "seconds": 0.9083860979953897
+          },
+          "spread_Ut_at_read": null
+        }
+      ],
+      "seconds": 12.790167510000174,
+      "peak_rss_GB_so_far": 0.70322
+    },
+    "step5_boltzmann_pilotxs_h1.0": {
+      "label": "pilot geometry extruded, hmin=1 (uniform)",
+      "mode": "boltzmann",
+      "nodes": 936,
+      "tets": 3228,
+      "grid_cells": [
+        31,
+        11,
+        2
+      ],
+      "coupling_diagnostics": [
+        {
+          "region": "si",
+          "tets": 960,
+          "volume_ratio": 0.9999999999999982,
+          "node_volume_ratio": 0.9999999999999983,
+          "negative_edges": 0,
+          "edges": 1509
+        },
+        {
+          "region": "hfo2",
+          "tets": 1548,
+          "volume_ratio": 1.000000000000009,
+          "node_volume_ratio": 1.000000000000009,
+          "negative_edges": 0,
+          "edges": 2517
+        },
+        {
+          "region": "sio2",
+          "tets": 120,
+          "volume_ratio": 0.9999999999999982,
+          "node_volume_ratio": 0.9999999999999982,
+          "negative_edges": 0,
+          "edges": 221
+        },
+        {
+          "region": "hzo",
+          "tets": 600,
+          "volume_ratio": 0.9999999999999983,
+          "node_volume_ratio": 0.9999999999999984,
+          "negative_edges": 0,
+          "edges": 957
+        }
+      ],
+      "face_area_cm2": 1e-13,
+      "baseline_psi_mean_V": 0.02237813764880811,
+      "baseline_psi_eff_V": 0.037299663600133856,
+      "spread_Ut_dP_plus1": 6.895623745432663,
+      "levels": [
+        {
+          "level_uC_cm2": -1.0,
+          "dvth_E07map_V": 0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.010654086917253166,
+            "iterations": 2,
+            "residual_V": -2.2442117608711953e-13,
+            "seconds": 0.04658708399801981
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.025899421888367715,
+            "iterations": 3,
+            "residual_V": -4.686181304114356e-11,
+            "seconds": 0.058056682006281335
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -0.5,
+          "dvth_E07map_V": 0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.005327043418045654,
+            "iterations": 2,
+            "residual_V": -7.057548989664042e-14,
+            "seconds": 0.038618107995716855
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.017210160883495185,
+            "iterations": 3,
+            "residual_V": -2.051073408337878e-10,
+            "seconds": 0.04777545900287805
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 0.5,
+          "dvth_E07map_V": -0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.005327043141818133,
+            "iterations": 2,
+            "residual_V": -2.779686203435716e-13,
+            "seconds": 0.039600832998985425
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.03016362114128671,
+            "iterations": 3,
+            "residual_V": 7.587558595312238e-09,
+            "seconds": 0.04941369099833537
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 1.0,
+          "dvth_E07map_V": -0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.010654085282139075,
+            "iterations": 2,
+            "residual_V": -3.4637917534219298e-12,
+            "seconds": 0.055522585003927816
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.07131101810217325,
+            "iterations": 3,
+            "residual_V": 2.7449848033489488e-08,
+            "seconds": 0.07002637600089656
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -2.0,
+          "dvth_E07map_V": 0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.02130817397222771,
+            "iterations": 2,
+            "residual_V": -7.575849669816392e-13,
+            "seconds": 0.06700269100110745
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.03359080412574954,
+            "iterations": 2,
+            "residual_V": 1.6940493956923985e-07,
+            "seconds": 0.07430254700011574
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 2.0,
+          "dvth_E07map_V": -0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.02130814751300666,
+            "iterations": 2,
+            "residual_V": -1.9683174187767882e-10,
+            "seconds": 0.06446253399917623
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.16680574704493656,
+            "iterations": 3,
+            "residual_V": 1.316797616779386e-08,
+            "seconds": 0.10147865600447403
+          },
+          "spread_Ut_at_read": null
+        }
+      ],
+      "seconds": 1.2204810370021733,
+      "peak_rss_GB_so_far": 0.70322
+    },
+    "step5_boltzmann_pilotxs_h0.667": {
+      "label": "pilot geometry extruded, hmin=0.666667 (uniform)",
+      "mode": "boltzmann",
+      "nodes": 1965,
+      "tets": 7104,
+      "grid_cells": [
+        46,
+        16,
+        2
+      ],
+      "coupling_diagnostics": [
+        {
+          "region": "si",
+          "tets": 2304,
+          "volume_ratio": 1.0000000000000004,
+          "node_volume_ratio": 1.0000000000000002,
+          "negative_edges": 0,
+          "edges": 3490
+        },
+        {
+          "region": "hfo2",
+          "tets": 3072,
+          "volume_ratio": 1.0000000000000007,
+          "node_volume_ratio": 1.0000000000000007,
+          "negative_edges": 0,
+          "edges": 4830
+        },
+        {
+          "region": "sio2",
+          "tets": 288,
+          "volume_ratio": 1.000000000000002,
+          "node_volume_ratio": 1.0000000000000018,
+          "negative_edges": 0,
+          "edges": 487
+        },
+        {
+          "region": "hzo",
+          "tets": 1440,
+          "volume_ratio": 1.000000000000001,
+          "node_volume_ratio": 1.000000000000001,
+          "negative_edges": 0,
+          "edges": 2203
+        }
+      ],
+      "face_area_cm2": 6.666649999999997e-14,
+      "baseline_psi_mean_V": 0.021834951033861533,
+      "baseline_psi_eff_V": 0.03377256269370339,
+      "spread_Ut_dP_plus1": 6.598384083562563,
+      "levels": [
+        {
+          "level_uC_cm2": -1.0,
+          "dvth_E07map_V": 0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.01017417959579165,
+            "iterations": 2,
+            "residual_V": -1.9259940864380098e-13,
+            "seconds": 0.10795972599589732
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.02233696375767228,
+            "iterations": 2,
+            "residual_V": 6.575257591873163e-07,
+            "seconds": 0.1148301149951294
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -0.5,
+          "dvth_E07map_V": 0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.005087089770763471,
+            "iterations": 2,
+            "residual_V": -5.881059528256571e-14,
+            "seconds": 0.08440020099806134
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.014415659257933386,
+            "iterations": 2,
+            "residual_V": 8.787305798910183e-07,
+            "seconds": 0.09004281299712602
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 0.5,
+          "dvth_E07map_V": -0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.005087089611524354,
+            "iterations": 2,
+            "residual_V": -1.8102186416513177e-13,
+            "seconds": 0.09287620900431648
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.02421012860559293,
+            "iterations": 3,
+            "residual_V": 2.4108949975287786e-09,
+            "seconds": 0.11629663499479648
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 1.0,
+          "dvth_E07map_V": -0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.010174178723833636,
+            "iterations": 2,
+            "residual_V": -1.8782128630157047e-12,
+            "seconds": 0.10546394500124734
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.057994579621247495,
+            "iterations": 3,
+            "residual_V": 1.6209517603171797e-08,
+            "seconds": 0.14006399099889677
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -2.0,
+          "dvth_E07map_V": 0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.02034835929049749,
+            "iterations": 2,
+            "residual_V": -6.615055725411878e-13,
+            "seconds": 0.15559675999975298
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.029895417664727333,
+            "iterations": 2,
+            "residual_V": 1.3246306668213137e-07,
+            "seconds": 0.15741181000339566
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 2.0,
+          "dvth_E07map_V": -0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.02034834808646386,
+            "iterations": 2,
+            "residual_V": -7.697819812135798e-11,
+            "seconds": 0.14393639499758137
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.1409475104019486,
+            "iterations": 3,
+            "residual_V": 2.1451558668283965e-08,
+            "seconds": 0.22881651100033196
+          },
+          "spread_Ut_at_read": null
+        }
+      ],
+      "seconds": 2.646231846003502,
+      "peak_rss_GB_so_far": 0.70322
+    },
+    "side_dielectric_pilotxs_h1.0": {
+      "label": "pilot geometry extruded, hmin=1 (uniform)",
+      "mode": "dielectric",
+      "nodes": 936,
+      "tets": 3228,
+      "grid_cells": [
+        31,
+        11,
+        2
+      ],
+      "coupling_diagnostics": [
+        {
+          "region": "si",
+          "tets": 960,
+          "volume_ratio": 0.9999999999999982,
+          "node_volume_ratio": 0.9999999999999983,
+          "negative_edges": 0,
+          "edges": 1509
+        },
+        {
+          "region": "hfo2",
+          "tets": 1548,
+          "volume_ratio": 1.000000000000009,
+          "node_volume_ratio": 1.000000000000009,
+          "negative_edges": 0,
+          "edges": 2517
+        },
+        {
+          "region": "sio2",
+          "tets": 120,
+          "volume_ratio": 0.9999999999999982,
+          "node_volume_ratio": 0.9999999999999982,
+          "negative_edges": 0,
+          "edges": 221
+        },
+        {
+          "region": "hzo",
+          "tets": 600,
+          "volume_ratio": 0.9999999999999983,
+          "node_volume_ratio": 0.9999999999999984,
+          "negative_edges": 0,
+          "edges": 957
+        }
+      ],
+      "face_area_cm2": 1e-13,
+      "linear_K_alpha": {
+        "K_psi_V_m2_per_C": {
+          "area_mean": 1.036087445043272,
+          "exp_weighted": 1.992837119114258
+        },
+        "alpha_g": {
+          "area_mean": 0.9724788615002536,
+          "exp_weighted": 0.9724734105712635
+        }
+      },
+      "baseline_psi_mean_V": -1.1822527324117096e-61,
+      "baseline_psi_eff_V": -3.9501561822360763e-63,
+      "spread_Ut_dP_plus1": 3.1411688593071205,
+      "levels": [
+        {
+          "level_uC_cm2": -1.0,
+          "dvth_E07map_V": 0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.010654087055886117,
+            "iterations": 2,
+            "residual_V": -7.525571257693125e-19,
+            "seconds": 0.04911919400183251
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.0068674813923695404,
+            "iterations": 2,
+            "residual_V": 5.337793568260807e-09,
+            "seconds": 0.04807018599967705
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -0.5,
+          "dvth_E07map_V": 0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.005327043527943059,
+            "iterations": 2,
+            "residual_V": 3.676118781349137e-19,
+            "seconds": 0.03464884300046833
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.0041526970368713,
+            "iterations": 2,
+            "residual_V": 5.384795759462435e-09,
+            "seconds": 0.040334533994609956
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 0.5,
+          "dvth_E07map_V": -0.0036852699500000002,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.005327043527943059,
+            "iterations": 2,
+            "residual_V": -3.676118781349137e-19,
+            "seconds": 0.039436815000954084
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.007388303312584207,
+            "iterations": 2,
+            "residual_V": 2.3017875958736278e-07,
+            "seconds": 0.033281583004281856
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 1.0,
+          "dvth_E07map_V": -0.0073705399000000005,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.010654087055886117,
+            "iterations": 2,
+            "residual_V": 7.525571257693125e-19,
+            "seconds": 0.05165122399921529
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.021982364707306894,
+            "iterations": 3,
+            "residual_V": 1.8005002072607468e-09,
+            "seconds": 0.05273875500279246
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": -2.0,
+          "dvth_E07map_V": 0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": 0.021308174111772236,
+            "iterations": 2,
+            "residual_V": 1.1690394762430524e-18,
+            "seconds": 0.05496214199956739
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": 0.010459912101526185,
+            "iterations": 2,
+            "residual_V": 2.959005590899566e-09,
+            "seconds": 0.05133442399528576
+          },
+          "spread_Ut_at_read": null
+        },
+        {
+          "level_uC_cm2": 2.0,
+          "dvth_E07map_V": -0.014741079800000001,
+          "area_mean": {
+            "status": "converged",
+            "dvth_V": -0.021308174111772236,
+            "iterations": 2,
+            "residual_V": -1.1690394762430524e-18,
+            "seconds": 0.05452925900317496
+          },
+          "exp_weighted": {
+            "status": "converged",
+            "dvth_V": -0.08781529146885708,
+            "iterations": 3,
+            "residual_V": 7.799542244002478e-08,
+            "seconds": 0.06872887100325897
+          },
+          "spread_Ut_at_read": null
+        }
+      ],
+      "seconds": 1.1664733819998219,
+      "peak_rss_GB_so_far": 0.70322
+    }
+  },
+  "status": "done",
+  "wall_seconds": 146.97303613300028,
+  "provenance": {
+    "git_commit": "421222b52542506a3bfa919afbd34810c9912640",
+    "git_commit_source": "env VTRIM_GIT_COMMIT",
+    "git_dirty": null,
+    "git_dirty_status": "not_measurable_from_WSL",
+    "config": {
+      "mode": "diag_d1",
+      "pilot_config": {
+        "schema": "wall3d_pilot_config/1",
+        "title": "3D wall pilot, Tier P, frozen pre-registration",
+        "frozen_on": "2026-12-08",
+        "status": "frozen before any pilot dVth run; a change needs a dated deviation record in WALL3D_PILOT.md and marks the affected run 'not preregistered'",
+        "is_fixture": true,
+        "classification": "assumed",
+        "label": "F0 numerics, frozen-QF proxy, not transport",
+        "scope": {
+          "run": [
+            "W1",
+            "W2",
+            "W3",
+            "V1-A",
+            "V1-B",
+            "B1",
+            "B2"
+          ],
+          "not_run": {
+            "V2": "needs the stage-2 two-tier geometry",
+            "V1-C": "needs the stage-2 two-tier geometry",
+            "Tier T": "full drift-diffusion not run in this pilot"
+          },
+          "preconditions_already_met": "W0 (plate, 2 %) and W0b (MOS capacitor) pass on the Kuhn path, PR #64"
+        },
+        "tier_p": {
+          "definition": "3D Poisson on the Kuhn tensor-product mesh with stock DEVSIM couplings; Boltzmann carriers with frozen quasi-Fermi levels phi_n = phi_p = 0 (source level) everywhere; source and drain ohmic at the equilibrium value (Vs = Vd = 0)",
+          "equation": "div(eps grad psi) + q (p - n + N_D - N_A) + rho_fixed = 0; n = n_i exp(psi/Ut), p = n_i exp(-psi/Ut); psi from the intrinsic level",
+          "vd_read": "the 50 mV read drain bias of the plan is NOT represented in Tier P (frozen phi_n = 0); stated as a limit",
+          "polarization": "route P: fixed dP drawn as bound surface charge +dP (C/m^2, positive P along n_tc, film toward channel) on the channel-side face of the HZO film (x = L_w + t_sep, y in [0,T], z in [0,L_g]), lumped onto the face nodes with the dual face area; the trim-side face charge (-dP) sits on the metal contact and has no effect",
+          "temperature_K": 300.0
+        },
+        "geometry_nm": {
+          "width": 16.0,
+          "thickness": 5.0,
+          "gate_len": 16.0,
+          "sd_len": 20.0,
+          "gate_ox": 2.337,
+          "wall_sep": 2.0,
+          "hzo": 10.0,
+          "b1_passive_wall": 15.0
+        },
+        "geometry_classification": {
+          "width": "assumed (configs/devices/V1.yaml v1.channel_width)",
+          "thickness": "assumed (v1.channel_thickness)",
+          "gate_len": "assumed (v1.channel_length; wall z-extent = gate length: extra assumption)",
+          "sd_len": "assumed (no config entry; fixture, short to bound the mesh)",
+          "gate_ox": "derived (v1.logic_dielectric_physical_thickness)",
+          "wall_sep": "assumed (v1.trim_logic_separation_dielectric)",
+          "hzo": "assumed (v1.hzo_thickness)",
+          "b1_passive_wall": "assumed (F1 B1 passive wall = separation + film + metal = 2 + 10 + 3 nm; metal thickness 3 nm is assumed in vtrim.experiments._electrostatics)",
+          "sheet_pitch": "1.5e-8 m assumed (*.sheet_pitch); one sheet per tier here, not a separate wall dimension in this geometry"
+        },
+        "materials_eps_r": {
+          "si": 11.7,
+          "hfo2": 25.0,
+          "sio2": 3.9,
+          "hzo": 30.0,
+          "classification": "assumed (configs/materials; vtrim.experiments._electrostatics.EPS_R)"
+        },
+        "doping_and_workfunctions": {
+          "body_p_m3": 1e+21,
+          "sd_n_m3": 1e+26,
+          "ni_m3": 1e+16,
+          "junction_width_nm": 1.0,
+          "phi_i_V": 4.61,
+          "phi_m_gate_V": 4.6,
+          "phi_m_trim_V": {
+            "V1": 4.15,
+            "B2": 4.5,
+            "B1": null
+          },
+          "classification": "assumed (z-y fixture mosfet_zy_config.json; v1.trim_electrode_work_function 4.15; b2.trim_electrode_work_function 4.5 nominal)"
+        },
+        "mesh": {
+          "kind": "kuhn tensor-product, stock couplings (coupling=devsim)",
+          "grade": 1.0,
+          "mid_plane": "gate-length cell count made even so a grid plane sits at z = L_g/2",
+          "h_working_nm": 1.0,
+          "h_levels_nm": [
+            1.5,
+            1.0,
+            0.6666666666666666
+          ],
+          "h_ratio": 1.5,
+          "memory_cap_GB": 8,
+          "note": "h is the target cell size per interval (n = ceil(L/h) equal cells)"
+        },
+        "solver": {
+          "newton": {
+            "absolute_error": 1.0,
+            "relative_error": 1e-10,
+            "maximum_iterations": 60
+          },
+          "update": "log_damp",
+          "bias_step_max_V": 0.25,
+          "tight_recheck": {
+            "absolute_error": 1e-14,
+            "relative_error": 1e-13,
+            "applies_to": [
+              "baseline",
+              "V1 dP=+1 at the working mesh"
+            ],
+            "role": "informational, not a criterion; a nonconvergence is reported as a status"
+          }
+        },
+        "observable": {
+          "psi_eff": "psi_eff = s Ut ln( (1/A) sum_nodes w_i exp(s psi_i / Ut) ) over the silicon nodes of the plane z = L_g/2, w_i = dual (trapezoid) area from the grid, A = sum w_i; s = +1 (n device); Ut = kT/q at 300 K",
+          "vg_read_V": 0.0,
+          "gate_dirichlet": "psi_gate = Vg + phi_i - phi_m_gate",
+          "trim_dirichlet": "psi_trim = phi_i - phi_m_trim + dV_trim",
+          "dV_trim_baseline_V": 0.0,
+          "dvth_3d": "Vg* - Vg_read where Vg* solves psi_eff(Vg*; perturbation) = psi_eff(Vg_read; 0) at the same mesh",
+          "root_finder": {
+            "method": "secant",
+            "start": "Vg_a = Vg_read; Vg_b = Vg_a - (psi_eff(Vg_a) - target)/1.0",
+            "max_iterations": 15,
+            "residual_V": 1e-06,
+            "on_failure": "ROOT_NOT_CONVERGED, value null, counted not passed"
+          },
+          "alpha_g_3d": {
+            "definition": "d psi_eff / d Vg at Vg_read by central difference",
+            "step_V": 0.01
+          }
+        },
+        "pass_rule": {
+          "g3": "|dVth_3D - dVth_ref| <= max(1 mV, 5 % |dVth_ref|)",
+          "tolerances_not_loosened": true
+        },
+        "preconditions": {
+          "W1": {
+            "rule": "dP = 0 gives |dVth_3D| <= 1e-6 V",
+            "how": "root finder run with zero perturbation (and with dV_trim = 0)"
+          },
+          "W2": {
+            "rule": "|dVth_3D(+1 uC/cm^2; h=1.0) - dVth_3D(+1 uC/cm^2; h=1.0/1.5)| <= 1 mV",
+            "gci": "Roache GCI over h = 1.5, 1.0, 0.6667 (r = 1.5, Fs = 1.25) reported; status 'nonconverged' if not monotone/asymptotic; informational"
+          },
+          "W3": {
+            "rule": "dVth_3D(dP>0) < 0 and dVth_3D(dP<0) > 0 for the n device, at all V1 levels; all points converged (a gap is NOT_EVALUATED, counted not passed)"
+          }
+        },
+        "variants": {
+          "V1": {
+            "geometry": "V1",
+            "trim_wf_V": 4.15,
+            "core_levels_uC_cm2": [
+              -1.0,
+              -0.5,
+              0.5,
+              1.0
+            ],
+            "info_levels_uC_cm2": [
+              -2.0,
+              2.0
+            ],
+            "V1-A": {
+              "reference": "dVth_E07map = K_Vth[n,trim_n] * dP, from vtrim.experiments.e07.build_mapping() (F1, fixture)",
+              "K_Vth_n_trim_n_V_m2_per_C": -0.73705399,
+              "alpha_g_F1": 0.97875356,
+              "rule": "pass_rule.g3 at all four core levels, at the working mesh h = 1.0",
+              "verdict": "MET iff W1, W2, W3 and V1-A pass",
+              "fail_consequence": "the E07 wall map is replaced for V1 by a 3D large-signal lookup (reported, not tuned)"
+            },
+            "V1-B": "the +-2 levels reported with their own verdict, not required",
+            "unit_conversion": "1 uC/cm^2 = 1e-2 C/m^2"
+          },
+          "B1": {
+            "geometry": "B1",
+            "trim_wf_V": null,
+            "observable": "alpha_g_3d at the working mesh h = 1.0",
+            "reference_alpha_g_F1": 1.0,
+            "reference_note": "F1 B1 (passive SiO2 wall, no grounded neighbour conductor) gives alpha_g = 1.0 exactly: all non-gate boundaries are insulating, the cross-section floats to the gate potential; the 3D geometry has grounded source/drain and a finite length, so a deviation is expected and is the quantity of interest",
+            "rule": "|alpha_g_3d - alpha_g_F1| <= max(0.02, 5 % alpha_g_F1)",
+            "status": "informational for the wall geometry penalty; no trim claim"
+          },
+          "B2": {
+            "geometry": "B2 (V1 geometry, film linear, P = 0)",
+            "trim_wf_V": 4.5,
+            "matched_comparison_wf_V": 4.15,
+            "matched_comparison": "not run unless time permits; reported separately",
+            "dV_trim_levels_V": [
+              -0.5,
+              -0.25,
+              0.25,
+              0.5
+            ],
+            "reference": "dVth_ref = -(d psi/d V_trim)_F1 / alpha_g_F1 * dV_trim, F1 linear coupling from the same V1 cross-section solve (trim_n = 1 V, others 0)",
+            "dpsi_dVtrim_F1": 0.020721246565073424,
+            "alpha_g_F1": 0.9787535596401997,
+            "rule": "pass_rule.g3 at the four levels at h = 1.0",
+            "verdict": "MET iff W1, W2 (using dV_trim = +0.5 V as the W2 level for B2) and the B2 rule pass; W3 sign: dVth(dV>0) < 0 and dVth(dV<0) > 0"
+          }
+        },
+        "time_and_memory": {
+          "stay_under_GB": 8,
+          "note": "64k nodes is about 45 s and 1.8 GB per solve on the laptop; the finest level here is about 30k nodes"
+        },
+        "references": {
+          "f1_source": "vtrim.experiments.e07.build_mapping() and F1FiniteVolumeBackend grid at subdivisions 16, computed on main f6f6b31 before any 3D pilot run (F1 only, no 3D number involved)"
+        }
+      }
+    },
+    "config_sha256": "7cb8909cd66163a8cd96a2ee9eeb55a4d5f0e775fe8eed1f2d2ea8a54b23412f",
+    "run_env": {
+      "python": "3.12.13",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "machine": "x86_64",
+      "cpu_count": 8,
+      "backends": {
+        "gmsh": {
+          "available": true,
+          "version": "4.15.2"
+        },
+        "devsim": {
+          "available": true,
+          "version": "2.12.0"
+        }
+      },
+      "numpy": "2.5.5"
+    },
+    "pilot_config_file_sha256": "46528c6202e7a2c9e6e5524c4617c381e66727ae73f4ef9d5320baa5651edf40"
+  }
+}
