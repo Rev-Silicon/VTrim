@@ -50,7 +50,7 @@ OWN_INPUTS: dict[str, str] = {
     # Must equal e07.PULSE_S (the simulated pulse duration); no default, no other value accepted.
     "pulse_width_s": "s",
     "devices_per_die": "1",  # trimmed devices per die, programmed serially (assumed, no default)
-    # Circuit overhead (A-065): reference inverter on the ASAP7 card. The load has no default;
+    # Circuit overhead (A-066): reference inverter on the ASAP7 card. The load has no default;
     # without it delay, energy and leakage stay None ("unavailable"). VDD is sourced (Clark 2016).
     "inv_load_F": "F",
     "inv_vdd_V": "V",

@@ -66,6 +66,8 @@ Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.
 
 3D wall stage 2 machinery (two-tier geometry, Tier P cross-coupling observables) exists; F0 fixture; no verdict; V2/V1-C need a pre-registered config extension. See `tcad/devsim/wall3d_two_tier.py`, A-063 in [ASSUMPTIONS.md](ASSUMPTIONS.md), PR #74.
 
+F1 gate stack (A-064): the F1 cross-section behind E01, E03 and E07 to E10 now uses the config two-layer stack (SiO2 IL 0.35 nm assumed + HfO2, EOT 0.66 nm) instead of 2.337 nm of HfO2 (EOT 0.365 nm). K_psi[n,trim_n] rises 32% (0.721 to 0.952 V m^2/C) and alpha_g falls 0.7%; dimensionless E07/E08 results are unchanged, absolute volts scale by about 1.33. The z-y (M1, route P) and 3D wall models keep their own stacks. See [GATE_STACK_AUDIT.md](software/GATE_STACK_AUDIT.md).
+
 ## 5. Fidelity classes and the evidence ladder
 
 **Fidelity** (enum `Fidelity` in `src/vtrim/core/results.py`). A pipeline result carries the lowest fidelity of any stage that produced it.
@@ -170,13 +172,13 @@ Priorities, in order: **physical accuracy, scientific validity, numerical verifi
 | E01 | Electrostatic field and capacitance on CFET cross-sections, with mesh study | F1 solver and fixtures; sourced geometry pending |
 | E02 | Ferroelectric state from pulse history | built (`vtrim run E02`; F0 fixture on the assumed HZO Ec+, Ec-, Ps, thickness; explicit-input major and minor loops with remanent P, coercive points and loop area; property checks as pass/fail metrics, each PASS only if its nontrivial condition holds (partial states, interior reversals, at least 20 relays), otherwise `vacuous`; switched fraction vs pulse width under each kinetics set, reported separately (A Merz/KAI; B inferred form, no distribution width), extrapolation flagged; uniform field V / t_FE, no depolarization; not experiment evidence) |
 | E03 | Coupling matrix K and its mapping to ΔVth | K on fixture; mapping built, unvalidated (#42); G3 not met (#52) |
-| E04 | Transistor characteristics with trim shift | `vtrim run E04 --purpose development --profile NAME`: ASAP7 RVT card on BSIM-CMG OSDI, trim via `DELVTRAND` (A-064, Q-CIR-01 answered), Vth/Ion/Ioff vs signed shift with per-metric status; level-1 path kept as option `card=level1` (F0). F1 predictive-PDK card, relative only; skips without ngspice/OSDI/cards |
+| E04 | Transistor characteristics with trim shift | `vtrim run E04 --purpose development --profile NAME`: ASAP7 RVT card on BSIM-CMG OSDI, trim via `DELVTRAND` (A-065, Q-CIR-01 answered), Vth/Ion/Ioff vs signed shift with per-metric status; level-1 path kept as option `card=level1` (F0). F1 predictive-PDK card, relative only; skips without ngspice/OSDI/cards |
 | E05 | Inverter reference circuit | `vtrim run E05 --purpose development --profile NAME`: ASAP7 inverter with per-device signed Vth offsets (n, p, both), switching point and delay at an assumed load, per-metric status; delays carry the capmod caveat. F1 predictive-PDK card, relative only. The `CircuitBackend` adapter with level-1 cards is unchanged (F0) |
 | E06 | StrongARM offset measurement | F0 fixture |
 | E07 | Closed-loop calibration under a pulse budget | built, F0 fixture plant (#46) |
 | E08 | Paired Monte Carlo across variants | built (#57; F0 fixture, unvalidated_mapping, development runs only) |
 | E09 | Retention, drift and read-disturb scenarios | built (F0 fixture, unvalidated_mapping, scenario inputs assumed; development runs only; time-dependent read disturb under both HZO kinetics sets as scenarios (A-062, requires `read_pulse_s`, `n_reads`, `kinetics_set`, else unavailable); temperature and endurance not available; write path stays quasi-static, kinetic write pulses are a follow-up) |
-| E10 | Baseline comparison (B0/B1/B2/V1/V2/UB) and overhead | built (F0 fixture, unvalidated_mapping, no verdict; delay/energy/leakage from the A-065 ASAP7 inverter table only when `inv_load_F` is supplied, F1 predictive-PDK card, relative only, else unavailable; development runs only) |
+| E10 | Baseline comparison (B0/B1/B2/V1/V2/UB) and overhead | built (F0 fixture, unvalidated_mapping, no verdict; delay/energy/leakage from the A-066 ASAP7 inverter table only when `inv_load_F` is supplied, F1 predictive-PDK card, relative only, else unavailable; development runs only) |
 
 Definitions of each experiment's acceptance gates: [VALIDATION.md §5](VALIDATION.md), design: [METHODOLOGY.md](METHODOLOGY.md).
 

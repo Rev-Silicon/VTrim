@@ -1,13 +1,13 @@
 # Trim injection on the ASAP7 BSIM-CMG path: DELVTRAND verification (Q-CIR-01)
 
 Status: **F1 predictive-PDK card, relative only.** ASAP7 is a FinFET predictive PDK (not CFET, R-09), run on the
-BSIM-CMG 111.0.0 OSDI build. Nothing here is experimental validation. Tier 2 evidence (assumption A-064), awaiting
+BSIM-CMG 111.0.0 OSDI build. Nothing here is experimental validation. Tier 2 evidence (assumption A-065), awaiting
 the project lead's approval.
 
 ## Question and decision
 
 Q-CIR-01: can `DELVTRAND` be set per instance in ngspice, and what are the signs for n and p? Decision (orchestrator
-judgement, recorded as A-064): a trim enters the card as a threshold shift through the BSIM-CMG instance parameter
+judgement, recorded as A-065): a trim enters the card as a threshold shift through the BSIM-CMG instance parameter
 `DELVTRAND` if the OSDI build accepts it as an instance parameter. Fallback: a series gate-voltage offset source,
 labelled "DC-equivalent only".
 
@@ -82,7 +82,7 @@ n 15.5 pA, p 16.3 pA (per fin; the same as #69).
 | +50 mV | x0.850 | x0.493 | x1.150 | x6.71 |
 
 **E05** (2 fins, load 1 fF assumed, offsets -50..+50 mV). Switching point at zero offset 0.3474 V. Switch-point shift per
-mV of shift: n only 0.554 (the -50 mV point failed, below), p only 0.446, both devices 1.000 (n up and |p| down push the
+mV of shift: n only 0.554 (fitted on 4 points: the -50 mV point is missing, see below), p only 0.446, both devices 1.000 (n up and |p| down push the
 point the same way, V-E05-3). Delay relative to the zero point at +50 mV on Vth_n: tphl x1.158, tplh x1.001; at +50 mV
 signed shift of p (|Vth_p| lower): tplh x0.875, tphl unchanged. Absolute delays at zero offset: tphl 8.62 ps, tplh 9.82 ps.
 **One failure kept as a status:** n only at -50 mV (Vth_n = 0.25 V) gives a non-monotone VTC (output 0.75 V at Vin = VDD,
@@ -91,7 +91,7 @@ combination or a real limit; the other 14 cases converged. No value was substitu
 During development, runs on a heavily loaded host also hit the 180 s timeout on many transients (status `timeout`);
 those runs were repeated with a 900 s limit and are not in the results.
 
-**E10** (12 paired samples, seed 42, `inv_load_F = 1 fF`, 9-point table +-120 mV, offset applied to the NMOS only, A-065).
+**E10** (12 paired samples, seed 42, `inv_load_F = 1 fF`, 9-point table +-120 mV, offset applied to the NMOS only, A-066).
 All 12 offsets of every variant fell inside the table. Reference zero-offset inverter: delay (mean of tphl, tplh) 9.22 ps,
 energy per period 0.542 fJ, static supply current about 3.1e-11 A.
 
@@ -104,8 +104,6 @@ energy per period 0.542 fJ, static supply current about 3.1e-11 A.
 | V2 | 9.223 | +0.05% | 0.58% | 31.5 | +0.6% | 6.6% |
 | UB | 9.219 | 0 | 0 | 31.3 | 0 | 0 |
 
-Energy per period is flat to 0.01% across variants (B0 0.5423 fJ, V1 0.5422 fJ). Read: the residual offsets of the
-trimmed variants cost no measurable delay or energy in this inverter; the untrimmed B0 residual (about 23 mV rms) moves
-delay by up to a few percent and leakage by tens of percent, and the mean leakage is above nominal because leakage is
-exponential in the shift. With 12 samples, no confidence intervals and an assumed offset-to-device map, these are
-smoke values, not results. Programming energy, area proxy and the sense-amp delay stay unavailable.
+Energy per period varies by 0.01% or less across variants (B0 0.5423 fJ, V1 0.5422 fJ). With 12 samples, no confidence
+intervals and an assumed NMOS-only offset-to-device map, these are smoke values, not results. Programming energy, area
+proxy and the sense-amp delay stay unavailable.

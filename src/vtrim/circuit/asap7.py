@@ -6,7 +6,7 @@ through ``find_assets`` (defaults under ``tcad/compact/build``; the experiment l
 ``VTRIM_ASAP7_CARDS`` and ``VTRIM_BSIMCMG_OSDI`` onto it),
 and every entry point reports ``None``/UNAVAILABLE when they are missing.
 
-Trim injection (assumption A-064). ``mode="delvtrand"`` writes BSIM-CMG's instance parameter
+Trim injection (assumption A-065). ``mode="delvtrand"`` writes BSIM-CMG's instance parameter
 ``DELVTRAND`` on the device line; ``mode="series_gate"`` puts a DC source in series with the gate
 ("DC-equivalent only": it also offsets the gate-referenced parasitic capacitances, which a real
 fixed-charge shift does not). Both are driven by the SIGNED threshold shift ``dvth_V``

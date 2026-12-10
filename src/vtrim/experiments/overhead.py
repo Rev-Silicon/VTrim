@@ -1,10 +1,10 @@
 """E10 circuit overhead: delay, energy and leakage vs a residual Vth offset (F1, relative only).
 
 Label for every number: "F1 predictive-PDK card, relative only" (ASAP7 FinFET card on BSIM-CMG 111
-OSDI; not CFET; not calibrated; R-09). Reference circuit (A-065, assumed): one ASAP7 RVT inverter,
+OSDI; not CFET; not calibrated; R-09). Reference circuit (A-066, assumed): one ASAP7 RVT inverter,
 2 fins per device, TT, 25 C, VDD = 0.7 V (Clark 2016), an explicit fixed load. A variant's
 post-trim residual offset ``delta_V`` (E08, signed) is mapped onto the circuit as a signed threshold
-shift of the pull-down NMOS (``DELVTRAND``, A-064), PMOS at nominal. That mapping is an assumption:
+shift of the pull-down NMOS (``DELVTRAND``, A-065), PMOS at nominal. That mapping is an assumption:
 the E08 offset is a sense-amp input-referred offset at F0, not an inverter device shift.
 
 A table is simulated once per (load, VDD, nfin) on a grid ``-span .. +span`` (9 points) and each
@@ -39,7 +39,7 @@ LABEL = asap7.LABEL
 FIELDS = ("tphl_s", "tplh_s", "delay_s", "energy_J", "leakage_A")
 REL = ("delay_rel", "energy_rel", "leakage_rel")
 NOTE = (
-    "inverter ASAP7 RVT 2 fin, offset mapped to a signed dVth of the NMOS only (A-065, assumed); "
+    "inverter ASAP7 RVT 2 fin, offset mapped to a signed dVth of the NMOS only (A-066, assumed); "
     "capmod caveat applies to delay and energy; relative only"
 )
 

@@ -3,7 +3,7 @@
 Two paths, chosen by the categorical input ``card``:
 
 * ``asap7`` (default): the ASAP7 v107 RVT card on the BSIM-CMG 111 OSDI model
-  (``vtrim.circuit.asap7``). The signed shift enters through ``DELVTRAND`` (assumption A-064) or,
+  (``vtrim.circuit.asap7``). The signed shift enters through ``DELVTRAND`` (assumption A-065) or,
   with ``mode=series_gate``, a series gate source ("DC-equivalent only"). F1 predictive-PDK card,
   FinFET not CFET, not calibrated: every number is relative only (R-09).
 * ``level1``: the existing synthetic level-1 deck (F0), shift as a VTO change. Kept as the
@@ -47,7 +47,7 @@ LABELS = {
     "fidelity": "F1 predictive-PDK card, relative only",
     "is_fixture": True,
     "device": "ASAP7 RVT, 1 fin, TT, 25 C; FinFET predictive card, not CFET, not calibrated (R-09)",
-    "injection": "DELVTRAND instance parameter (A-064); series_gate = DC-equivalent only",
+    "injection": "DELVTRAND instance parameter (A-065); series_gate = DC-equivalent only",
     "vth_criterion": "constant current k=100 nA*Weff/L at |Vds|=0.05 V, signed (Vth_p < 0)",
 }
 L1_VDD_V = 1.0  # level-1 reference path only (synthetic card, F0)

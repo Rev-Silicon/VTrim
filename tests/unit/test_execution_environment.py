@@ -209,6 +209,11 @@ def test_reference_ngspice_read_from_snapshot_manifest() -> None:
 def test_run_records_git_dirty_and_no_unused_setting_warnings(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The run records git_dirty and no unused-setting warnings.
+
+    The run itself only proves the "unavailable" outcome (exit 3): an empty-file ngspice cannot run,
+    so the experiment reports unavailable. Nothing here is specific to E04.
+    """
     monkeypatch.setattr("vtrim.cli._git_dirty", lambda: True)
     exe = tmp_path / "ngspice"
     exe.write_text("", encoding="utf-8")

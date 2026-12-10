@@ -115,7 +115,7 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "E04 label: F1 predictive-PDK card, relative only (ASAP7 RVT FinFET card on "
                 "BSIM-CMG 111 OSDI; not CFET, not calibrated, R-09); manifest fidelity is kept "
                 "at the lowest rung because the ladder has no compact-card level",
-                "E04 trim enters as DELVTRAND (A-064; n: -1, p: +1 V/V, verified, Q-CIR-01) or "
+                "E04 trim enters as DELVTRAND (A-065; n: -1, p: +1 V/V, verified, Q-CIR-01) or "
                 "mode=series_gate (DC-equivalent only); input card=level1 is the F0 synthetic "
                 "reference path (no subthreshold current, no Ioff); not experiment evidence",
             ),
@@ -133,7 +133,7 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "BSIM-CMG 111 OSDI; not CFET, not calibrated, R-09)",
                 "E05 delay carries the capmod caveat (cards set capmod=0, a 107-only switch; "
                 "111 includes accumulation charge; size not quantified): use relative to t=0 only",
-                "E05 per-device signed shifts via DELVTRAND (A-064); load is an assumed input "
+                "E05 per-device signed shifts via DELVTRAND (A-065); load is an assumed input "
                 "with no default (delays are None without it); B0/B1 penalty not built here",
             ),
             sweepable=e05.SWEEPABLE,
@@ -241,7 +241,7 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "and area proxy are unavailable (None); programming time needs the explicit "
                 "pulse_width_s input",
                 "E10 delay, energy, leakage: only with the explicit inv_load_F input, from an "
-                "ASAP7 inverter table (F1 predictive-PDK card, relative only; A-064, A-065: "
+                "ASAP7 inverter table (F1 predictive-PDK card, relative only; A-065, A-066: "
                 "offset mapped to dVth of the NMOS; capmod caveat on delay and energy; "
                 "out-of-table offsets are None); None otherwise, with a status label",
             ),
