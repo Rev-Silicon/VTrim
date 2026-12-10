@@ -2,7 +2,7 @@
 
 Reference circuit: one CMOS inverter, ASAP7 RVT, 2 fins per device, TT, 25 C, VDD sourced from the
 ASAP7 paper (Clark 2016) and a fixed explicit load (assumed). A signed shift (ADR 0005, Vth_p < 0)
-is applied per device through ``DELVTRAND`` (assumption A-063) or, with ``mode=series_gate``, a
+is applied per device through ``DELVTRAND`` (assumption A-064) or, with ``mode=series_gate``, a
 series gate source (DC-equivalent only).
 
 Cases: ``n`` shifts only the NMOS, ``p`` only the PMOS, ``both`` shifts both by the same signed
@@ -49,7 +49,7 @@ LABELS = {
     "fidelity": "F1 predictive-PDK card, relative only",
     "is_fixture": True,
     "device": "ASAP7 RVT, TT, 25 C; FinFET predictive card, not CFET, not calibrated (R-09)",
-    "injection": "DELVTRAND instance parameter (A-063); series_gate = DC-equivalent only",
+    "injection": "DELVTRAND instance parameter (A-064); series_gate = DC-equivalent only",
     "capmod_caveat": "cards set capmod=0 (107 only); BSIM-CMG 111 includes accumulation charge; "
     "delay size error not quantified, label delays as relative to the same-card t=0 point",
     "vm": "switching point = Vin where Vout = VDD/2 on a 5 mV Vin grid, linear interpolation",

@@ -5,7 +5,7 @@ CFET; not calibrated; R-09). The cards and the OSDI binary are never committed: 
 through ``VTRIM_ASAP7_CARDS`` and ``VTRIM_BSIMCMG_OSDI`` (defaults under ``tcad/compact/build``),
 and every entry point reports ``None``/UNAVAILABLE when they are missing.
 
-Trim injection (assumption A-063). ``mode="delvtrand"`` writes BSIM-CMG's instance parameter
+Trim injection (assumption A-064). ``mode="delvtrand"`` writes BSIM-CMG's instance parameter
 ``DELVTRAND`` on the device line; ``mode="series_gate"`` puts a DC source in series with the gate
 ("DC-equivalent only": it also offsets the gate-referenced parasitic capacitances, which a real
 fixed-charge shift does not). Both are driven by the SIGNED threshold shift ``dvth_V``

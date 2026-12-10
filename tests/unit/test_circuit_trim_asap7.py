@@ -1,4 +1,4 @@
-"""Trim injection on the ASAP7 BSIM-CMG path (A-063, A-064, Q-CIR-01). F1 predictive-PDK card.
+"""Trim injection on the ASAP7 BSIM-CMG path (A-064, A-065, Q-CIR-01). F1 predictive-PDK card.
 
 Synthetic tests always run. The real tests skip cleanly unless ngspice, the compiled bsimcmg.osdi
 and the fetched ASAP7 cards are present. Tolerances are fixed before the runs: the injected shift

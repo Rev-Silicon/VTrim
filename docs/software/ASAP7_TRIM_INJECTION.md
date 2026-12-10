@@ -1,13 +1,13 @@
 # Trim injection on the ASAP7 BSIM-CMG path: DELVTRAND verification (Q-CIR-01)
 
 Status: **F1 predictive-PDK card, relative only.** ASAP7 is a FinFET predictive PDK (not CFET, R-09), run on the
-BSIM-CMG 111.0.0 OSDI build. Nothing here is experimental validation. Tier 2 evidence (assumption A-063), awaiting
+BSIM-CMG 111.0.0 OSDI build. Nothing here is experimental validation. Tier 2 evidence (assumption A-064), awaiting
 the project lead's approval.
 
 ## Question and decision
 
 Q-CIR-01: can `DELVTRAND` be set per instance in ngspice, and what are the signs for n and p? Decision (orchestrator
-judgement, recorded as A-063): a trim enters the card as a threshold shift through the BSIM-CMG instance parameter
+judgement, recorded as A-064): a trim enters the card as a threshold shift through the BSIM-CMG instance parameter
 `DELVTRAND` if the OSDI build accepts it as an instance parameter. Fallback: a series gate-voltage offset source,
 labelled "DC-equivalent only".
 
@@ -91,7 +91,7 @@ combination or a real limit; the other 14 cases converged. No value was substitu
 During development, runs on a heavily loaded host also hit the 180 s timeout on many transients (status `timeout`);
 those runs were repeated with a 900 s limit and are not in the results.
 
-**E10** (12 paired samples, seed 42, `inv_load_F = 1 fF`, 9-point table +-120 mV, offset applied to the NMOS only, A-064).
+**E10** (12 paired samples, seed 42, `inv_load_F = 1 fF`, 9-point table +-120 mV, offset applied to the NMOS only, A-065).
 All 12 offsets of every variant fell inside the table. Reference zero-offset inverter: delay (mean of tphl, tplh) 9.22 ps,
 energy per period 0.542 fJ, static supply current about 3.1e-11 A.
 

@@ -345,7 +345,7 @@ M1 P INP TAIL 0 ${nmodel} W=${w_in} L=${l_in} delvto={dvt_mis_M1+dvt_trim_M1}
 |---|---|---|
 | **F0 surrogate, MOS level 1 (MVP default)** | **One model card per transistor**, with `VTO = VTO_nom + ΔVth_mis + ΔVth_trim` written explicitly (`.model nch_M1 nmos level=1 vto=...`) | In ngspice, `delvto` is an *instance* parameter only for BSIM3 (v3.2, v3.3.0), BSIM4 (v4.7, v4.8) and BSIMSOI. MOS3 and MOS9 list `delvto` only as a *model* parameter. MOS1 is not listed [ngspice manual v47, §7.6 and ch. 27 parameter tables]. |
 | BSIM3 / BSIM4 cards (e.g. PTM bulk) | Instance parameter `delvto=` per device ("threshold voltage shift", for "local mismatch and NBTI ... modeling") | [ngspice manual v47, §7.6] |
-| BSIM-CMG through OSDI (e.g. ASAP7 cards) | Instance parameter `DELVTRAND=<V>` on the device line. **Verified (Q-CIR-01, A-063):** accepted per instance; n: `Vth_new = Vth_old - DELVTRAND`, p: `Vth_new = Vth_old + DELVTRAND` (signed), so `DELVTRAND = -polarity * dVth`. Fallback, labelled DC-equivalent only: a series gate source `Vs = -dVth`. | [ASAP7_TRIM_INJECTION.md](software/ASAP7_TRIM_INJECTION.md); `vtrim.circuit.asap7` |
+| BSIM-CMG through OSDI (e.g. ASAP7 cards) | Instance parameter `DELVTRAND=<V>` on the device line. **Verified (Q-CIR-01, A-064):** accepted per instance; n: `Vth_new = Vth_old - DELVTRAND`, p: `Vth_new = Vth_old + DELVTRAND` (signed), so `DELVTRAND = -polarity * dVth`. Fallback, labelled DC-equivalent only: a series gate source `Vs = -dVth`. | [ASAP7_TRIM_INJECTION.md](software/ASAP7_TRIM_INJECTION.md); `vtrim.circuit.asap7` |
 
 ### 8.3 Sign convention
 

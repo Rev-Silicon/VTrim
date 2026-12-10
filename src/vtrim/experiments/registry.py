@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from vtrim.core.results import Fidelity
-from vtrim.experiments import e01, e03, e04, e05, e07, e08, e09, e10
+from vtrim.experiments import e01, e02, e03, e04, e05, e07, e08, e09, e10
 
 
 @dataclass(frozen=True)
@@ -53,7 +53,34 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             ),
         ),
         ExperimentSpec(
-            "E02", "FE model", "Major/minor loops, pulse state trace, parameter source", "B"
+            "E02",
+            "FE model",
+            "Major/minor loops, pulse state trace, parameter source",
+            "B",
+            "vtrim.experiments.e02:run",
+            is_fixture=True,
+            notes=(
+                "E02 is an F0 fixture: relay model on the configured HZO Ec+, Ec-, Ps, thickness "
+                "and kinetics sets, all assumed (H-10, Q-FE-05); uniform film field V / t_FE, no "
+                "depolarization; not experiment evidence",
+                "E02 switching kinetics: sets A (Merz/KAI) and B (inferred NLS form, no "
+                "distribution width) are separate scenarios, never mixed; extrapolation flagged",
+                "E02 property checks (metrics check.*) fail the job when one fails; a check that "
+                "needs set A is None (unavailable) when only set B is selected",
+            ),
+            sweepable=e02.SWEEPABLE,
+            parameter_sources=(
+                "hzo.coercive_field_positive",
+                "hzo.coercive_field_negative",
+                "hzo.saturation_polarization",
+                "hzo.thickness_nominal",
+                "hzo.switching_kinetics.alessandri2018_merz.tau_inf",
+                "hzo.switching_kinetics.alessandri2018_merz.activation_field",
+                "hzo.switching_kinetics.alessandri2018_merz.field_exponent",
+                "hzo.switching_kinetics.alessandri2018_merz.stretch_exponent",
+                "hzo.switching_kinetics.kondratyuk2022_lorentzian_nls.t_inf",
+                "hzo.switching_kinetics.kondratyuk2022_lorentzian_nls.field_scale",
+            ),
         ),
         ExperimentSpec(
             "E03",
@@ -87,7 +114,7 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "E04 label: F1 predictive-PDK card, relative only (ASAP7 RVT FinFET card on "
                 "BSIM-CMG 111 OSDI; not CFET, not calibrated, R-09); manifest fidelity is kept "
                 "at the lowest rung because the ladder has no compact-card level",
-                "E04 trim enters as DELVTRAND (A-063; n: -1, p: +1 V/V, verified, Q-CIR-01) or "
+                "E04 trim enters as DELVTRAND (A-064; n: -1, p: +1 V/V, verified, Q-CIR-01) or "
                 "mode=series_gate (DC-equivalent only); input card=level1 is the F0 synthetic "
                 "reference path (no subthreshold current, no Ioff); not experiment evidence",
             ),
@@ -105,7 +132,7 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "BSIM-CMG 111 OSDI; not CFET, not calibrated, R-09)",
                 "E05 delay carries the capmod caveat (cards set capmod=0, a 107-only switch; "
                 "111 includes accumulation charge; size not quantified): use relative to t=0 only",
-                "E05 per-device signed shifts via DELVTRAND (A-063); load is an assumed input "
+                "E05 per-device signed shifts via DELVTRAND (A-064); load is an assumed input "
                 "with no default (delays are None without it); B0/B1 penalty not built here",
             ),
             sweepable=e05.SWEEPABLE,
@@ -213,7 +240,7 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "and area proxy are unavailable (None); programming time needs the explicit "
                 "pulse_width_s input",
                 "E10 delay, energy, leakage: only with the explicit inv_load_F input, from an "
-                "ASAP7 inverter table (F1 predictive-PDK card, relative only; A-063, A-064: "
+                "ASAP7 inverter table (F1 predictive-PDK card, relative only; A-064, A-065: "
                 "offset mapped to dVth of the NMOS; capmod caveat on delay and energy; "
                 "out-of-table offsets are None); None otherwise, with a status label",
             ),
