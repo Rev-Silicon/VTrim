@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -30,13 +31,16 @@ def _assert_real(run: Path, status: str = "passed") -> None:
     assert list((run / "outputs").glob("*.json"))
 
 
+PF = ("--purpose", "development", "--profile", "test")
+
+
 def _runs(out: Path) -> list[Path]:
     return sorted(p.parent for p in out.glob("*/manifest.json"))
 
 
 def _make(tmp_path: Path, _mp: pytest.MonkeyPatch, exp: str, *extra: str) -> tuple[Path, Path]:
     out = tmp_path / "out"
-    main(["--results-dir", str(out), "run", exp, *extra])
+    main(["--results-dir", str(out), "run", exp, *PF, *extra])
     (orig,) = _runs(out)
     return out, orig
 
@@ -80,7 +84,7 @@ def test_e07_small_run_with_override_is_identical(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     out = tmp_path / "out"
-    main(["--results-dir", str(out), "run", "E07", "--samples", "2", "--seed", "5"])
+    main(["--results-dir", str(out), "run", "E07", *PF, "--samples", "2", "--seed", "5"])
     (orig,) = _runs(out)
     assert list((orig / "outputs").glob("*.json"))
     assert read_manifest(orig / "manifest.json").status.value in ("passed", "partial")
@@ -94,7 +98,7 @@ def test_overrides_are_replayed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     key, unit = next(iter(EXPERIMENTS["E01"].sweepable.items()))
     assert unit
     out = tmp_path / "out"
-    main(["--results-dir", str(out), "run", "E01", "--set", f"{key}=3.9"])
+    main(["--results-dir", str(out), "run", "E01", *PF, "--set", f"{key}=3.9"])
     (orig,) = _runs(out)
     _assert_real(orig)
     rc, new = _reproduce(out, orig)
@@ -247,7 +251,7 @@ def test_sweep_point_is_replayed(
     spec = ExperimentSpec("E99", "t", "e", "X", f"{M}:typed", sweepable={"a": "1"})
     monkeypatch.setitem(EXPERIMENTS, "E99", spec)
     out = tmp_path / "out"
-    main(["--results-dir", str(out), "run", "E99", "--sweep", "a=1:3:3"])
+    main(["--results-dir", str(out), "run", "E99", *PF, "--sweep", "a=1:3:3"])
     runs = _runs(out)
     assert len(runs) == 3
     capsys.readouterr()
@@ -259,3 +263,91 @@ def test_sweep_point_is_replayed(
         want = json.loads((orig / "config.json").read_text(encoding="utf-8"))
         assert replayed["experiment_config"]["overrides"] == want["experiment_config"]["overrides"]
     assert "sweep point" in capsys.readouterr().out
+
+
+# ---- run_purpose / profile (RunManifest 0.3.0) --------------------------------------------
+def _legacy_copy(orig: Path, dst: Path) -> Path:
+    """A 0.2.0 version of a run: manifest without the new fields (files keep their hashes)."""
+    shutil.copytree(orig, dst)
+    doc = json.loads((orig / "manifest.json").read_text(encoding="utf-8"))
+    for k in ("run_purpose", "profile", "production_approval"):
+        del doc[k]
+    doc["schema_version"] = "0.2.0"
+    (dst / "manifest.json").write_text(json.dumps(doc), encoding="utf-8")
+    return dst
+
+
+def test_v3_replays_recorded_purpose_and_profile(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _patch_e99(monkeypatch)
+    out = tmp_path / "out"
+    main(["--results-dir", str(out), "run", "E99", "--purpose", "validation", "--profile", "pf"])
+    (orig,) = _runs(out)
+    _assert_real(orig)
+    rc, new = _reproduce(out, orig)
+    assert rc == 0 and new is not None
+    m = read_manifest(new / "manifest.json")
+    assert m.run_purpose is not None and m.run_purpose.value == "validation"
+    assert m.profile is not None and m.profile.name == "pf"
+    assert m.profile == read_manifest(orig / "manifest.json").profile
+    # recorded purpose cannot be overridden
+    assert main(["--results-dir", str(out), "reproduce", str(orig), "--purpose", "demo"]) == 2
+
+
+def test_legacy_without_flags_cannot_reproduce(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _patch_e99(monkeypatch)
+    out, orig = _make(tmp_path, monkeypatch, "E99")
+    old = _legacy_copy(orig, tmp_path / "legacy" / orig.name)
+    capsys.readouterr()
+    before = set(_runs(out))
+    rc = main(["--results-dir", str(out), "reproduce", str(old)])
+    assert rc == 2 and set(_runs(out)) == before
+    assert "purpose not recorded" in capsys.readouterr().err
+    assert main(["--results-dir", str(out), "reproduce", str(old), "--purpose", "demo"]) == 2
+
+
+def test_legacy_with_flags_reproduces(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _patch_e99(monkeypatch)
+    out, orig = _make(tmp_path, monkeypatch, "E99", "--samples", "2")
+    old = _legacy_copy(orig, tmp_path / "legacy" / orig.name)
+    rc, new = _reproduce(out, old, "--purpose", "preliminary", "--profile", "legacy-redo")
+    assert rc == 0 and new is not None
+    m = read_manifest(new / "manifest.json")
+    assert m.schema_version == "0.3.0" and m.run_purpose is not None
+    assert m.run_purpose.value == "preliminary"
+
+
+def test_production_replay_needs_fresh_approval(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _patch_e99(monkeypatch)
+    out = tmp_path / "out"
+    argv = ["--results-dir", str(out), "run", "E99", "--purpose", "production"]
+    assert main([*argv, "--profile", "pf", "--production-approval", "lead-1"]) == 0
+    (orig,) = _runs(out)
+    rc, new = _reproduce(out, orig)
+    assert rc == 2 and new is None  # nothing written
+    rc, new = _reproduce(out, orig, "--production-approval", "lead-1")  # recorded one reused
+    assert rc == 2 and new is None
+    rc, new = _reproduce(out, orig, "--production-approval", "lead-2")
+    assert rc == 0 and new is not None
+    assert read_manifest(new / "manifest.json").production_approval == "lead-2"
+
+
+def test_profile_drift_is_reported(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _patch_e99(monkeypatch)
+    out, orig = _make(tmp_path, monkeypatch, "E99")
+    m = read_manifest(orig / "manifest.json")
+    assert m.profile is not None
+    write_manifest(
+        orig, m.model_copy(update={"profile": m.profile.model_copy(update={"sha256": "1" * 64})})
+    )
+    capsys.readouterr()
+    rc, _ = _reproduce(out, orig)
+    assert rc == 0  # drift is information
+    assert "profile.sha256:" in capsys.readouterr().out

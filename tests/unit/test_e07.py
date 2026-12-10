@@ -164,7 +164,20 @@ def test_registry_labels() -> None:
 
 
 def _manifest(tmp_path: Path, samples: int) -> tuple[int, Any, Path]:
-    rc = main(["--results-dir", str(tmp_path / "out"), "run", "E07", "--samples", str(samples)])
+    rc = main(
+        [
+            "--results-dir",
+            str(tmp_path / "out"),
+            "run",
+            "E07",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+            "--samples",
+            str(samples),
+        ]
+    )
     (path,) = (tmp_path / "out").glob("*/manifest.json")
     return rc, read_manifest(path), path.parent
 

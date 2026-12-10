@@ -1,6 +1,6 @@
 """`vtrim reproduce`: read what a run recorded, and compare a re-run with the original (L3).
 
-Uses only what RunManifest 0.2.0 and ``config.json`` already record. Nothing missing is
+Uses only what RunManifest (0.2.0 and 0.3.0) and ``config.json`` already record. Nothing missing is
 substituted by a default: a run that lacks something essential raises ``CannotReproduce``
 with the reason (exit code 2). The re-run itself is done by ``vtrim.cli`` through the normal
 run path, so a reproduction is an ordinary run directory.
@@ -283,6 +283,12 @@ def environment_drift(
         out.append(f"git_commit: {original.git_commit} -> {current_commit}")
     if original.git_dirty != current_dirty:
         out.append(f"git_dirty: {original.git_dirty} -> {current_dirty}")
+    po = original.profile.sha256 if original.profile else None
+    pn = rerun.profile.sha256 if rerun.profile else None
+    if original.run_purpose != rerun.run_purpose:
+        out.append(f"run_purpose: {original.run_purpose} -> {rerun.run_purpose}")
+    if po != pn:
+        out.append(f"profile.sha256: {po} -> {pn} (the inputs the profile stands for changed)")
     eo, en = original.environment, rerun.environment
     if eo is None or en is None:
         out.append("environment: not captured in one of the runs; package drift unknown")

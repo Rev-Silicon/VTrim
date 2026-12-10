@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from _manifest_kw import NEW
 
 from vtrim.circuit import ngspice
 from vtrim.circuit.ngspice import SimulatorRuntime
@@ -171,7 +172,7 @@ def test_executor_selection() -> None:
 
 # ---- run directory --------------------------------------------------------------------------
 def _manifest(run_id: str = "E99-test") -> RunManifest:
-    return RunManifest(created_utc=TS, experiment_id="E99", run_id=run_id, seed=1)
+    return RunManifest(**NEW, created_utc=TS, experiment_id="E99", run_id=run_id, seed=1)
 
 
 def test_rundir_layout_events_and_checksums(tmp_path: Path) -> None:
@@ -241,7 +242,19 @@ def _patch_exp(monkeypatch: pytest.MonkeyPatch, target: str | None) -> None:
 
 
 def _run(tmp_path: Path, *extra: str) -> tuple[int, RunManifest, Path]:
-    rc = main(["--results-dir", str(tmp_path / "out"), "run", "E99", *extra])
+    rc = main(
+        [
+            "--results-dir",
+            str(tmp_path / "out"),
+            "run",
+            "E99",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+            *extra,
+        ]
+    )
     (path,) = (tmp_path / "out").glob("*/manifest.json")
     return rc, read_manifest(path), path.parent
 
@@ -294,7 +307,18 @@ def test_run_all_failed_and_runner_crash(
     # a crash in the runner itself still leaves a failed manifest
     monkeypatch.setattr("vtrim.cli.sample_seed", lambda *a: (_ for _ in ()).throw(OSError("disk")))
     _patch_exp(monkeypatch, "ok_target")
-    rc2 = main(["--results-dir", str(tmp_path / "out2"), "run", "E99"])
+    rc2 = main(
+        [
+            "--results-dir",
+            str(tmp_path / "out2"),
+            "run",
+            "E99",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+        ]
+    )
     (p2,) = (tmp_path / "out2").glob("*/manifest.json")
     m2 = read_manifest(p2)
     assert rc2 == 1 and m2.status is RunStatus.FAILED and any("disk" in w for w in m2.warnings)

@@ -6,6 +6,7 @@ import argparse
 import importlib.util
 import json
 import platform
+import re
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -15,9 +16,9 @@ from typing import Any
 from vtrim import __version__
 from vtrim.circuit.ngspice import SimulatorRuntime
 from vtrim.core.config import REPO_ROOT
-from vtrim.core.interfaces import SimStatus
-from vtrim.core.results import RunManifest, RunStatus
-from vtrim.execution.artifacts import new_run_id, read_manifest, utc_now_iso
+from vtrim.core.interfaces import RunPurpose, SimStatus
+from vtrim.core.results import RunManifest, RunProfile, RunStatus
+from vtrim.execution.artifacts import new_run_id, profile_sha256, read_manifest, utc_now_iso
 from vtrim.execution.config import ENV_VARS, ExecutionConfigError, ResolvedConfig, resolve_config
 from vtrim.execution.environment import capture_environment, python_ok
 from vtrim.execution.executor import JobSpec, ProcessExecutor, resolve_target, select_executor
@@ -36,6 +37,7 @@ from vtrim.execution.seeds import sample_seed
 from vtrim.experiments.registry import EXPERIMENTS, ExperimentSpec
 from vtrim.experiments.sweep import SweepError, grid, parse_axes
 
+PROFILE_NAME_RE = r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
 SNAPSHOT_MANIFEST = REPO_ROOT / "tests" / "snapshots" / "manifest.json"
 _CLI_FLAGS = {
     "results_dir": "--results-dir",
@@ -169,12 +171,29 @@ def cmd_list(_: argparse.Namespace) -> int:
     return 0
 
 
+def _check_purpose(args: argparse.Namespace) -> None:
+    """Purpose and profile are required; production needs an explicit lead approval reference."""
+    if not re.fullmatch(PROFILE_NAME_RE, args.profile or ""):
+        raise ValueError(f"--profile {args.profile!r} must match {PROFILE_NAME_RE}")
+    approval = (args.production_approval or "").strip()
+    if args.purpose == RunPurpose.PRODUCTION.value:
+        if not approval:
+            raise ValueError(
+                "--purpose production is refused (exit 2, nothing written) without "
+                "--production-approval REF (the project lead's recorded go-ahead; "
+                "see docs/PRODUCTION_READINESS.md)"
+            )
+    elif args.production_approval is not None:
+        raise ValueError("--production-approval is only valid with --purpose production")
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     exp = EXPERIMENTS.get(args.experiment)
     if exp is None:
         print(f"unknown experiment {args.experiment!r}; see `vtrim list`", file=sys.stderr)
         return 2
     try:
+        _check_purpose(args)
         axes = parse_axes(args.set or [], args.sweep or [], exp.sweepable, exp.experiment_id)
         rc = _resolve(args)
         runtime = simulator_runtime(rc)
@@ -223,6 +242,16 @@ def _run_point(
         warnings=list(exp.notes),
         environment=capture_environment(rc.ngspice_path, _label(rc)),
         config=rc.as_settings(),
+        run_purpose=RunPurpose(args.purpose),
+        profile=RunProfile(
+            name=args.profile,
+            sha256=profile_sha256(
+                exp.experiment_id,
+                config_sha256(cfg) if cfg.exists() else None,
+                {k: {"value": v, "unit": exp.sweepable[k]} for k, v in overrides.items()},
+            ),
+        ),
+        production_approval=(args.production_approval or "").strip() or None,
         created_utc=utc_now_iso(),
     )
     results_dir = rc.results_dir.value
@@ -340,6 +369,46 @@ def _cannot(reason: str) -> int:
     return 2
 
 
+def _replay_purpose(args: argparse.Namespace, m: RunManifest) -> dict[str, str | None]:
+    """Purpose, profile and approval for the re-run; never defaulted, production never reuses
+    the recorded approval."""
+    given = {"purpose": args.purpose, "profile": args.profile}
+    if m.run_purpose is not None and m.profile is not None:
+        if any(v is not None for v in given.values()):
+            raise ValueError(
+                "the original records its purpose and profile; --purpose/--profile are not "
+                "accepted (they would change what is replayed)"
+            )
+        out = {
+            "purpose": m.run_purpose.value,
+            "profile": m.profile.name,
+            "production_approval": args.production_approval,
+        }
+    else:
+        if args.purpose is None or args.profile is None:
+            raise ValueError(
+                "purpose not recorded (legacy 0.2.0 manifest); pass --purpose and --profile "
+                "to reproduce it as a new run"
+            )
+        out = {
+            "purpose": args.purpose,
+            "profile": args.profile,
+            "production_approval": args.production_approval,
+        }
+    if out["purpose"] == RunPurpose.PRODUCTION.value:
+        fresh = (args.production_approval or "").strip()
+        if not fresh:
+            raise ValueError(
+                "production run: a fresh --production-approval REF is required to replay it"
+            )
+        if m.production_approval is not None and fresh == m.production_approval.strip():
+            raise ValueError(
+                "--production-approval must be a fresh reference, not the recorded one"
+            )
+    _check_purpose(argparse.Namespace(**out))
+    return out
+
+
 def cmd_reproduce(args: argparse.Namespace) -> int:
     """Re-run a finished run from its recorded inputs and compare. Exit 0 identical, 1 differs,
     2 cannot reproduce (the reason is printed). Nothing missing is replaced by a default."""
@@ -353,6 +422,10 @@ def cmd_reproduce(args: argparse.Namespace) -> int:
         return _cannot(f"unknown experiment {m.experiment_id!r}; see `vtrim list`")
     if exp.target is None:
         return _cannot(f"{exp.experiment_id} has no pipeline in this checkout")
+    try:
+        purpose = _replay_purpose(args, m)
+    except ValueError as exc:
+        return _cannot(str(exc))
     print(
         f"original {m.run_id}: experiment={m.experiment_id} status={m.status.value} "
         f"seed={orig.seed} samples={orig.samples} commit={m.git_commit} dirty={m.git_dirty}"
@@ -380,6 +453,7 @@ def cmd_reproduce(args: argparse.Namespace) -> int:
         config=str(orig.config_path) if orig.config_path else None,
         seed=orig.seed,
         samples=orig.samples,
+        **purpose,
     )
     code, new_path = _run_point(ns, exp, rc, runtime, grid(axes)[0], None)
     if new_path is None or not (new_path / "manifest.json").is_file():
@@ -432,6 +506,18 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("run", help="run an experiment")
     r.add_argument("experiment")
     r.add_argument("--config")
+    r.add_argument(
+        "--purpose", required=True, choices=[p.value for p in RunPurpose],
+        help="why this run is made (recorded in the manifest; no default)",
+    )  # fmt: skip
+    r.add_argument(
+        "--profile", required=True, metavar="NAME",
+        help="run profile name (recorded with a hash of the experiment inputs; no default)",
+    )  # fmt: skip
+    r.add_argument(
+        "--production-approval", metavar="REF",
+        help="reference to the project lead's go-ahead; required for --purpose production",
+    )  # fmt: skip
     r.add_argument("--seed", type=int, default=42)
     r.add_argument("--samples", type=int)
     r.add_argument(
@@ -449,6 +535,12 @@ def main(argv: list[str] | None = None) -> int:
         "2 cannot reproduce)",
     )
     rp.add_argument("run_dir", help="run directory (or its manifest.json)")
+    rp.add_argument("--purpose", choices=[p.value for p in RunPurpose], default=None,
+                    help="purpose for re-running a legacy 0.2.0 run")  # fmt: skip
+    rp.add_argument("--profile", default=None, metavar="NAME",
+                    help="profile name for re-running a legacy 0.2.0 run")  # fmt: skip
+    rp.add_argument("--production-approval", default=None, metavar="REF",
+                    help="fresh approval ref; needed to replay production")  # fmt: skip
     rp.add_argument("--rtol", type=float, default=0.0, help="relative tolerance (default exact)")
     rp.add_argument("--atol", type=float, default=0.0, help="absolute tolerance (default exact)")
     rp.add_argument("--max-diffs", type=int, default=20, help="differences to list (default 20)")
