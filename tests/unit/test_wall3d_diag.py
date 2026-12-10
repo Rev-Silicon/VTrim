@@ -49,3 +49,17 @@ def test_extended_writer_passes_metal_neighbour_to_contact_rule(tmp_path: Path) 
 def test_label_states_post_hoc() -> None:
     diag = _load()
     assert "does not change the pre-registered verdict" in diag.LABEL
+
+
+def test_dual_weight_area_mean_equals_analytic_mean_on_toy_plane() -> None:
+    diag = _load()
+    xs = [0.0, 0.5, 1.5, 2.0, 4.0]  # non-uniform grid, length 4
+    ys = [0.0, 1.0, 1.25, 3.0]  # length 3
+    wx, wy = diag._dual(xs), diag._dual(ys)
+    assert sum(wx.values()) == pytest.approx(4.0) and sum(wy.values()) == pytest.approx(3.0)
+    pts = [(x, y) for x in xs for y in ys]
+    w = [wx[round(x, 12)] * wy[round(y, 12)] for x, y in pts]
+    assert sum(w) == pytest.approx(12.0)
+    psi = [2.0 + 3.0 * x - 1.5 * y for x, y in pts]  # linear field: trapezoid dual weights exact
+    mean = sum(wi * p for wi, p in zip(w, psi, strict=True)) / sum(w)
+    assert mean == pytest.approx(2.0 + 3.0 * 2.0 - 1.5 * 1.5)  # analytic mean at the centroid

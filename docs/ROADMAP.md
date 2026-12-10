@@ -100,7 +100,7 @@ gantt
 | G0 | Dec 8 | Participation confirmed; exact abstract recovered; team, mentor, AI/IP policy clarified | ☐ |
 | G1 | Dec 12 | Repo scaffold, interfaces, schemas, test fixtures, parameter registry, tool check | ◐ scaffold done; contract frozen (v0.1.1); registry seeded; owners pending (H-05) |
 | G2 | Dec 20 | Baseline solver benchmark; FE unit tests; reference inverter / sense-amp runs | ◐ 4 of 4 built; H-08 pending (see status board) |
-| G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ◐ **not met**: mapping built but unvalidated; route P single-film check fails (#52); controller integrated as E07 on an F0 plant (#46) |
+| G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ◐ **not met**: mapping built but unvalidated; route P single-film check fails (#52); controller integrated as E07 on an F0 plant (#46) Wall post-hoc diagnostics (#70): exploratory; pipeline consistent (D1a), gap dominated by observable and cross-section, observable pending Tier T, V1 verdict unchanged. |
 | G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, B0/B1/B2 comparison | ☐ E08 and E09 built as F0 fixtures (not final evidence); E10 built as an F0 fixture (not final evidence) |
 | G5 | Jan 18 | Demo consumes verified artifacts; claims and figures mapped to evidence; mentor review | ☐ |
 | G6 | Jan 21–24 | Freeze release, clean-checkout rerun, record pitch, PDF slides, submit, verify receipt | ☐ |

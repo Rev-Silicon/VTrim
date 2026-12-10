@@ -14,6 +14,21 @@ from pathlib import Path
 
 SW = Path(__file__).resolve().parents[2] / "docs" / "software"
 D3_H = ["0.9", "0.6", "0.4", "0.2667", "0.1778", "0.1185", "0.079"]
+PROVENANCE = {
+    "runner_commit_recorded": "421222b",
+    "runner_commit_is_byte_identical_to_code_that_ran": False,
+    "runner_difference": "later lazy import of `resource` inside a function; no behaviour change",
+    "git_dirty": None,
+    "git_dirty_status": "not_measurable_from_WSL",
+    "run_timestamps_in_reports": False,
+    "plan_before_run_basis": "inferred from commit order, not from report timestamps",
+    "commit_order": {
+        "plan_5a9ccae": "2026-12-08 01:54",
+        "amendment_3977a79": "2026-12-09 17:30:29",
+        "runner_421222b": "2026-12-09 17:31:59",
+        "results": "2026-12-09 17:43:03",
+    },
+}  # fmt: skip
 
 
 def _mv(x: float | None) -> float | None:
@@ -63,6 +78,7 @@ def main() -> int:
         "label": "post-hoc exploratory diagnostic; does not change the pre-registered verdict",
         "fidelity": "F0 numerics, frozen-QF proxy, not transport", "is_fixture": True,
         "classification": "assumed", "e07_map_dvth_mV": ref,
+        "provenance": PROVENANCE,
         "ladder_dvth_mV": [{"step": n, **row(cs, o)} for n, cs, o in ladder],
         "step0_vs_F1": {},
     }  # fmt: skip

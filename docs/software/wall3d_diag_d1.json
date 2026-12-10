@@ -1422,7 +1422,8 @@
   "provenance": {
     "git_commit": "421222b52542506a3bfa919afbd34810c9912640",
     "git_commit_source": "env VTRIM_GIT_COMMIT",
-    "git_dirty": false,
+    "git_dirty": null,
+    "git_dirty_status": "not_measurable_from_WSL",
     "config": {
       "mode": "diag_d1",
       "pilot_config": {
