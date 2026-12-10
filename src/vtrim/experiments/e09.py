@@ -154,15 +154,14 @@ class ScenarioPlant(e07.TrimPlant):
 
 CONTROLLER_LIMITED_REASON = "saturation"
 CONTROLLER_LIMITED_NOTE = (
-    "re-trim stop reason 'saturation' is classified controller_limited: the known CF-ISPP "
-    "one-polarity probing limitation (with sens_sign_prior=None and every relay at +1 it probes "
-    "positive pulses only and never tries negative ones); not 'not recovered', excluded from the "
-    "recovery fraction"
+    "re-trim stop reason 'saturation' is classified controller_limited: CF-ISPP probed both "
+    "polarities and both stalled (target outside the reachable range; the earlier one-polarity "
+    "limitation is fixed by #67); not 'not recovered', excluded from the recovery fraction"
 )
 
 
 def is_controller_limited(stop_reason: str) -> bool:
-    """True when a re-trim stopped on the CF-ISPP one-polarity saturation limitation."""
+    """True when a re-trim stopped on CF-ISPP saturation (both polarities stalled)."""
     return stop_reason == CONTROLLER_LIMITED_REASON
 
 
@@ -445,7 +444,7 @@ def _view(
 
     lim = limited if limited is not None else [None] * n
     degraded_all = [i for i in range(n) if _in("pre", i) and _out("scn", i)]
-    # controller_limited re-trims (CF-ISPP one-polarity saturation) are excluded from recovery
+    # controller_limited re-trims (CF-ISPP saturation, both polarities stalled) leave recovery
     degraded = [i for i in degraded_all if lim[i] != 1.0]
     out[f"{prefix}retrim_recovery.n_controller_limited"] = float(len(degraded_all) - len(degraded))
     rec_k = sum(1 for i in degraded if _in("retrim", i))

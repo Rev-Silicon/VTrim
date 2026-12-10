@@ -1,0 +1,313 @@
+{
+  "label": "post-hoc exploratory diagnostic; does not change the pre-registered verdict",
+  "fidelity": "F0 numerics, frozen-QF proxy, not transport",
+  "is_fixture": true,
+  "classification": "assumed",
+  "task": "d3",
+  "e07_K_Vth_V_m2_per_C": -0.73705399,
+  "case": {
+    "label": "pilot geometry finite z with S/D, hmin=0.6, hmax=2, grade=0.4",
+    "mode": "boltzmann",
+    "nodes": 4091,
+    "tets": 18840,
+    "grid_cells": [
+      22,
+      10,
+      34
+    ],
+    "coupling_diagnostics": [
+      {
+        "region": "si",
+        "tets": 10200,
+        "volume_ratio": 1.0000000000000002,
+        "node_volume_ratio": 1.0,
+        "negative_edges": 0,
+        "edges": 13629
+      },
+      {
+        "region": "hfo2",
+        "tets": 5040,
+        "volume_ratio": 0.9999999999999996,
+        "node_volume_ratio": 0.9999999999999998,
+        "negative_edges": 0,
+        "edges": 7286
+      },
+      {
+        "region": "sio2",
+        "tets": 1080,
+        "volume_ratio": 0.9999999999999983,
+        "node_volume_ratio": 0.9999999999999982,
+        "negative_edges": 0,
+        "edges": 1613
+      },
+      {
+        "region": "hzo",
+        "tets": 2520,
+        "volume_ratio": 0.9999999999999989,
+        "node_volume_ratio": 0.9999999999999989,
+        "negative_edges": 0,
+        "edges": 3501
+      }
+    ],
+    "face_area_cm2": 7.999999999999996e-13,
+    "baseline_psi_mean_V": 0.05323094187315173,
+    "baseline_psi_eff_V": 0.08945267607043533,
+    "spread_Ut_dP_plus1": 9.035740085405653,
+    "levels": [
+      {
+        "level_uC_cm2": 1.0,
+        "dvth_E07map_V": -0.0073705399000000005,
+        "area_mean": {
+          "status": "converged",
+          "dvth_V": -0.012538968858487065,
+          "iterations": 2,
+          "residual_V": -1.0187454940746576e-07,
+          "seconds": 0.6034797890024493
+        },
+        "exp_weighted": {
+          "status": "converged",
+          "dvth_V": -0.10653244322300603,
+          "iterations": 3,
+          "residual_V": 1.143930783431557e-11,
+          "seconds": 0.8157203360024141
+        },
+        "spread_Ut_at_read": null
+      }
+    ],
+    "seconds": 3.3727096169968718,
+    "peak_rss_GB_so_far": 0.13496
+  },
+  "hmin_nm": 0.6,
+  "status": "done",
+  "wall_seconds": 4.174186276999535,
+  "provenance": {
+    "git_commit": "421222b52542506a3bfa919afbd34810c9912640",
+    "git_commit_source": "env VTRIM_GIT_COMMIT",
+    "git_dirty": null,
+    "git_dirty_status": "not_measurable_from_WSL",
+    "config": {
+      "mode": "diag_d3",
+      "pilot_config": {
+        "schema": "wall3d_pilot_config/1",
+        "title": "3D wall pilot, Tier P, frozen pre-registration",
+        "frozen_on": "2026-12-08",
+        "status": "frozen before any pilot dVth run; a change needs a dated deviation record in WALL3D_PILOT.md and marks the affected run 'not preregistered'",
+        "is_fixture": true,
+        "classification": "assumed",
+        "label": "F0 numerics, frozen-QF proxy, not transport",
+        "scope": {
+          "run": [
+            "W1",
+            "W2",
+            "W3",
+            "V1-A",
+            "V1-B",
+            "B1",
+            "B2"
+          ],
+          "not_run": {
+            "V2": "needs the stage-2 two-tier geometry",
+            "V1-C": "needs the stage-2 two-tier geometry",
+            "Tier T": "full drift-diffusion not run in this pilot"
+          },
+          "preconditions_already_met": "W0 (plate, 2 %) and W0b (MOS capacitor) pass on the Kuhn path, PR #64"
+        },
+        "tier_p": {
+          "definition": "3D Poisson on the Kuhn tensor-product mesh with stock DEVSIM couplings; Boltzmann carriers with frozen quasi-Fermi levels phi_n = phi_p = 0 (source level) everywhere; source and drain ohmic at the equilibrium value (Vs = Vd = 0)",
+          "equation": "div(eps grad psi) + q (p - n + N_D - N_A) + rho_fixed = 0; n = n_i exp(psi/Ut), p = n_i exp(-psi/Ut); psi from the intrinsic level",
+          "vd_read": "the 50 mV read drain bias of the plan is NOT represented in Tier P (frozen phi_n = 0); stated as a limit",
+          "polarization": "route P: fixed dP drawn as bound surface charge +dP (C/m^2, positive P along n_tc, film toward channel) on the channel-side face of the HZO film (x = L_w + t_sep, y in [0,T], z in [0,L_g]), lumped onto the face nodes with the dual face area; the trim-side face charge (-dP) sits on the metal contact and has no effect",
+          "temperature_K": 300.0
+        },
+        "geometry_nm": {
+          "width": 16.0,
+          "thickness": 5.0,
+          "gate_len": 16.0,
+          "sd_len": 20.0,
+          "gate_ox": 2.337,
+          "wall_sep": 2.0,
+          "hzo": 10.0,
+          "b1_passive_wall": 15.0
+        },
+        "geometry_classification": {
+          "width": "assumed (configs/devices/V1.yaml v1.channel_width)",
+          "thickness": "assumed (v1.channel_thickness)",
+          "gate_len": "assumed (v1.channel_length; wall z-extent = gate length: extra assumption)",
+          "sd_len": "assumed (no config entry; fixture, short to bound the mesh)",
+          "gate_ox": "derived (v1.logic_dielectric_physical_thickness)",
+          "wall_sep": "assumed (v1.trim_logic_separation_dielectric)",
+          "hzo": "assumed (v1.hzo_thickness)",
+          "b1_passive_wall": "assumed (F1 B1 passive wall = separation + film + metal = 2 + 10 + 3 nm; metal thickness 3 nm is assumed in vtrim.experiments._electrostatics)",
+          "sheet_pitch": "1.5e-8 m assumed (*.sheet_pitch); one sheet per tier here, not a separate wall dimension in this geometry"
+        },
+        "materials_eps_r": {
+          "si": 11.7,
+          "hfo2": 25.0,
+          "sio2": 3.9,
+          "hzo": 30.0,
+          "classification": "assumed (configs/materials; vtrim.experiments._electrostatics.EPS_R)"
+        },
+        "doping_and_workfunctions": {
+          "body_p_m3": 1e+21,
+          "sd_n_m3": 1e+26,
+          "ni_m3": 1e+16,
+          "junction_width_nm": 1.0,
+          "phi_i_V": 4.61,
+          "phi_m_gate_V": 4.6,
+          "phi_m_trim_V": {
+            "V1": 4.15,
+            "B2": 4.5,
+            "B1": null
+          },
+          "classification": "assumed (z-y fixture mosfet_zy_config.json; v1.trim_electrode_work_function 4.15; b2.trim_electrode_work_function 4.5 nominal)"
+        },
+        "mesh": {
+          "kind": "kuhn tensor-product, stock couplings (coupling=devsim)",
+          "grade": 1.0,
+          "mid_plane": "gate-length cell count made even so a grid plane sits at z = L_g/2",
+          "h_working_nm": 1.0,
+          "h_levels_nm": [
+            1.5,
+            1.0,
+            0.6666666666666666
+          ],
+          "h_ratio": 1.5,
+          "memory_cap_GB": 8,
+          "note": "h is the target cell size per interval (n = ceil(L/h) equal cells)"
+        },
+        "solver": {
+          "newton": {
+            "absolute_error": 1.0,
+            "relative_error": 1e-10,
+            "maximum_iterations": 60
+          },
+          "update": "log_damp",
+          "bias_step_max_V": 0.25,
+          "tight_recheck": {
+            "absolute_error": 1e-14,
+            "relative_error": 1e-13,
+            "applies_to": [
+              "baseline",
+              "V1 dP=+1 at the working mesh"
+            ],
+            "role": "informational, not a criterion; a nonconvergence is reported as a status"
+          }
+        },
+        "observable": {
+          "psi_eff": "psi_eff = s Ut ln( (1/A) sum_nodes w_i exp(s psi_i / Ut) ) over the silicon nodes of the plane z = L_g/2, w_i = dual (trapezoid) area from the grid, A = sum w_i; s = +1 (n device); Ut = kT/q at 300 K",
+          "vg_read_V": 0.0,
+          "gate_dirichlet": "psi_gate = Vg + phi_i - phi_m_gate",
+          "trim_dirichlet": "psi_trim = phi_i - phi_m_trim + dV_trim",
+          "dV_trim_baseline_V": 0.0,
+          "dvth_3d": "Vg* - Vg_read where Vg* solves psi_eff(Vg*; perturbation) = psi_eff(Vg_read; 0) at the same mesh",
+          "root_finder": {
+            "method": "secant",
+            "start": "Vg_a = Vg_read; Vg_b = Vg_a - (psi_eff(Vg_a) - target)/1.0",
+            "max_iterations": 15,
+            "residual_V": 1e-06,
+            "on_failure": "ROOT_NOT_CONVERGED, value null, counted not passed"
+          },
+          "alpha_g_3d": {
+            "definition": "d psi_eff / d Vg at Vg_read by central difference",
+            "step_V": 0.01
+          }
+        },
+        "pass_rule": {
+          "g3": "|dVth_3D - dVth_ref| <= max(1 mV, 5 % |dVth_ref|)",
+          "tolerances_not_loosened": true
+        },
+        "preconditions": {
+          "W1": {
+            "rule": "dP = 0 gives |dVth_3D| <= 1e-6 V",
+            "how": "root finder run with zero perturbation (and with dV_trim = 0)"
+          },
+          "W2": {
+            "rule": "|dVth_3D(+1 uC/cm^2; h=1.0) - dVth_3D(+1 uC/cm^2; h=1.0/1.5)| <= 1 mV",
+            "gci": "Roache GCI over h = 1.5, 1.0, 0.6667 (r = 1.5, Fs = 1.25) reported; status 'nonconverged' if not monotone/asymptotic; informational"
+          },
+          "W3": {
+            "rule": "dVth_3D(dP>0) < 0 and dVth_3D(dP<0) > 0 for the n device, at all V1 levels; all points converged (a gap is NOT_EVALUATED, counted not passed)"
+          }
+        },
+        "variants": {
+          "V1": {
+            "geometry": "V1",
+            "trim_wf_V": 4.15,
+            "core_levels_uC_cm2": [
+              -1.0,
+              -0.5,
+              0.5,
+              1.0
+            ],
+            "info_levels_uC_cm2": [
+              -2.0,
+              2.0
+            ],
+            "V1-A": {
+              "reference": "dVth_E07map = K_Vth[n,trim_n] * dP, from vtrim.experiments.e07.build_mapping() (F1, fixture)",
+              "K_Vth_n_trim_n_V_m2_per_C": -0.73705399,
+              "alpha_g_F1": 0.97875356,
+              "rule": "pass_rule.g3 at all four core levels, at the working mesh h = 1.0",
+              "verdict": "MET iff W1, W2, W3 and V1-A pass",
+              "fail_consequence": "the E07 wall map is replaced for V1 by a 3D large-signal lookup (reported, not tuned)"
+            },
+            "V1-B": "the +-2 levels reported with their own verdict, not required",
+            "unit_conversion": "1 uC/cm^2 = 1e-2 C/m^2"
+          },
+          "B1": {
+            "geometry": "B1",
+            "trim_wf_V": null,
+            "observable": "alpha_g_3d at the working mesh h = 1.0",
+            "reference_alpha_g_F1": 1.0,
+            "reference_note": "F1 B1 (passive SiO2 wall, no grounded neighbour conductor) gives alpha_g = 1.0 exactly: all non-gate boundaries are insulating, the cross-section floats to the gate potential; the 3D geometry has grounded source/drain and a finite length, so a deviation is expected and is the quantity of interest",
+            "rule": "|alpha_g_3d - alpha_g_F1| <= max(0.02, 5 % alpha_g_F1)",
+            "status": "informational for the wall geometry penalty; no trim claim"
+          },
+          "B2": {
+            "geometry": "B2 (V1 geometry, film linear, P = 0)",
+            "trim_wf_V": 4.5,
+            "matched_comparison_wf_V": 4.15,
+            "matched_comparison": "not run unless time permits; reported separately",
+            "dV_trim_levels_V": [
+              -0.5,
+              -0.25,
+              0.25,
+              0.5
+            ],
+            "reference": "dVth_ref = -(d psi/d V_trim)_F1 / alpha_g_F1 * dV_trim, F1 linear coupling from the same V1 cross-section solve (trim_n = 1 V, others 0)",
+            "dpsi_dVtrim_F1": 0.020721246565073424,
+            "alpha_g_F1": 0.9787535596401997,
+            "rule": "pass_rule.g3 at the four levels at h = 1.0",
+            "verdict": "MET iff W1, W2 (using dV_trim = +0.5 V as the W2 level for B2) and the B2 rule pass; W3 sign: dVth(dV>0) < 0 and dVth(dV<0) > 0"
+          }
+        },
+        "time_and_memory": {
+          "stay_under_GB": 8,
+          "note": "64k nodes is about 45 s and 1.8 GB per solve on the laptop; the finest level here is about 30k nodes"
+        },
+        "references": {
+          "f1_source": "vtrim.experiments.e07.build_mapping() and F1FiniteVolumeBackend grid at subdivisions 16, computed on main f6f6b31 before any 3D pilot run (F1 only, no 3D number involved)"
+        }
+      }
+    },
+    "config_sha256": "d4389c08f00d8c12e84cd3657ba6a5195727afc2f1c374bc09d1ede2d19c8518",
+    "run_env": {
+      "python": "3.12.13",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "machine": "x86_64",
+      "cpu_count": 8,
+      "backends": {
+        "gmsh": {
+          "available": true,
+          "version": "4.15.2"
+        },
+        "devsim": {
+          "available": true,
+          "version": "2.12.0"
+        }
+      },
+      "numpy": "2.5.5"
+    },
+    "pilot_config_file_sha256": "46528c6202e7a2c9e6e5524c4617c381e66727ae73f4ef9d5320baa5651edf40"
+  }
+}
