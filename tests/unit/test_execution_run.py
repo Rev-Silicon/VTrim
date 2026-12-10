@@ -23,6 +23,7 @@ from vtrim.execution.executor import (
     JobUnavailable,
     ProcessExecutor,
     SerialExecutor,
+    TargetOutput,
     select_executor,
 )
 from vtrim.execution.loading import validate
@@ -279,6 +280,38 @@ def test_run_samples_use_per_sample_seeds(monkeypatch: pytest.MonkeyPatch, tmp_p
         for i in range(3)
     ]
     assert seeds == [sample_seed(42, i) for i in range(3)]
+
+
+def test_run_partial_hint_rolls_up_to_partial_with_notes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _patch_exp(monkeypatch, "ok_target")
+
+    def hinted(i: dict[str, Any], s: int, runtime: Any = None) -> TargetOutput:
+        return TargetOutput(
+            {"v": 1.0},
+            {},
+            (),
+            {"run_status_hint": "partial", "partial_reason": "2 checks vacuous"},
+        )
+
+    monkeypatch.setattr(f"{M}.ok_target", hinted)
+    rc, m, _ = _run(tmp_path)
+    assert m.status is RunStatus.PARTIAL and rc == 1
+    assert m.metrics == {"v": 1.0} and m.sample_count_completed == 1
+    assert m.warnings == ["E99-s000000: partial: 2 checks vacuous"]
+
+
+def test_run_without_hint_or_with_other_hint_stays_passed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _patch_exp(monkeypatch, "ok_target")
+    monkeypatch.setattr(
+        f"{M}.ok_target",
+        lambda i, s, runtime=None: TargetOutput({"v": 1.0}, {}, (), {"run_status_hint": "other"}),
+    )
+    rc, m, _ = _run(tmp_path)
+    assert m.status is RunStatus.PASSED and rc == 0 and not m.warnings
 
 
 def test_run_failed_job_is_partial_and_retained(

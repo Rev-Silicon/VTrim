@@ -1,8 +1,8 @@
 """Summarise the F1 K-map and the latest E07/E08 development runs of one profile (F1 fixture).
 
-Usage: ``uv run python scripts/gate_stack_compare.py LABEL E07_PROFILE E08_PROFILE OUT.json``.
+Usage: ``uv run python scripts/gate_stack_compare.py LABEL E07_RUN_ID E08_RUN_ID OUT.json``.
 Reads the K-map from ``vtrim.experiments.e07.build_mapping`` (current code) and the aggregate
-metrics from the newest ``results/E07-*``/``E08-*`` manifests of the named profile. Missing
+metrics from the manifests of the two given run ids. Missing
 values are null. Development evidence only; F1-informed F0 fixture, unvalidated mapping.
 """
 
@@ -20,13 +20,13 @@ from vtrim.experiments import e07
 UC_PER_CM2 = 1e-2  # C/m^2 per uC/cm^2
 
 
-def _manifest(prefix: str, profile: str) -> dict | None:  # type: ignore[type-arg]
-    best = None
-    for p in sorted(glob.glob(f"results/{prefix}-*/manifest.json")):
-        m = json.loads(Path(p).read_text("utf-8"))
-        if (m.get("profile") or {}).get("name") == profile:
-            best = m
-    return best
+def _manifest(prefix: str, run_id: str) -> dict | None:  # type: ignore[type-arg]
+    """Manifest of one explicit run id (never picked by profile name)."""
+    path = Path("results") / run_id / "manifest.json"
+    if not run_id.startswith(prefix + "-") or not path.exists():
+        return None
+    m = json.loads(path.read_text("utf-8"))
+    return m if isinstance(m, dict) else None
 
 
 def main(label: str, p7: str, p8: str, out: str) -> None:

@@ -59,6 +59,13 @@ parameters:
   source: 'registry: cfet.logic_eot.kola2025 (doi:10.3390/nano15171306; Table 1); hfo2.relative_permittivity.gaskins2017 (doi:10.1149/2.0091710jss; Table II)'
   uncertainty: null
   applicability: 'Sum of assumed 0.35 nm SiO2 and the HfO2 thickness calculated from EOT. Recompute for every sweep.'
+- parameter_id: b1.logic_interlayer_thickness
+  value: 3.5e-10
+  unit: m
+  classification: assumed
+  source: 'assumption A-064 (SiO2 interlayer inside the 2.337 nm physical thickness; no registry evidence)'
+  uncertainty: null
+  applicability: 'SiO2 interlayer (IL) inside logic_dielectric_physical_thickness, adjacent to the channel; the HfO2 thickness is that total minus this value. Changing it changes the physical thickness and the EOT split. A-064.'
 - parameter_id: b1.inter_tier_spacing
   value: 2.5674358974358973e-08
   unit: m

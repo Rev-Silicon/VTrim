@@ -106,8 +106,8 @@ def test_parameter_counts_pinned() -> None:
 
     params = _all_params()
     counts = Counter(p["classification"] for p in params)
-    assert len(params) == 70
-    assert counts["assumed"] == 57 and counts["derived"] == 10 and counts["literature"] == 2
+    assert len(params) == 75
+    assert counts["assumed"] == 62 and counts["derived"] == 10 and counts["literature"] == 2
     assert counts["unresolved"] == 1  # the stand-alone hzo.switching_time_constant
 
 

@@ -6,9 +6,8 @@ derived physical thickness (``<id>.logic_dielectric_physical_thickness``) that i
 that two-layer stack from the files, so the geometry keeps the same physical thickness and the
 same EOT as the config:
 
-    t_il   : SiO2 interlayer thickness, parsed from the ``applicability`` text of the physical
-             thickness parameter ("assumed 0.35 nm SiO2 ...") -- the only place the config
-             records it (classification assumed; ASSUMPTIONS A-064);
+    t_il   : SiO2 interlayer thickness, ``<id>.logic_interlayer_thickness`` (classification
+             assumed; ASSUMPTIONS A-064);
     t_hf   = t_phys - t_il;
     EOT    = t_il * (3.9 / eps_sio2) + t_hf * (3.9 / eps_hfo2),  reference eps 3.9 (SiO2).
 
@@ -19,7 +18,6 @@ Units SI (m); permittivities relative. Fidelity: F1 electrostatic geometry input
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,7 +27,6 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SIO2_REFERENCE_EPS = 3.9  # definition of the equivalent oxide thickness
 EOT_RTOL = 1e-6
-_IL_RE = re.compile(r"assumed\s+([0-9.]+)\s*nm\s+SiO2", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -75,10 +72,7 @@ def gate_stack(
     pre = device_id.lower() + "."
     phys = par[pre + "logic_dielectric_physical_thickness"]
     eot = float(par[pre + "logic_dielectric_eot"]["value"])
-    match = _IL_RE.search(str(phys.get("applicability", "")))
-    if match is None:
-        raise ValueError(f"{device_id}: no 'assumed <x> nm SiO2' interlayer in the config text")
-    t_il = float(match.group(1)) * 1e-9
+    t_il = float(par[pre + "logic_interlayer_thickness"]["value"])
     t_phys = float(phys["value"])
     stack = GateStack(
         t_il,

@@ -10,7 +10,7 @@ Status: Tier 2 (changes F1 geometry and the numbers of E01, E03, E07 to E10). Fi
 | --- | --- | --- | --- |
 | EOT | 0.66 nm | `<id>.logic_dielectric_eot` (registry `cfet.logic_eot.kola2025`) | assumed |
 | Physical thickness | 2.337179 nm | `<id>.logic_dielectric_physical_thickness` | derived |
-| SiO2 interlayer (IL) | 0.35 nm | only in the `applicability` text of the physical thickness ("assumed 0.35 nm SiO2") | assumed |
+| SiO2 interlayer (IL) | 0.35 nm | `<id>.logic_interlayer_thickness` (added by this PR; before it was only in the applicability text of the physical thickness) | assumed |
 | HfO2 thickness | 1.987179 nm = 2.337179 - 0.35 | derived here | derived |
 | eps_r HfO2 / SiO2 | 25 / 3.9 | `configs/materials/{hfo2,sio2}.yaml` | assumed / literature |
 
@@ -90,7 +90,7 @@ The M1 table keeps its own z-y stack (IL 1.0 nm, HZO 3.0 nm, 1.5 nm no-film SiO2
 
 ## 5. Limitations
 
-- The 0.35 nm IL is assumed (A-064): the config states it only in prose and the registry entry gives EOT only. It is parsed from that prose (a missing phrase raises).
+- The 0.35 nm IL is assumed (A-064): it is the config parameter `<id>.logic_interlayer_thickness` (no registry entry; the registry gives EOT only).
 - The IL permittivity follows `configs/materials/sio2.yaml`; sweeping `eps_r_sio2` in E01/E03 moves the IL and the isolation oxide together.
 - HfO2 permittivity 25 at 2 nm is a bulk value; ultrathin values are process dependent (config note).
 - The IL conforms around the channel on every gate-facing side; interface charge, dipoles, the IL in the wall and the metal-dielectric work-function stack are not modelled.

@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from vtrim.core.results import Fidelity
-from vtrim.experiments import e01, e03, e07, e08, e09, e10
+from vtrim.experiments import e01, e02, e03, e07, e08, e09, e10
 
 
 @dataclass(frozen=True)
@@ -53,7 +53,35 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             ),
         ),
         ExperimentSpec(
-            "E02", "FE model", "Major/minor loops, pulse state trace, parameter source", "B"
+            "E02",
+            "FE model",
+            "Major/minor loops, pulse state trace, parameter source",
+            "B",
+            "vtrim.experiments.e02:run",
+            is_fixture=True,
+            notes=(
+                "E02 is an F0 fixture: relay model on the configured HZO Ec+, Ec-, Ps, thickness "
+                "and kinetics sets, all assumed (H-10, Q-FE-05); uniform film field V / t_FE, no "
+                "depolarization; not experiment evidence",
+                "E02 switching kinetics: sets A (Merz/KAI) and B (inferred NLS form, no "
+                "distribution width) are separate scenarios, never mixed; extrapolation flagged",
+                "E02 property checks (metrics check.*) fail the job when one fails; a run with a "
+                "vacuous check is PARTIAL (not exercised, no verdict); a check that "
+                "needs set A is None (unavailable) when only set B is selected",
+            ),
+            sweepable=e02.SWEEPABLE,
+            parameter_sources=(
+                "hzo.coercive_field_positive",
+                "hzo.coercive_field_negative",
+                "hzo.saturation_polarization",
+                "hzo.thickness_nominal",
+                "hzo.switching_kinetics.alessandri2018_merz.tau_inf",
+                "hzo.switching_kinetics.alessandri2018_merz.activation_field",
+                "hzo.switching_kinetics.alessandri2018_merz.field_exponent",
+                "hzo.switching_kinetics.alessandri2018_merz.stretch_exponent",
+                "hzo.switching_kinetics.kondratyuk2022_lorentzian_nls.t_inf",
+                "hzo.switching_kinetics.kondratyuk2022_lorentzian_nls.field_scale",
+            ),
         ),
         ExperimentSpec(
             "E03",
