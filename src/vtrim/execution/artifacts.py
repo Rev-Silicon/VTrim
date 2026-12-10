@@ -55,6 +55,14 @@ def read_manifest(path: Path) -> RunManifest:
     return RunManifest.model_validate_json(path.read_text(encoding="utf-8"))
 
 
+def profile_sha256(experiment_id: str, config_sha256: str | None, overrides: dict[str, Any]) -> str:
+    """Hash of the inputs a run profile stands for (canonical JSON, sorted keys)."""
+    doc = {"experiment_id": experiment_id, "config_sha256": config_sha256, "overrides": overrides}
+    return hashlib.sha256(
+        json.dumps(doc, sort_keys=True, allow_nan=False, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
+
 def utc_now_iso() -> str:
     """Wall-clock timestamp for ``created_utc`` and events; L3 is the only place that reads it."""
     return datetime.now(UTC).isoformat()

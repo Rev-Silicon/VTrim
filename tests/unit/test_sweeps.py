@@ -71,14 +71,59 @@ def test_registry_declares_units() -> None:
 
 def test_unknown_key_is_usage_error_and_runs_nothing(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    assert main(["--results-dir", str(out), "run", "E07", "--set", "bogus=1"]) == 2
-    assert main(["--results-dir", str(out), "run", "E06", "--set", "tol_frac=1"]) == 2
+    assert (
+        main(
+            [
+                "--results-dir",
+                str(out),
+                "run",
+                "E07",
+                "--purpose",
+                "development",
+                "--profile",
+                "test",
+                "--set",
+                "bogus=1",
+            ]
+        )
+        == 2
+    )
+    assert (
+        main(
+            [
+                "--results-dir",
+                str(out),
+                "run",
+                "E06",
+                "--purpose",
+                "development",
+                "--profile",
+                "test",
+                "--set",
+                "tol_frac=1",
+            ]
+        )
+        == 2
+    )
     assert not out.exists() or not list(out.glob("*/manifest.json"))
 
 
 def test_e07_set_is_recorded_and_changes_the_run(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    assert main(["--results-dir", str(out), "run", "E07", "--set", "tol_frac=0.08"]) in (0, 1)
+    assert main(
+        [
+            "--results-dir",
+            str(out),
+            "run",
+            "E07",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+            "--set",
+            "tol_frac=0.08",
+        ]
+    ) in (0, 1)
     ((m, cfg),) = _runs(out)
     assert cfg["overrides"] == {"tol_frac": {"value": 0.08, "unit": "1"}}
     assert "sweep" not in cfg
@@ -89,7 +134,20 @@ def test_e07_set_is_recorded_and_changes_the_run(tmp_path: Path) -> None:
 
 def test_e07_sweep_makes_one_run_per_point(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    main(["--results-dir", str(out), "run", "E07", "--sweep", "sigma_mm_frac=0.1:0.5:3"])
+    main(
+        [
+            "--results-dir",
+            str(out),
+            "run",
+            "E07",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+            "--sweep",
+            "sigma_mm_frac=0.1:0.5:3",
+        ]
+    )
     runs = _runs(out)
     assert len(runs) == 3
     vals = sorted(cfg["overrides"]["sigma_mm_frac"]["value"] for _, cfg in runs)
@@ -101,7 +159,20 @@ def test_e07_sweep_makes_one_run_per_point(tmp_path: Path) -> None:
 
 def test_e07_invalid_value_fails_the_job_not_silently(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    rc = main(["--results-dir", str(out), "run", "E07", "--set", "tol_frac=0"])
+    rc = main(
+        [
+            "--results-dir",
+            str(out),
+            "run",
+            "E07",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+            "--set",
+            "tol_frac=0",
+        ]
+    )
     ((m, _),) = _runs(out)
     assert rc == 1 and m.status is RunStatus.FAILED
     assert m.metrics["agg.abs_final_offset_V.mean"] is None  # null, never zero
@@ -109,14 +180,16 @@ def test_e07_invalid_value_fails_the_job_not_silently(tmp_path: Path) -> None:
 
 def test_e07_default_run_has_no_overrides(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    main(["--results-dir", str(out), "run", "E07"])
+    main(["--results-dir", str(out), "run", "E07", "--purpose", "development", "--profile", "test"])
     ((_, cfg),) = _runs(out)
     assert "overrides" not in cfg
 
 
 def test_e01_run_reports_capacitance_mesh_study(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    rc = main(["--results-dir", str(out), "run", "E01"])
+    rc = main(
+        ["--results-dir", str(out), "run", "E01", "--purpose", "development", "--profile", "test"]
+    )
     ((m, _),) = _runs(out)
     assert rc == 0 and m.status is RunStatus.PASSED
     assert m.model_fidelity is Fidelity.F1_ELECTROSTATIC and m.is_fixture
@@ -132,7 +205,20 @@ def test_e01_run_reports_capacitance_mesh_study(tmp_path: Path) -> None:
 
 def test_e01_eps_sweep_changes_capacitance(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    main(["--results-dir", str(out), "run", "E01", "--sweep", "eps_r_hfo2=15:25:2"])
+    main(
+        [
+            "--results-dir",
+            str(out),
+            "run",
+            "E01",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+            "--sweep",
+            "eps_r_hfo2=15:25:2",
+        ]
+    )
     runs = _runs(out)
     caps = {
         cfg["overrides"]["eps_r_hfo2"]["value"]: m.metrics["gate_capacitance_F_per_m"]
@@ -144,7 +230,9 @@ def test_e01_eps_sweep_changes_capacitance(tmp_path: Path) -> None:
 
 def test_e03_run_reports_k_with_gci_gate(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    rc = main(["--results-dir", str(out), "run", "E03"])
+    rc = main(
+        ["--results-dir", str(out), "run", "E03", "--purpose", "development", "--profile", "test"]
+    )
     ((m, _),) = _runs(out)
     assert rc == 0 and m.status is RunStatus.PASSED
     assert m.model_fidelity is Fidelity.F1_ELECTROSTATIC and m.is_fixture
@@ -205,6 +293,17 @@ def test_e01_gate_failure_nulls_capacitance(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_e01_manifest_records_parameter_sources(tmp_path: Path) -> None:
-    main(["--results-dir", str(tmp_path / "o"), "run", "E01"])
+    main(
+        [
+            "--results-dir",
+            str(tmp_path / "o"),
+            "run",
+            "E01",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+        ]
+    )
     ((m, _),) = _runs(tmp_path / "o")
     assert "hzo.relative_permittivity" in m.parameter_sources

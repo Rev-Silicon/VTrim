@@ -16,7 +16,7 @@ model: sonnet
 - Pick sample sizes in stages: **20 smoke → 100 exploratory → ≥1,000 final** if runtime permits. Estimate runtime from the smoke run first.
 
 ### Run
-- Use `uv run vtrim run EXX --seed N`. Never hand-edit results or copy numbers from a notebook.
+- Use `uv run vtrim run EXX --purpose <development|preliminary|production|validation|demo> --profile NAME --seed N` (`production` also needs `--production-approval REF`, the lead's recorded go-ahead). Never hand-edit results or copy numbers from a notebook.
 - Pair samples: identical seed streams across device variants, with global and local variation per the covariance spec in `docs/VALIDATION.md`.
 - Keep failed, timed-out and nonconverged samples. They count.
 

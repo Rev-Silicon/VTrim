@@ -21,7 +21,10 @@ st.caption("Simulation prototype. Every number below comes from a run manifest."
 
 manifests = sorted(RESULTS.glob("*/manifest.json"))
 if not manifests:
-    st.info("No runs yet. Use `uv run vtrim run E01` once pipelines are implemented.")
+    st.info(
+        "No runs yet. Use `uv run vtrim run E01 --purpose demo --profile NAME` "
+        "once pipelines are implemented."
+    )
 for path in manifests:
     m = read_manifest(path)
     with st.expander(f"{m.run_id}: {m.status.value} ({m.model_fidelity.value})"):
