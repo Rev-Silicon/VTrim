@@ -118,7 +118,7 @@ LABELS = {
     "min_relays": "MIN_RELAYS = 20 is a floor below which checks are vacuous, not proof that "
     "20 or more relays resolve the partial-state distribution",
     "vacuous_checks": "checks not exercised; no property verdict for these (listed in "
-    "data.checks_vacuous)",
+    "data.checks_vacuous; such a run is reported partial, not passed)",
     "check_population": "NLS-mode checks use a fixture spread CHECK_ETA_SIGMA = 0.1 (lognormal "
     "sigma of the local-field factor eta), not a physical value",
     "set_a_thickness": "set A was fitted on 8 nm (W/HZO/W); it is applied at the configured "
@@ -735,11 +735,19 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
     metrics["checks_passed"] = float(sum(ran))
     metrics["checks_vacuous"] = float(len(vacuous))
     metrics["checks_unavailable"] = float(len(checks) - len(ran) - len(vacuous))
+    status_hint: dict[str, Any] = {}
+    if vacuous:  # no verdict for these checks: the run must not read as a clean pass
+        status_hint = {
+            "run_status_hint": "partial",
+            "partial_reason": f"{len(vacuous)} property checks vacuous (not exercised): "
+            + ", ".join(sorted(vacuous)),
+        }
     return TargetOutput(
         metrics,
         artifacts,
         tuple(failed),
         {
+            **status_hint,
             "checks_vacuous": sorted(vacuous),
             "labels": LABELS,
             "inputs": {k: v for k, v in p.items()},
