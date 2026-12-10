@@ -168,8 +168,8 @@ Priorities, in order: **physical accuracy, scientific validity, numerical verifi
 | E01 | Electrostatic field and capacitance on CFET cross-sections, with mesh study | F1 solver and fixtures; sourced geometry pending |
 | E02 | Ferroelectric state from pulse history | F0 relay model |
 | E03 | Coupling matrix K and its mapping to ΔVth | K on fixture; mapping built, unvalidated (#42); G3 not met (#52) |
-| E04 | Transistor characteristics with trim shift | `vtrim run E04`: ASAP7 RVT card on BSIM-CMG OSDI, trim via `DELVTRAND` (A-063, Q-CIR-01 answered), Vth/Ion/Ioff vs signed shift with per-metric status; level-1 path kept as option `card=level1` (F0). F1 predictive-PDK card, relative only; skips without ngspice/OSDI/cards |
-| E05 | Inverter reference circuit | `vtrim run E05`: ASAP7 inverter with per-device signed Vth offsets (n, p, both), switching point and delay at an assumed load, per-metric status; delays carry the capmod caveat. F1 predictive-PDK card, relative only. The `CircuitBackend` adapter with level-1 cards is unchanged (F0) |
+| E04 | Transistor characteristics with trim shift | `vtrim run E04 --purpose development --profile NAME`: ASAP7 RVT card on BSIM-CMG OSDI, trim via `DELVTRAND` (A-063, Q-CIR-01 answered), Vth/Ion/Ioff vs signed shift with per-metric status; level-1 path kept as option `card=level1` (F0). F1 predictive-PDK card, relative only; skips without ngspice/OSDI/cards |
+| E05 | Inverter reference circuit | `vtrim run E05 --purpose development --profile NAME`: ASAP7 inverter with per-device signed Vth offsets (n, p, both), switching point and delay at an assumed load, per-metric status; delays carry the capmod caveat. F1 predictive-PDK card, relative only. The `CircuitBackend` adapter with level-1 cards is unchanged (F0) |
 | E06 | StrongARM offset measurement | F0 fixture |
 | E07 | Closed-loop calibration under a pulse budget | built, F0 fixture plant (#46) |
 | E08 | Paired Monte Carlo across variants | built (#57; F0 fixture, unvalidated_mapping, development runs only) |

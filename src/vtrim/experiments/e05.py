@@ -106,11 +106,11 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
                 dp = t if case in ("p", "both") else 0.0
                 n = asap7.Device(1, dn, nfin=nfin)
                 p = asap7.Device(-1, dp, nfin=nfin)
-                dc = asap7.inverter_dc(runtime, assets, work, n, p, mode, vdd_V=vdd)  # type: ignore[arg-type]
+                dc = asap7.inverter_dc(runtime, assets, work, n, p, mode, vdd_V=vdd)
                 if load is not None:
                     tr = asap7.inverter_tran(
                         runtime, assets, work, n, p, mode, load_F=load, vdd_V=vdd
-                    )  # type: ignore[arg-type]
+                    )
                 else:
                     tr = asap7.InverterResult(SimStatus.UNAVAILABLE, "load_F not supplied")
                 res = {
@@ -148,14 +148,14 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
                 failed.append(f"{k}: {st}")  # unavailable = load not supplied or derived value
         # slope of the switching point vs the shift, per case (V/V)
         for case in CASES:
-            pts = [
-                (t, metrics[f"dvm_V.{case}.{_label(t)}"])
-                for t in shifts
-                if metrics[f"dvm_V.{case}.{_label(t)}"] is not None
-            ]
+            pts: list[tuple[float, float]] = []
+            for t in shifts:
+                dv = metrics[f"dvm_V.{case}.{_label(t)}"]
+                if dv is not None:
+                    pts.append((t, dv))
             if len(pts) >= 3:
                 x = np.array([a for a, _ in pts])
-                y = np.array([float(b) for _, b in pts])  # type: ignore[arg-type]
+                y = np.array([b for _, b in pts])
                 metrics[f"dvm_slope.{case}"] = float(np.polyfit(x, y, 1)[0])
                 status[f"dvm_slope.{case}"] = "ok"
             else:

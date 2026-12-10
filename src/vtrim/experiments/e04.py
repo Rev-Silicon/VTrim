@@ -116,7 +116,6 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
         work = Path(tmp)
         for pol, pn in ((1, "n"), (-1, "p")):
             base: dict[str, float | None] = {}
-            vths: list[tuple[float, float]] = []
             for t in shifts:
                 lbl = _label(t)
                 key = f"{pn}.{lbl}"
@@ -126,8 +125,8 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
                 if card == "asap7":
                     assert assets is not None
                     dev = asap7.Device(pol, dvth_V=t, nfin=1)
-                    lin = asap7.id_vg(runtime, assets, work, dev, mode, vds_V=asap7.VDS_LIN_V)  # type: ignore[arg-type]
-                    sat = asap7.id_vg(runtime, assets, work, dev, mode, vds_V=vdd, stop_V=vdd)  # type: ignore[arg-type]
+                    lin = asap7.id_vg(runtime, assets, work, dev, mode, vds_V=asap7.VDS_LIN_V)
+                    sat = asap7.id_vg(runtime, assets, work, dev, mode, vds_V=vdd, stop_V=vdd)
                     vth = asap7.signed_vth(lin, dev)
                     s_lin, s_sat = lin.status, sat.status
                     ion = ioff = None
@@ -164,32 +163,30 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
                     )
                 if t == 0.0:
                     base = dict(vals)
-                if vth is not None:
-                    vths.append((t, vth))
                 rows[key] = {"requested_dvth_V": t, **vals}
             for t in shifts:
                 key = f"{pn}.{_label(t)}"
                 for name, rel, b in (("vth_V", "dvth_V", base.get("vth_V")),):
-                    v = metrics[f"{name}.{key}"]
-                    metrics[f"{rel}.{key}"] = None if v is None or b is None else v - b
+                    val_ = metrics[f"{name}.{key}"]
+                    metrics[f"{rel}.{key}"] = None if val_ is None or b is None else val_ - b
                     status[f"{rel}.{key}"] = (
                         "ok" if metrics[f"{rel}.{key}"] is not None else "unavailable"
                     )
                 for name, rel in (("ion_A", "ion_rel"), ("ioff_A", "ioff_rel")):
-                    v, b = metrics[f"{name}.{key}"], base.get(name)
-                    metrics[f"{rel}.{key}"] = None if v is None or not b else v / b
+                    val_, b = metrics[f"{name}.{key}"], base.get(name)
+                    metrics[f"{rel}.{key}"] = None if val_ is None or not b else val_ / b
                     status[f"{rel}.{key}"] = (
                         "ok" if metrics[f"{rel}.{key}"] is not None else "unavailable"
                     )
             pts = [(t, metrics[f"dvth_V.{pn}.{_label(t)}"]) for t in shifts]
             good = [(t, d) for t, d in pts if d is not None]
             if len(good) >= 3:
-                x = np.array([g[0] for g in good])
-                y = np.array([g[1] for g in good])
-                slope, icpt = np.polyfit(x, y, 1)
-                res = y - (slope * x + icpt)
+                xs = np.array([g[0] for g in good])
+                ys = np.array([g[1] for g in good])
+                slope, icpt = np.polyfit(xs, ys, 1)
+                resid = ys - (slope * xs + icpt)
                 metrics[f"dvth_slope.{pn}"] = float(slope)
-                metrics[f"dvth_max_residual_V.{pn}"] = float(np.max(np.abs(res)))
+                metrics[f"dvth_max_residual_V.{pn}"] = float(np.max(np.abs(resid)))
                 status[f"dvth_slope.{pn}"] = status[f"dvth_max_residual_V.{pn}"] = "ok"
             else:
                 for k in (f"dvth_slope.{pn}", f"dvth_max_residual_V.{pn}"):

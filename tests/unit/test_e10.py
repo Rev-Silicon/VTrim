@@ -131,4 +131,10 @@ def test_aggregate_factor_with_expectation_at_30_pairs() -> None:
 def test_registry_entry() -> None:
     spec = EXPERIMENTS["E10"]
     assert spec.target == "vtrim.experiments.e10:run" and spec.is_fixture
-    assert set(spec.sweepable) == {"mapping", "pulse_width_s", "devices_per_die"}
+    assert set(spec.sweepable) == {
+        "mapping",
+        "pulse_width_s",
+        "devices_per_die",
+        "inv_load_F",
+        "inv_vdd_V",
+    }
