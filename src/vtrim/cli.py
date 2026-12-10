@@ -23,6 +23,13 @@ from vtrim.execution.environment import capture_environment, python_ok
 from vtrim.execution.executor import JobSpec, ProcessExecutor, resolve_target, select_executor
 from vtrim.execution.loading import config_sha256
 from vtrim.execution.probes import ProbeResult, run_probes
+from vtrim.execution.reproduce import (
+    CannotReproduce,
+    compare_runs,
+    environment_drift,
+    load_original,
+    run_dir_of,
+)
 from vtrim.execution.rundir import RunDirectory
 from vtrim.execution.runtime import simulator_runtime
 from vtrim.execution.seeds import sample_seed
@@ -183,7 +190,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     codes = []
     for i, point in enumerate(points):
         info = None if sweep is None else {**sweep, "point_index": i}
-        codes.append(_run_point(args, exp, rc, runtime, point, info))
+        codes.append(_run_point(args, exp, rc, runtime, point, info)[0])
     return max(codes, key=lambda c: (c != 0, c))
 
 
@@ -194,7 +201,8 @@ def _run_point(
     runtime: SimulatorRuntime,
     overrides: dict[str, float | str],
     sweep: dict[str, Any] | None,
-) -> int:
+) -> tuple[int, Path | None]:
+    """Run one grid point; returns (exit code, run directory or None if it was never created)."""
     cfg = (
         Path(args.config)
         if args.config
@@ -219,8 +227,10 @@ def _run_point(
     )
     results_dir = rc.results_dir.value
     assert isinstance(results_dir, Path)
+    run_path: Path | None = None
     try:
         with RunDirectory.create(results_dir, manifest) as run:
+            run_path = run.path
             experiment_config: dict[str, Any] = {"name": cfg.name, "sha256": manifest.config_sha256}
             if overrides:
                 experiment_config["overrides"] = {
@@ -244,9 +254,9 @@ def _run_point(
             )  # fmt: skip
     except Exception as exc:  # RunDirectory already wrote a failed manifest with the error
         print(f"{exp.experiment_id}: run crashed: {type(exc).__name__}: {exc}", file=sys.stderr)
-        return 1
+        return 1, run_path
     print(f"{exp.experiment_id}: status={final.status.value} manifest={run.path / 'manifest.json'}")
-    return {RunStatus.PASSED: 0, RunStatus.UNAVAILABLE: 3}.get(final.status, 1)
+    return {RunStatus.PASSED: 0, RunStatus.UNAVAILABLE: 3}.get(final.status, 1), run_path
 
 
 def _roll_up(ok: int, unavailable: int, total: int) -> RunStatus:
@@ -325,14 +335,81 @@ def _run_jobs(
     return run.finish(status, metrics=metrics or None, warnings=failed, sample_count_completed=done)
 
 
+def _cannot(reason: str) -> int:
+    print(f"cannot reproduce: {reason}", file=sys.stderr)
+    return 2
+
+
 def cmd_reproduce(args: argparse.Namespace) -> int:
-    m = read_manifest(Path(args.manifest))
+    """Re-run a finished run from its recorded inputs and compare. Exit 0 identical, 1 differs,
+    2 cannot reproduce (the reason is printed). Nothing missing is replaced by a default."""
+    try:
+        orig = load_original(run_dir_of(Path(args.run_dir)))
+    except CannotReproduce as exc:
+        return _cannot(str(exc))
+    m = orig.manifest
+    exp = EXPERIMENTS.get(m.experiment_id)
+    if exp is None:
+        return _cannot(f"unknown experiment {m.experiment_id!r}; see `vtrim list`")
+    if exp.target is None:
+        return _cannot(f"{exp.experiment_id} has no pipeline in this checkout")
     print(
-        f"manifest {m.run_id}: experiment={m.experiment_id} status={m.status.value} "
-        f"commit={m.git_commit} seed={m.seed}"
+        f"original {m.run_id}: experiment={m.experiment_id} status={m.status.value} "
+        f"seed={orig.seed} samples={orig.samples} commit={m.git_commit} dirty={m.git_dirty}"
     )
-    print("reproduce: not implemented yet", file=sys.stderr)
-    return 3
+    if orig.sweep_point is not None:
+        print(f"  note: original was sweep point {orig.sweep_point}; replayed as a single run")
+    try:
+        axes = parse_axes(
+            [f"{k}={v}" for k, v in orig.overrides.items()], [], exp.sweepable, exp.experiment_id
+        )
+        recorded_units = json.loads((orig.run_dir / "config.json").read_text(encoding="utf-8"))
+        for k, item in recorded_units["experiment_config"].get("overrides", {}).items():
+            if item["unit"] != exp.sweepable[k]:
+                raise SweepError(f"override {k!r}: unit {item['unit']!r} != {exp.sweepable[k]!r}")
+        cli_settings: dict[str, object] = {name: getattr(args, name, None) for name in ENV_VARS}
+        for name, value in orig.replayed.items():
+            if cli_settings[name] not in (None, value):
+                print(f"  note: --{name.replace('_', '-')} ignored; replaying recorded {value!r}")
+            cli_settings[name] = value
+        rc = resolve_config(cli_settings)
+        runtime = simulator_runtime(rc)
+    except (SweepError, ExecutionConfigError, ValueError, KeyError) as exc:
+        return _cannot(f"recorded settings do not resolve here: {exc}")
+    ns = argparse.Namespace(
+        config=str(orig.config_path) if orig.config_path else None,
+        seed=orig.seed,
+        samples=orig.samples,
+    )
+    code, new_path = _run_point(ns, exp, rc, runtime, grid(axes)[0], None)
+    if new_path is None or not (new_path / "manifest.json").is_file():
+        return _cannot("the re-run produced no manifest")
+    print(f"re-run exit code {code}; compared against {orig.run_dir}")
+
+    cmp = compare_runs(orig.run_dir, new_path, args.rtol, args.atol)
+    drift = environment_drift(
+        m, read_manifest(new_path / "manifest.json"), _git_commit(), _git_dirty()
+    )
+    print("environment drift:" if drift else "environment drift: none")
+    for line in drift:
+        print(f"  {line}")
+    for line in orig.integrity:
+        print(f"  integrity: {line}")
+    if cmp.identical and not orig.integrity:
+        print(
+            f"IDENTICAL: status, metrics and all outputs match (rtol={args.rtol}, atol={args.atol})"
+        )
+        return 0
+    if not cmp.identical:
+        print(f"DIFFERS in {len(cmp.keys)} key(s): {', '.join(cmp.keys)}")
+        shown = cmp.diffs[: args.max_diffs]
+        for line in shown:
+            print(f"  {line}")
+        if len(cmp.diffs) > len(shown):
+            print(f"  ... {len(cmp.diffs) - len(shown)} more (use --max-diffs)")
+    else:
+        print("DIFFERS: re-run matches, but the original's files fail their recorded checksums")
+    return 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -366,8 +443,15 @@ def main(argv: list[str] | None = None) -> int:
         help="sweep over N points: one run per grid point, seeds paired across points; repeatable",
     )  # fmt: skip
     r.set_defaults(fn=cmd_run)
-    rp = sub.add_parser("reproduce", help="reproduce a run from its manifest")
-    rp.add_argument("--manifest", required=True)
+    rp = sub.add_parser(
+        "reproduce",
+        help="re-run a run directory from its record and compare (exit 0 identical, 1 differs, "
+        "2 cannot reproduce)",
+    )
+    rp.add_argument("run_dir", help="run directory (or its manifest.json)")
+    rp.add_argument("--rtol", type=float, default=0.0, help="relative tolerance (default exact)")
+    rp.add_argument("--atol", type=float, default=0.0, help="absolute tolerance (default exact)")
+    rp.add_argument("--max-diffs", type=int, default=20, help="differences to list (default 20)")
     rp.set_defaults(fn=cmd_reproduce)
     args = p.parse_args(argv)
     return int(args.fn(args))
