@@ -60,7 +60,7 @@ All artifacts so far are **synthetic fixtures**; no experiment has produced resu
 | Exp | State | Fidelity |
 |---|---|---|
 | E01 electrostatics | F1 solver and adapter; fixtures pass; sourced geometry and mesh study pending | F1 |
-| E02 FE model | relay model behind the `FerroelectricBackend` contract; NLS accumulation, stochastic mode and depolarization deferred | F0 |
+| E02 FE model | relay model behind the `FerroelectricBackend` contract; `vtrim run E02` (F0 fixture, assumed HZO values, explicit inputs): major and minor loops (remanent P, coercive points, loop area), property checks (zero field, bounded, history, wiping-out, congruency, monotone, serialization; finite switching time and relay/law agreement under set A), switched fraction vs pulse width per kinetics set (A and B never mixed, extrapolation flagged). NLS accumulation, stochastic mode, depolarization and electrostatics-coupled field deferred | F0 |
 | E03 coupling | validated-K assembly with mesh-convergence evidence. Observed on the V1 fixture: not converged at subdivisions (1,2,4) or (2,4,8); converged at (4,8,16) with matrix-scale GCI ≈ 3e-3 (fixture only). An F1-informed K→ΔVth mapping exists (#42), `unvalidated_mapping`; route P (#52) passed for both films together and failed for a single film (A11 single-film FAIL, 6.7 mV vs 2.6 mV limit; about 13 % of the mapped value at +1 µC/cm², derived from the gated numbers -59.29 vs -52.62 mV; the nonlinearity cause is a hypothesis from a post-hoc diagnostic, ROUTE_P.md) | F1 |
 | E04 transistor | level-1 DC sweep only | F0 |
 | E05 inverter | `CircuitBackend` adapter with per-metric status; real ngspice in CI; synthetic cards | F0 |
