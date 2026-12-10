@@ -18,13 +18,13 @@ import pytest
 from vtrim.circuit import asap7
 from vtrim.circuit.ngspice import SimulatorRuntime
 from vtrim.execution.executor import JobUnavailable
-from vtrim.experiments import e04, e05, e10, overhead
+from vtrim.experiments import _assets, e04, e05, e10, overhead
 from vtrim.experiments.registry import EXPERIMENTS
 
 
 def _real() -> tuple[SimulatorRuntime, asap7.Assets]:
     exe = shutil.which("ngspice")
-    assets = asap7.find_assets("TT")
+    assets = _assets.find("TT")
     if exe is None or assets is None:
         pytest.skip("needs ngspice, bsimcmg.osdi and fetched ASAP7 cards")
     return SimulatorRuntime(Path(exe), 180.0), assets
@@ -107,7 +107,7 @@ def test_e10_rejects_bad_circuit_inputs() -> None:
 
 
 def test_e04_e05_unavailable_without_assets(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(asap7, "find_assets", lambda corner="TT": None)
+    monkeypatch.setattr(_assets, "find", lambda corner="TT": None)
     rt = SimulatorRuntime(Path("ngspice"), 1.0)
     with pytest.raises(JobUnavailable):
         e04.run({}, 0, rt)

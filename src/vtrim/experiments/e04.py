@@ -31,6 +31,7 @@ from vtrim.circuit.netlist import MosSpec, build_dc_sweep_deck
 from vtrim.circuit.ngspice import SimulatorRuntime, run_deck
 from vtrim.core.interfaces import SimStatus
 from vtrim.execution.executor import JobUnavailable, TargetOutput
+from vtrim.experiments import _assets
 
 CARDS = ("asap7", "level1")
 SWEEPABLE: dict[str, str] = {
@@ -101,7 +102,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
     vdd = _num(inputs, "vdd_V", asap7.VDD_V if card == "asap7" else L1_VDD_V)
     if runtime is None or runtime.executable is None:
         raise JobUnavailable("ngspice is not configured; E04 needs a DC simulator")
-    assets = asap7.find_assets("TT") if card == "asap7" else None
+    assets = _assets.find("TT") if card == "asap7" else None
     if card == "asap7" and assets is None:
         raise JobUnavailable(
             "ASAP7 cards or bsimcmg.osdi missing (tcad/compact/fetch_asap7_cards.sh, "
@@ -112,6 +113,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
     status: dict[str, str] = {}
     rows: dict[str, Any] = {}
     failed: list[str] = []
+    sim_states: set[SimStatus] = set()
     with tempfile.TemporaryDirectory(prefix="vtrim_e04_") as tmp:
         work = Path(tmp)
         for pol, pn in ((1, "n"), (-1, "p")):
@@ -142,6 +144,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
                     s_sat, v2, i2 = _level1_curve(runtime, work, pol, t, vdd, vdd, f"{key}_s")
                     ion = None if v2 is None or i2 is None else float(np.interp(vdd, v2, i2))
                     ioff = None  # level 1 has no subthreshold current: not defined
+                sim_states |= {s_lin, s_sat}
                 vals = {"vth_V": vth, "ion_A": ion, "ioff_A": ioff}
                 sims = {
                     "vth_V": s_lin,
@@ -194,6 +197,8 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
         for k, s in status.items():
             if s not in ("ok", "unavailable") and not k.startswith("ioff_rel"):
                 failed.append(f"{k}: {s}")
+    if sim_states == {SimStatus.UNAVAILABLE}:
+        raise JobUnavailable("ngspice could not be run (every simulation was unavailable)")
     data = {
         "labels": {**LABELS, "card": card, "mode": mode, "vdd_V": vdd, "trim_span_V": span},
         "metric_status": status,

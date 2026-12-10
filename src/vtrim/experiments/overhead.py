@@ -30,6 +30,7 @@ import numpy as np
 from vtrim.circuit import asap7
 from vtrim.circuit.ngspice import SimulatorRuntime
 from vtrim.core.interfaces import FloatArray, SimStatus
+from vtrim.experiments import _assets
 
 SPAN_V = 0.12
 N_GRID = 9
@@ -56,7 +57,7 @@ def build_table(runtime: SimulatorRuntime | None, load_F: float, vdd_V: float) -
     """Simulate the grid. Returns the table, or a reason string (nothing is partially filled)."""
     if runtime is None or runtime.executable is None:
         return "unavailable: ngspice not configured"
-    assets = asap7.find_assets("TT")
+    assets = _assets.find("TT")
     if assets is None:
         return "unavailable: bsimcmg.osdi or ASAP7 cards missing"
     key = (str(runtime.executable), str(assets.osdi), str(assets.cards_dir), load_F, vdd_V)

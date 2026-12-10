@@ -228,6 +228,8 @@ def test_run_records_git_dirty_and_no_unused_setting_warnings(
             [
                 "--results-dir",
                 str(tmp_path / "out2"),
+                "--ngspice",
+                str(exe),
                 "run",
                 "E04",
                 "--purpose",

@@ -32,6 +32,7 @@ from vtrim.circuit import asap7
 from vtrim.circuit.ngspice import SimulatorRuntime
 from vtrim.core.interfaces import SimStatus
 from vtrim.execution.executor import JobUnavailable, TargetOutput
+from vtrim.experiments import _assets
 
 CASES = ("n", "p", "both")
 SWEEPABLE: dict[str, str] = {
@@ -85,7 +86,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
     assert span is not None and vdd is not None
     if runtime is None or runtime.executable is None:
         raise JobUnavailable("ngspice is not configured; E05 needs a simulator")
-    assets = asap7.find_assets("TT")
+    assets = _assets.find("TT")
     if assets is None:
         raise JobUnavailable(
             "ASAP7 cards or bsimcmg.osdi missing (tcad/compact/fetch_asap7_cards.sh, "
@@ -96,6 +97,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
     status: dict[str, str] = {}
     rows: dict[str, Any] = {}
     failed: list[str] = []
+    dc_states: set[SimStatus] = set()
     with tempfile.TemporaryDirectory(prefix="vtrim_e05_") as tmp:
         work = Path(tmp)
         base: dict[str, asap7.InverterResult] = {}
@@ -107,6 +109,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
                 n = asap7.Device(1, dn, nfin=nfin)
                 p = asap7.Device(-1, dp, nfin=nfin)
                 dc = asap7.inverter_dc(runtime, assets, work, n, p, mode, vdd_V=vdd)
+                dc_states.add(dc.status)
                 if load is not None:
                     tr = asap7.inverter_tran(
                         runtime, assets, work, n, p, mode, load_F=load, vdd_V=vdd
@@ -160,6 +163,8 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
                 status[f"dvm_slope.{case}"] = "ok"
             else:
                 metrics[f"dvm_slope.{case}"], status[f"dvm_slope.{case}"] = None, "unavailable"
+    if dc_states == {SimStatus.UNAVAILABLE}:
+        raise JobUnavailable("ngspice could not be run (every simulation was unavailable)")
     data = {
         "labels": {
             **LABELS,

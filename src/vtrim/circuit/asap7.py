@@ -2,7 +2,8 @@
 
 Label for every number from this module: "F1 predictive-PDK card, relative only" (FinFET, not
 CFET; not calibrated; R-09). The cards and the OSDI binary are never committed: they are found
-through ``VTRIM_ASAP7_CARDS`` and ``VTRIM_BSIMCMG_OSDI`` (defaults under ``tcad/compact/build``),
+through ``find_assets`` (defaults under ``tcad/compact/build``; the experiment layer maps
+``VTRIM_ASAP7_CARDS`` and ``VTRIM_BSIMCMG_OSDI`` onto it),
 and every entry point reports ``None``/UNAVAILABLE when they are missing.
 
 Trim injection (assumption A-064). ``mode="delvtrand"`` writes BSIM-CMG's instance parameter
@@ -17,7 +18,6 @@ sign was fixed by the verification in ``docs/software/ASAP7_TRIM_INJECTION.md``.
 from __future__ import annotations
 
 import math
-import os
 import re
 import shutil
 import tempfile
@@ -56,14 +56,17 @@ class Assets:
     cards_dir: Path
 
 
-def find_assets(corner: str = "TT") -> Assets | None:
-    """Locate the OSDI binary and the corner card; None when either is missing."""
-    osdi = Path(
-        os.environ.get("VTRIM_BSIMCMG_OSDI", _ROOT / "tcad" / "compact" / "build" / OSDI_NAME)
-    )
-    cards = Path(
-        os.environ.get("VTRIM_ASAP7_CARDS", _ROOT / "tcad" / "compact" / "build" / "asap7")
-    )
+def find_assets(
+    corner: str = "TT", *, osdi: Path | None = None, cards_dir: Path | None = None
+) -> Assets | None:
+    """Locate the OSDI binary and the corner card; None when either is missing.
+
+    Defaults are the git-ignored build directory of ``tcad/compact``. Callers that honour
+    ``VTRIM_BSIMCMG_OSDI`` / ``VTRIM_ASAP7_CARDS`` (the experiment layer) pass them explicitly:
+    the circuit layer reads no environment (ADR 0004).
+    """
+    osdi = osdi or _ROOT / "tcad" / "compact" / "build" / OSDI_NAME
+    cards = cards_dir or _ROOT / "tcad" / "compact" / "build" / "asap7"
     if (
         corner not in CORNERS
         or not osdi.is_file()
