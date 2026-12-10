@@ -325,6 +325,7 @@ def _run_jobs(
     metrics: dict[str, float | None] = {}
     records: list[dict[str, Any] | None] = []  # per-sample records for an optional reducer
     unavailable = 0
+    partial_notes: list[str] = []  # jobs that finished but flag "no verdict" (data hint)
     try:
         handles = []
         for i in range(n_samples):
@@ -350,6 +351,9 @@ def _run_jobs(
                 tag = f"{result.job_id}." if n_samples > 1 else ""
                 metrics.update({f"{tag}{k}": v for k, v in result.target_output.metrics.items()})
             out = result.target_output
+            if out is not None and out.data.get("run_status_hint") == "partial":
+                reason = out.data.get("partial_reason", "target reported a partial result")
+                partial_notes.append(f"{result.job_id}: partial: {reason}")
             records.append(
                 None if out is None else {"metrics": out.metrics, **out.data.get("sample", {})}
             )
@@ -361,7 +365,14 @@ def _run_jobs(
         metrics.update({f"agg.{k}": v for k, v in reducer(records).items()})
     done = n_samples - len(failed)
     status = _roll_up(done, unavailable, n_samples)
-    return run.finish(status, metrics=metrics or None, warnings=failed, sample_count_completed=done)
+    if status is RunStatus.PASSED and partial_notes:
+        status = RunStatus.PARTIAL  # a job that flags itself partial is never a clean pass
+    return run.finish(
+        status,
+        metrics=metrics or None,
+        warnings=[*failed, *partial_notes],
+        sample_count_completed=done,
+    )
 
 
 def _cannot(reason: str) -> int:
