@@ -7,19 +7,26 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from _manifest_kw import NEW
 from pydantic import ValidationError
-from tests.unit._manifest_kw import NEW
 
 from vtrim.cli import main
 from vtrim.core.config import ConfigError
 from vtrim.core.interfaces import RunPurpose
 from vtrim.core.results import RunManifest, RunProfile, RunStatus, migrate_manifest
 from vtrim.execution.artifacts import read_manifest, write_manifest
+from vtrim.execution.executor import TargetOutput
 from vtrim.execution.loading import validate
 from vtrim.experiments.registry import EXPERIMENTS, ExperimentSpec
 
 TS = "2000-01-01T00:00:00+00:00"
-M = "tests.unit._exec_targets"
+M = __name__  # target defined below: importable under pytest and python -m pytest
+
+
+def typed(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
+    return TargetOutput({"v": float(seed)}, {}, (), {})
+
+
 PROFILE = RunProfile(name="p1", sha256="a" * 64)
 
 

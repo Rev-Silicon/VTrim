@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from tests.unit._manifest_kw import NEW
+from _manifest_kw import NEW
 
 from vtrim.core.provenance import Classification, Parameter, UnresolvedParameterError
 from vtrim.core.results import RunManifest, RunStatus

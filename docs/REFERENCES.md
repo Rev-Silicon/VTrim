@@ -69,6 +69,14 @@ https://bsim.berkeley.edu/models/bsimcmg/ (online technical manual: https://bsim
   read. Public model cards are not foundry-calibrated.
 - Evidence type: tool doc.
 
+**`clark2016asap7`**: L. T. Clark, V. Vashishtha, L. Shifren, A. Gujja, S. Sinha, B. Cline,
+C. Ramamurthy, G. Yeric, "ASAP7: A 7-nm finFET predictive process design kit", *Microelectronics
+Journal* 53 (2016) 105-115. doi:10.1016/j.mejo.2016.04.006 (Crossref metadata checked 9 Dec 2026).
+- Relevance: source of the ASAP7 PDK whose cards are tested in `docs/software/ASAP7_BSIMCMG.md`;
+  Tables 3 and 4 (p. 113) give per-fin typical-corner Idsat, Ioff, Vt, SS and DIBL at VDD = 0.7 V.
+  Full text read (open access, CC BY-NC-ND). Predictive FinFET PDK, simulation only; not CFET and
+  not experimental validation.
+
 ## B. CFET and forksheet architecture (spec [2], [3])
 
 **[S2] `imec2026mcfet`**: imec, "Performance boosters to scale monolithic CFET across multiple

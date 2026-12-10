@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from tests.unit._manifest_kw import NEW
+from _manifest_kw import NEW
 
 from vtrim.circuit.netlist import CLOCK_EDGE_FRAC
 from vtrim.circuit.ngspice import NgspiceRun, SimulatorRuntime

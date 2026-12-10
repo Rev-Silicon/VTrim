@@ -7,8 +7,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from _manifest_kw import NEW
 from pydantic import ValidationError
-from tests.unit._manifest_kw import NEW
 
 from vtrim.cli import main
 from vtrim.core.interfaces import CONTRACT_VERSION

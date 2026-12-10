@@ -297,6 +297,39 @@ backend, in a subprocess with a 60 s timeout, and reports each as
 A `broken` backend makes `doctor --functional` exit non-zero; `unavailable` does not. Without
 `--functional`, `doctor` is unchanged and spawns nothing.
 
+## `vtrim reproduce`
+
+`uv run --locked vtrim reproduce <run_dir>` re-runs a finished run from what it recorded
+(`manifest.json` and `config.json`: experiment, seed, sample count, `--set` overrides, the
+executor, worker and timeout settings, config file hash) into a new run directory under the
+current results directory, then compares the two runs: status, sample count, metrics, warnings
+and every file under `outputs/`. Comparison is exact by default; `--rtol` and `--atol` accept
+small float differences (for example across BLAS builds), and `--max-diffs N` limits the listing.
+
+| Exit | Meaning |
+|---|---|
+| 0 | identical |
+| 1 | differs (differing keys and the first differences are listed), or the original's files fail the checksums in its own manifest |
+| 2 | cannot reproduce, with the reason: missing manifest, config or recorded artifact; unknown experiment; seed or sample count inconsistent; config hash mismatch; recorded settings no longer resolve |
+
+It never substitutes a default for something missing; it refuses. It also prints environment
+drift: git commit and dirty flag, the environment block (Python, numpy, scipy, pydantic, vtrim,
+`uv.lock` hash, BLAS, ngspice), and the schema version. Drift is information, not a failure; a
+changed experiment config file is a refusal, because its hash no longer matches.
+
+Purpose and profile (RunManifest 0.3.0): a 0.3.0 original is replayed with its recorded
+`run_purpose` and profile name (`--purpose` and `--profile` are refused for it); a profile hash
+that differs is reported as drift. A legacy 0.2.0 original records neither, so it exits 2
+("purpose not recorded") unless `--purpose` and `--profile` are given; there is no default. A
+`production` original is refused unless a fresh `--production-approval REF` (not the recorded
+one) is given, and nothing is written when it is refused.
+
+Limits (recorded fields only, no contract change): the config file is found by name in
+`configs/experiments/` (its path is not recorded, so a custom `--config` elsewhere cannot be
+reproduced); the new run does not record which run it reproduces; a sweep point is replayed as a
+single run from its recorded overrides; the commit is reported, not checked out. A differing
+ngspice version can change circuit results, so check the drift list first.
+
 ## Tool map
 
 | Tool | What VTrim uses it for | When to set it up |
