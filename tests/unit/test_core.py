@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from _manifest_kw import NEW
 
 from vtrim.core.provenance import Classification, Parameter, UnresolvedParameterError
 from vtrim.core.results import RunManifest, RunStatus
@@ -51,6 +52,7 @@ def test_assumed_parameter_needs_explicit_opt_in() -> None:
 
 def test_manifest_round_trip_and_null_metrics(tmp_path: Path) -> None:
     m = RunManifest(
+        **NEW,
         created_utc=TS,
         experiment_id="E08",
         run_id="E08-test",
@@ -70,7 +72,7 @@ def test_manifest_matches_json_schema(tmp_path: Path) -> None:
     from vtrim.execution.loading import validate
 
     m = RunManifest(
-        created_utc=TS, experiment_id="E01", run_id="E01-x", status=RunStatus.UNAVAILABLE
+        **NEW, created_utc=TS, experiment_id="E01", run_id="E01-x", status=RunStatus.UNAVAILABLE
     )
     validate(m.model_dump(mode="json"), "run_manifest")
 
@@ -81,6 +83,7 @@ def test_manifest_infinity_round_trips_and_nan_is_rejected(tmp_path: Path) -> No
     from vtrim.execution.loading import validate
 
     m = RunManifest(
+        **NEW,
         created_utc=TS,
         experiment_id="E01",
         run_id="E01-x",
@@ -104,5 +107,9 @@ def test_manifest_infinity_round_trips_and_nan_is_rejected(tmp_path: Path) -> No
     validate(json.loads(path.read_text(encoding="utf-8")), "run_manifest")
     with pytest.raises(ValidationError, match="NaN"):
         RunManifest(
-            created_utc=TS, experiment_id="E01", run_id="E01-x", metrics={"bad": float("nan")}
+            **NEW,
+            created_utc=TS,
+            experiment_id="E01",
+            run_id="E01-x",
+            metrics={"bad": float("nan")},
         )

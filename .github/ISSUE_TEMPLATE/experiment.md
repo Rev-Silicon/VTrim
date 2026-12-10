@@ -14,7 +14,7 @@ labels: experiment
 
 **Command:**
 ```bash
-uv run vtrim run E0X --seed 42 --samples N
+uv run vtrim run E0X --purpose development --profile NAME --seed 42 --samples N
 ```
 
 **Results** (fill after run): manifest path, status, failures, notes

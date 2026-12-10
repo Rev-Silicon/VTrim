@@ -1,4 +1,4 @@
-"""Typed data contracts and backend protocols (spec section 12, contract v0.1.1).
+"""Typed data contracts and backend protocols (spec section 12, contract v0.2.0).
 
 Frozen by ADR 0003 (accepted 2026-12-04). Changing a contract requires owner
 approval, a ``CONTRACT_VERSION`` bump and a migration note in docs/INTERFACES.md.
@@ -27,7 +27,7 @@ from typing import Any, Protocol, runtime_checkable
 import numpy as np
 import numpy.typing as npt
 
-CONTRACT_VERSION = "0.1.1"
+CONTRACT_VERSION = "0.2.0"
 
 FloatArray = npt.NDArray[np.float64]
 IntArray = npt.NDArray[np.int64]
@@ -45,6 +45,20 @@ class ModelLevel(StrEnum):
     F1 = "F1_electrostatic"
     F2 = "F2_transport"
     F3 = "F3_calibrated"
+
+
+class RunPurpose(StrEnum):
+    """Why a run was made (RunManifest 0.3.0). Required for every new run; never defaulted.
+
+    ``production`` is gated: ``vtrim run`` refuses it without an explicit lead approval
+    reference, and the reference is recorded in the manifest.
+    """
+
+    DEVELOPMENT = "development"
+    PRELIMINARY = "preliminary"
+    PRODUCTION = "production"
+    VALIDATION = "validation"
+    DEMO = "demo"
 
 
 class SimStatus(StrEnum):

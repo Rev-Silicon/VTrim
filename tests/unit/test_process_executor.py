@@ -196,7 +196,21 @@ def test_cli_process_executor_matches_serial(
     ):
         out = tmp_path / name
         rc = main(
-            [*extra, "--results-dir", str(out), "run", "E99", "--samples", "4", "--seed", "5"]
+            [
+                *extra,
+                "--results-dir",
+                str(out),
+                "run",
+                "E99",
+                "--purpose",
+                "development",
+                "--profile",
+                "test",
+                "--samples",
+                "4",
+                "--seed",
+                "5",
+            ]
         )
         (path,) = out.glob("*/manifest.json")
         m = read_manifest(path)

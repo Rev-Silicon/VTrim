@@ -212,8 +212,9 @@ def _cli_runs(out: Path) -> list[dict[str, Any]]:
 
 def test_cli_set_mapping_reaches_e07_and_is_recorded(tmp_path: Path) -> None:
     out = tmp_path / "out"
-    rc = main(["--results-dir", str(out), "run", "E07", "--seed", "42", "--samples", "2",
-               "--set", "mapping=m1_table"])  # fmt: skip
+    rc = main(["--results-dir", str(out), "run", "E07", "--purpose", "development",
+               "--profile", "test",
+               "--seed", "42", "--samples", "2", "--set", "mapping=m1_table"])  # fmt: skip
     assert rc in (0, 1)
     (cfg,) = _cli_runs(out)
     assert cfg["experiment_config"]["overrides"] == {
@@ -228,7 +229,22 @@ def test_cli_set_mapping_reaches_e07_and_is_recorded(tmp_path: Path) -> None:
         assert data["labels"]["mapping_status"] == "m1_table_applied_to_wall_unvalidated"
     # default run: auto keeps the K-map and says so
     out2 = tmp_path / "out2"
-    main(["--results-dir", str(out2), "run", "E07", "--seed", "42", "--samples", "1"])
+    main(
+        [
+            "--results-dir",
+            str(out2),
+            "run",
+            "E07",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+            "--seed",
+            "42",
+            "--samples",
+            "1",
+        ]
+    )
     (cfg2,) = _cli_runs(out2)
     assert "overrides" not in cfg2["experiment_config"]
     d2 = json.loads(next(out2.glob("*/outputs/E07-s*.json")).read_text())
@@ -240,9 +256,57 @@ def test_cli_set_mapping_reaches_e07_and_is_recorded(tmp_path: Path) -> None:
 @pytest.mark.parametrize("exp", ["E07", "E08"])
 def test_cli_rejects_invalid_mapping_value(tmp_path: Path, exp: str) -> None:
     out = tmp_path / "out"
-    assert main(["--results-dir", str(out), "run", exp, "--set", "mapping=bogus"]) == 2
-    assert main(["--results-dir", str(out), "run", exp, "--sweep", "mapping=0:1:2"]) == 2
-    assert main(["--results-dir", str(out), "run", exp, "--set", "mapping=1"]) == 2
+    assert (
+        main(
+            [
+                "--results-dir",
+                str(out),
+                "run",
+                exp,
+                "--purpose",
+                "development",
+                "--profile",
+                "test",
+                "--set",
+                "mapping=bogus",
+            ]
+        )
+        == 2
+    )
+    assert (
+        main(
+            [
+                "--results-dir",
+                str(out),
+                "run",
+                exp,
+                "--purpose",
+                "development",
+                "--profile",
+                "test",
+                "--sweep",
+                "mapping=0:1:2",
+            ]
+        )
+        == 2
+    )
+    assert (
+        main(
+            [
+                "--results-dir",
+                str(out),
+                "run",
+                exp,
+                "--purpose",
+                "development",
+                "--profile",
+                "test",
+                "--set",
+                "mapping=1",
+            ]
+        )
+        == 2
+    )
     assert not out.exists() or not list(out.glob("*/manifest.json"))
     assert EXPERIMENTS[exp].sweepable["mapping"] == "enum:auto|k_map|m1_table"
 

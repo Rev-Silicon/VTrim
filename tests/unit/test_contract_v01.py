@@ -134,7 +134,7 @@ def circuit(**kw: Any) -> CircuitResult:
 
 
 def test_version_and_enum_values() -> None:
-    assert CONTRACT_VERSION == "0.1.1"
+    assert CONTRACT_VERSION == "0.2.0"
     assert {m.value for m in StopReason} == {
         "success",
         "pulse_limit",
