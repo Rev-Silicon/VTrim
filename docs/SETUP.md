@@ -174,7 +174,7 @@ there are "not comparable" with the reference.
 - Keep large outputs off the repository and off small home quotas:
   `export VTRIM_RESULTS_DIR=/data/you/vtrim-results`.
 - Long runs survive logout under `tmux` (`tmux new -s vtrim`, detach with `Ctrl-b d`) or
-  `nohup uv run --locked vtrim run <experiment-id> > run.log 2>&1 &`. `vtrim run`
+  `nohup uv run --locked vtrim run <experiment-id> --purpose development --profile NAME > run.log 2>&1 &`. `vtrim run`
   writes a full run directory, but no experiment E01–E10 has a pipeline yet, so each run ends
   `unavailable` (exit code 3) until its pipeline lands.
 - Pin BLAS threads as in the next section so results do not depend on the machine's core count.

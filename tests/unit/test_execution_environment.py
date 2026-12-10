@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
+from tests.unit._manifest_kw import NEW
 
 from vtrim.cli import main
 from vtrim.core.interfaces import CONTRACT_VERSION
@@ -88,6 +89,7 @@ def test_ngspice_version_uses_given_path(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_manifest_round_trip_with_environment(tmp_path: Path) -> None:
     cfg = resolve_config({}, {}, home=tmp_path)
     m = RunManifest(
+        **NEW,
         created_utc=TS,
         experiment_id="E01",
         run_id="E01-x",
@@ -95,7 +97,7 @@ def test_manifest_round_trip_with_environment(tmp_path: Path) -> None:
         environment=capture_environment(None, "lab"),
         config=cfg.as_settings(),
     )
-    assert m.schema_version == "0.2.0"
+    assert m.schema_version == "0.3.0"
     dumped = m.model_dump_json()
     assert RunManifest.model_validate_json(dumped) == m
     validate(json.loads(dumped), "run_manifest")
@@ -113,7 +115,7 @@ def test_manifest_round_trip_with_environment(tmp_path: Path) -> None:
 
 
 def test_manifest_without_environment_still_valid() -> None:
-    m = RunManifest(created_utc=TS, experiment_id="E01", run_id="E01-x")
+    m = RunManifest(**NEW, created_utc=TS, experiment_id="E01", run_id="E01-x")
     raw = json.loads(m.model_dump_json())
     assert raw["environment"] is None and raw["config"] is None
     validate(raw, "run_manifest")
@@ -123,11 +125,17 @@ def test_manifest_rejects_unknown_environment_and_config_fields() -> None:
     env = capture_environment().model_dump()
     with pytest.raises(ValidationError):
         RunManifest(
-            created_utc=TS, experiment_id="E", run_id="r", environment={**env, "hostname": "h"}
+            **NEW,
+            created_utc=TS,
+            experiment_id="E",
+            run_id="r",
+            environment={**env, "hostname": "h"},
         )  # type: ignore[arg-type]
     with pytest.raises(ValidationError):
         ConfigSetting(value="x", source="somewhere")  # type: ignore[arg-type]
-    bad = json.loads(RunManifest(created_utc=TS, experiment_id="E", run_id="r").model_dump_json())
+    bad = json.loads(
+        RunManifest(**NEW, created_utc=TS, experiment_id="E", run_id="r").model_dump_json()
+    )
     bad["environment"] = {**env, "hostname": "h"}
     with pytest.raises(Exception, match="hostname"):
         validate(bad, "run_manifest")
@@ -207,15 +215,29 @@ def test_run_records_git_dirty_and_no_unused_setting_warnings(
     monkeypatch.setattr("vtrim.cli.capture_environment", _fake_env_factory(None))
     rc = main(
         ["--results-dir", str(tmp_path / "out"), "--ngspice", str(exe),
-         "--ngspice-timeout-s", "5", "run", "E04"]
+         "--ngspice-timeout-s", "5", "run", "E04", "--purpose", "development", "--profile", "test"]
     )  # fmt: skip
     assert rc == 3
     (path,) = (tmp_path / "out").glob("*/manifest.json")
     m = read_manifest(path)
-    assert m.git_dirty is True and m.schema_version == "0.2.0"
+    assert m.git_dirty is True and m.schema_version == "0.3.0"
     assert not any("not yet used" in w for w in m.warnings)
     validate(json.loads(path.read_text(encoding="utf-8")), "run_manifest")
-    assert main(["--results-dir", str(tmp_path / "out2"), "run", "E04"]) == 3
+    assert (
+        main(
+            [
+                "--results-dir",
+                str(tmp_path / "out2"),
+                "run",
+                "E04",
+                "--purpose",
+                "development",
+                "--profile",
+                "test",
+            ]
+        )
+        == 3
+    )
     (p2,) = (tmp_path / "out2").glob("*/manifest.json")
     assert not any("not yet used" in w for w in read_manifest(p2).warnings)
 
@@ -233,7 +255,9 @@ def test_doctor_unknown_reference_gives_no_warning(
 
 
 def test_schema_rejects_unknown_config_key() -> None:
-    m = json.loads(RunManifest(created_utc=TS, experiment_id="E", run_id="r").model_dump_json())
+    m = json.loads(
+        RunManifest(**NEW, created_utc=TS, experiment_id="E", run_id="r").model_dump_json()
+    )
     m["config"] = {"hostname": {"value": "h", "source": "cli"}}
     with pytest.raises(Exception, match="hostname"):
         validate(m, "run_manifest")

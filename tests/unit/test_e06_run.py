@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.unit._manifest_kw import NEW
 
 from vtrim.circuit.netlist import CLOCK_EDGE_FRAC
 from vtrim.circuit.ngspice import NgspiceRun, SimulatorRuntime
@@ -23,7 +24,18 @@ FAKE_RT = SimulatorRuntime(Path("fake-ngspice"), 5.0)
 
 
 def _run(tmp_path: Path) -> tuple[int, RunManifest, Path]:
-    rc = main(["--results-dir", str(tmp_path / "out"), "run", "E06"])
+    rc = main(
+        [
+            "--results-dir",
+            str(tmp_path / "out"),
+            "run",
+            "E06",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+        ]
+    )
     (path,) = (tmp_path / "out").glob("*/manifest.json")
     return rc, read_manifest(path), path.parent
 
@@ -92,7 +104,21 @@ def test_non_ok_cases_give_none_metrics_and_failed_job(
 def test_crash_manifest_keeps_labels(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr("vtrim.cli.simulator_runtime", lambda rc: FAKE_RT)
     monkeypatch.setattr("vtrim.cli.sample_seed", lambda *a: (_ for _ in ()).throw(OSError("disk")))
-    assert main(["--results-dir", str(tmp_path / "out"), "run", "E06"]) == 1
+    assert (
+        main(
+            [
+                "--results-dir",
+                str(tmp_path / "out"),
+                "run",
+                "E06",
+                "--purpose",
+                "development",
+                "--profile",
+                "test",
+            ]
+        )
+        == 1
+    )
     (p,) = (tmp_path / "out").glob("*/manifest.json")
     m = read_manifest(p)
     assert m.status is RunStatus.FAILED
@@ -124,7 +150,20 @@ def test_two_samples_one_with_failed_cases_is_partial(
         return _ok_output()
 
     monkeypatch.setattr(e06, "run", fake)
-    rc = main(["--results-dir", str(tmp_path / "out"), "run", "E06", "--samples", "2"])
+    rc = main(
+        [
+            "--results-dir",
+            str(tmp_path / "out"),
+            "run",
+            "E06",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+            "--samples",
+            "2",
+        ]
+    )
     (path,) = (tmp_path / "out").glob("*/manifest.json")
     m = read_manifest(path)
     assert rc == 1 and m.status is RunStatus.PARTIAL and m.sample_count_completed == 1
@@ -158,7 +197,7 @@ def test_target_output_rejects_bad_values(kw: dict[str, Any]) -> None:
 
 
 def test_write_text_output_rejects_traversal_and_absolute(tmp_path: Path) -> None:
-    m = RunManifest(experiment_id="E06", run_id="r1", created_utc="2026-01-01T00:00:00Z")
+    m = RunManifest(**NEW, experiment_id="E06", run_id="r1", created_utc="2026-01-01T00:00:00Z")
     run = RunDirectory.create(tmp_path, m)
     for bad in ("../x", "a/b", "a\\b", "/abs", "C:x", "..", ""):
         with pytest.raises(ValueError):

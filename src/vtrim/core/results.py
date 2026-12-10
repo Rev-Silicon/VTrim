@@ -11,9 +11,13 @@ import math
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = "0.2.0"
+from vtrim.core.interfaces import RunPurpose
+
+SCHEMA_VERSION = "0.3.0"
+LEGACY_SCHEMA_VERSIONS = ("0.2.0",)  # readable; run_purpose / profile were not recorded
+_PROFILE_NAME_RE = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
 
 
 class RunStatus(StrEnum):
@@ -71,6 +75,21 @@ class EnvironmentInfo(BaseModel):
     machine_label: str | None = None
 
 
+class RunProfile(BaseModel):
+    """Named, hashed run profile (RunManifest 0.3.0).
+
+    ``name`` is the label the user gave with ``--profile``. ``sha256`` identifies the inputs the
+    profile stands for (experiment id, experiment config file hash, overrides with units), so the
+    same name with a different hash means the inputs changed. Seed and sample count are recorded
+    separately in the manifest and are not part of the hash.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(pattern=_PROFILE_NAME_RE)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class RunManifest(BaseModel):
     # +-inf serialize as "Infinity"/"-Infinity" (never silently null); NaN is rejected.
     model_config = ConfigDict(extra="forbid", ser_json_inf_nan="strings")
@@ -93,6 +112,10 @@ class RunManifest(BaseModel):
     artifacts: dict[str, str] = Field(default_factory=dict)  # relative path -> sha256
     environment: EnvironmentInfo | None = None
     config: dict[str, ConfigSetting] | None = None
+    # 0.3.0: required for new runs (None only on legacy 0.2.0 manifests, never defaulted).
+    run_purpose: RunPurpose | None = None
+    profile: RunProfile | None = None
+    production_approval: str | None = None  # lead approval reference; required iff production
     created_utc: str  # required (schema already requires it); set by L3, never defaulted here
 
     @field_validator("metrics")
@@ -102,3 +125,42 @@ class RunManifest(BaseModel):
         if bad:
             raise ValueError(f"NaN metrics {bad}: a missing value is None with a status")
         return v
+
+    @model_validator(mode="after")
+    def _purpose_rules(self) -> RunManifest:
+        if self.schema_version in LEGACY_SCHEMA_VERSIONS:
+            if (self.run_purpose, self.profile, self.production_approval) != (None, None, None):
+                raise ValueError(f"schema {self.schema_version} has no run_purpose or profile")
+            return self
+        if self.schema_version != SCHEMA_VERSION:
+            raise ValueError(f"unsupported manifest schema_version {self.schema_version!r}")
+        if self.run_purpose is None or self.profile is None:
+            raise ValueError("run_purpose and profile are required (never defaulted)")
+        approved = bool(self.production_approval and self.production_approval.strip())
+        if self.run_purpose is RunPurpose.PRODUCTION and not approved:
+            raise ValueError("run_purpose production requires production_approval")
+        if self.run_purpose is not RunPurpose.PRODUCTION and self.production_approval is not None:
+            raise ValueError("production_approval is only valid with run_purpose production")
+        return self
+
+
+def migrate_manifest(
+    doc: dict[str, object], *, run_purpose: RunPurpose, profile: RunProfile
+) -> dict[str, object]:
+    """Upgrade a legacy 0.2.0 manifest dict to 0.3.0 with an explicitly supplied purpose/profile.
+
+    Nothing is inferred: the caller states the purpose and profile, or the manifest stays 0.2.0.
+    The result is a new document; artifact checksums in ``artifacts`` still describe the files, and
+    manifest.json itself is not hashed, so they stay valid. ``production`` is not allowed here.
+    """
+    if doc.get("schema_version") not in LEGACY_SCHEMA_VERSIONS:
+        raise ValueError(f"not a legacy manifest: schema_version {doc.get('schema_version')!r}")
+    if run_purpose is RunPurpose.PRODUCTION:
+        raise ValueError("a legacy run cannot be migrated to production")
+    return {
+        **doc,
+        "schema_version": SCHEMA_VERSION,
+        "run_purpose": run_purpose.value,
+        "profile": profile.model_dump(mode="json"),
+        "production_approval": None,
+    }

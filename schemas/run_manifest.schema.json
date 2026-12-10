@@ -8,8 +8,25 @@
                "git_commit", "git_dirty", "config_sha256", "seed", "sample_count_requested",
                "sample_count_completed", "parameter_sources", "metrics", "warnings", "artifacts",
                "created_utc", "environment", "config"],
+  "allOf": [
+    {
+      "if": {"properties": {"schema_version": {"const": "0.3.0"}}},
+      "then": {
+        "required": ["run_purpose", "profile", "production_approval"],
+        "allOf": [
+          {"if": {"properties": {"run_purpose": {"const": "production"}}},
+           "then": {"properties": {"production_approval": {"type": "string", "pattern": "\\S"}}},
+           "else": {"properties": {"production_approval": {"type": "null"}}}}
+        ]
+      },
+      "else": {
+        "not": {"anyOf": [{"required": ["run_purpose"]}, {"required": ["profile"]},
+                          {"required": ["production_approval"]}]}
+      }
+    }
+  ],
   "properties": {
-    "schema_version": {"const": "0.2.0"},
+    "schema_version": {"enum": ["0.2.0", "0.3.0"]},
     "experiment_id": {"type": "string"},
     "run_id": {"type": "string"},
     "status": {"enum": ["not_run", "running", "passed", "partial", "failed", "unavailable"]},
@@ -26,10 +43,22 @@
     "warnings": {"type": "array", "items": {"type": "string"}},
     "artifacts": {"type": "object", "additionalProperties": {"type": "string"}},
     "created_utc": {"type": "string"},
+    "run_purpose": {"enum": ["development", "preliminary", "production", "validation", "demo"]},
+    "profile": {"$ref": "#/$defs/profile"},
+    "production_approval": {"type": ["string", "null"]},
     "environment": {"anyOf": [{"$ref": "#/$defs/environment"}, {"type": "null"}]},
     "config": {"anyOf": [{"type": "null"}, {"type": "object", "propertyNames": {"enum": ["results_dir", "ngspice", "ngspice_timeout_s", "executor", "max_workers", "config_path", "machine_label"]}, "additionalProperties": {"$ref": "#/$defs/config_setting"}}]}
   },
   "$defs": {
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sha256"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
     "config_setting": {
       "type": "object",
       "additionalProperties": false,

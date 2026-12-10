@@ -195,8 +195,9 @@ def test_registry_labels() -> None:
 
 def test_cli_run_and_three_point_sweep(tmp_path: Path) -> None:
     d = tmp_path / "r"
-    main(["--results-dir", str(d), "run", "E09", "--samples", "3", "--set", "elapsed_time_s=1e5",
-          "--sweep", "retention_loss_frac=0:0.6:3"])  # fmt: skip
+    main(["--results-dir", str(d), "run", "E09", "--purpose", "development", "--profile", "test",
+          "--samples", "3",
+          "--set", "elapsed_time_s=1e5", "--sweep", "retention_loss_frac=0:0.6:3"])  # fmt: skip
     mans = [read_manifest(p) for p in sorted(d.glob("*/manifest.json"))]
     assert len(mans) == 3 and all(m.is_fixture for m in mans)
     assert all(m.metrics["agg.n_samples"] == 3.0 for m in mans)
