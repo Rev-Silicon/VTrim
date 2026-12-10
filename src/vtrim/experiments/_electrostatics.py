@@ -6,7 +6,8 @@ permittivities are assumed (configs/materials).
 
 Gate dielectric (A-064): a two-layer stack, SiO2 interlayer (adjacent to the channel) plus
 HfO2, whose thicknesses and permittivities are read from configs/devices/V1.yaml and
-configs/materials/ by :mod:`vtrim.device.gate_stack` (total 2.337 nm, EOT 0.66 nm). Before A-064 the
+configs/materials/ by :mod:`vtrim.experiments.gate_stack` (total 2.337 nm, EOT 0.66 nm).
+Before A-064 the
 whole 2.337 nm was HfO2 (EOT 0.365 nm); that behaviour is reachable only with
 ``single_layer=True`` (before/after comparison and its test).
 """
@@ -19,10 +20,10 @@ from typing import Any
 
 import numpy as np
 
-from vtrim.device.gate_stack import GateStack, gate_stack, material_eps
 from vtrim.device.geometry import CrossSectionDimensions, TrimWall
 from vtrim.device.mesh import RectilinearMesh, build_cfet_mesh
 from vtrim.electrostatics.coupling import CouplingResult, extract_coupling
+from vtrim.experiments.gate_stack import GateStack, gate_stack, material_eps
 
 NM = 1e-9
 EPS0 = 8.8541878128e-12

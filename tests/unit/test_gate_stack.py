@@ -9,11 +9,11 @@ import numpy as np
 import pytest
 
 from vtrim.core.config import REPO_ROOT
-from vtrim.device.gate_stack import gate_stack
 from vtrim.device.geometry import CrossSectionDimensions, TrimWall
 from vtrim.device.mesh import build_cfet_mesh
 from vtrim.execution.loading import load_yaml
 from vtrim.experiments import _electrostatics as es
+from vtrim.experiments.gate_stack import gate_stack
 
 EPS0 = es.EPS0
 
