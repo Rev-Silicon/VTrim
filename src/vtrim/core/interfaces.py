@@ -1,4 +1,4 @@
-"""Typed data contracts and backend protocols (spec section 12, contract v0.1.1).
+"""Typed data contracts and backend protocols (spec section 12, contract v0.2.0).
 
 Frozen by ADR 0003 (accepted 2026-12-04). Changing a contract requires owner
 approval, a ``CONTRACT_VERSION`` bump and a migration note in docs/INTERFACES.md.

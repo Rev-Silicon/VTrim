@@ -197,3 +197,18 @@ def test_bad_profile_name_refused(tmp_path: Path) -> None:
 def test_write_then_read_round_trip(tmp_path: Path) -> None:
     m = RunManifest(**NEW, created_utc=TS, experiment_id="E1", run_id="r")
     assert read_manifest(write_manifest(tmp_path, m)) == m
+
+
+def test_legacy_manifest_round_trips_through_write(tmp_path: Path) -> None:
+    doc = _legacy()
+    src = tmp_path / "old"
+    src.mkdir()
+    (src / "manifest.json").write_text(json.dumps(doc), encoding="utf-8")
+    m = read_manifest(src / "manifest.json")
+    dst = tmp_path / "copy"
+    out = write_manifest(dst, m)
+    back = json.loads(out.read_text(encoding="utf-8"))
+    assert not {"run_purpose", "profile", "production_approval"} & set(back)
+    validate(back, "run_manifest")
+    assert back == json.loads(json.dumps(doc))  # same fields as the input
+    assert json.loads(m.model_dump_json()) == back

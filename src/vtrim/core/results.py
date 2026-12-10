@@ -9,9 +9,16 @@ from __future__ import annotations
 
 import math
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from vtrim.core.interfaces import RunPurpose
 
@@ -125,6 +132,15 @@ class RunManifest(BaseModel):
         if bad:
             raise ValueError(f"NaN metrics {bad}: a missing value is None with a status")
         return v
+
+    @model_serializer(mode="wrap")
+    def _omit_new_fields_on_legacy(self, handler: Any) -> dict[str, Any]:
+        """A 0.2.0 manifest round-trips without the 0.3.0 keys (its schema forbids them)."""
+        out: dict[str, Any] = handler(self)
+        if self.schema_version in LEGACY_SCHEMA_VERSIONS:
+            for key in ("run_purpose", "profile", "production_approval"):
+                out.pop(key, None)
+        return out
 
     @model_validator(mode="after")
     def _purpose_rules(self) -> RunManifest:

@@ -172,8 +172,9 @@ def _check_purpose(args: argparse.Namespace) -> None:
     if args.purpose == RunPurpose.PRODUCTION.value:
         if not approval:
             raise ValueError(
-                "--purpose production is refused without --production-approval REF "
-                "(the project lead's recorded go-ahead; see docs/PRODUCTION_READINESS.md)"
+                "--purpose production is refused (exit 2, nothing written) without "
+                "--production-approval REF (the project lead's recorded go-ahead; "
+                "see docs/PRODUCTION_READINESS.md)"
             )
     elif args.production_approval is not None:
         raise ValueError("--production-approval is only valid with --purpose production")
