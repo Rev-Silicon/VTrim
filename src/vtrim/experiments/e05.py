@@ -1,9 +1,9 @@
 """E05 pipeline target: ASAP7 inverter with per-device Vth offsets (F1 card, relative only).
 
-Reference circuit: one CMOS inverter, ASAP7 RVT, 2 fins per device, TT, 25 C, VDD sourced from the
-ASAP7 paper (Clark 2016) and a fixed explicit load (assumed). A signed shift (ADR 0005, Vth_p < 0)
-is applied per device through ``DELVTRAND`` (assumption A-065) or, with ``mode=series_gate``, a
-series gate source (DC-equivalent only).
+Reference circuit: one CMOS inverter, ASAP7 RVT, 2 fins per device, corner TT/FF/SS (default TT),
+25 C, VDD sourced from the ASAP7 paper (Clark 2016) and a fixed explicit load (assumed). A signed
+shift (ADR 0005, Vth_p < 0) is applied per device through ``DELVTRAND`` (assumption A-065) or,
+with ``mode=series_gate``, a series gate source (DC-equivalent only).
 
 Cases: ``n`` shifts only the NMOS, ``p`` only the PMOS, ``both`` shifts both by the same signed
 value (a skew: ``+t`` raises Vth_n and lowers |Vth_p|). For each shift t in
@@ -41,6 +41,7 @@ SWEEPABLE: dict[str, str] = {
     "load_F": "F",  # fixed inverter load (assumed; required for delays, no default)
     "vdd_V": "V",  # 0.7 V sourced from Clark 2016
     "nfin": "1",
+    "corner": "enum:" + "|".join(asap7.CORNERS),  # ASAP7 card corner
 }
 N_POINTS = 5
 DEFAULT_SPAN_V = 0.05
@@ -49,7 +50,8 @@ LABELS = {
     "experiment": "E05",
     "fidelity": "F1 predictive-PDK card, relative only",
     "is_fixture": True,
-    "device": "ASAP7 RVT, TT, 25 C; FinFET predictive card, not CFET, not calibrated (R-09)",
+    "device": "ASAP7 RVT, corner per labels.corner (default TT), 25 C; FinFET predictive card, "
+    "not CFET, not calibrated (R-09)",
     "injection": "DELVTRAND instance parameter (A-065); series_gate = DC-equivalent only",
     "capmod_caveat": "cards set capmod=0 (107 only); BSIM-CMG 111 includes accumulation charge; "
     "delay size error not quantified, label delays as relative to the same-card t=0 point",
@@ -77,6 +79,9 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
     if unknown:
         raise ValueError(f"unknown input keys {unknown}; allowed {sorted(SWEEPABLE)}")
     mode = str(inputs.get("mode", "delvtrand"))
+    corner = str(inputs.get("corner", "TT"))
+    if corner not in asap7.CORNERS:
+        raise ValueError(f"corner must be one of {asap7.CORNERS}")
     if mode not in asap7.MODES:
         raise ValueError(f"mode must be one of {asap7.MODES}")
     span = _pos(inputs, "offset_span_V", DEFAULT_SPAN_V)
@@ -86,7 +91,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
     assert span is not None and vdd is not None
     if runtime is None or runtime.executable is None:
         raise JobUnavailable("ngspice is not configured; E05 needs a simulator")
-    assets = _assets.find("TT")
+    assets = _assets.find(corner)
     if assets is None:
         raise JobUnavailable(
             "ASAP7 cards or bsimcmg.osdi missing (tcad/compact/fetch_asap7_cards.sh, "
@@ -108,11 +113,11 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
                 dp = t if case in ("p", "both") else 0.0
                 n = asap7.Device(1, dn, nfin=nfin)
                 p = asap7.Device(-1, dp, nfin=nfin)
-                dc = asap7.inverter_dc(runtime, assets, work, n, p, mode, vdd_V=vdd)
+                dc = asap7.inverter_dc(runtime, assets, work, n, p, mode, vdd_V=vdd, corner=corner)
                 dc_states.add(dc.status)
                 if load is not None:
                     tr = asap7.inverter_tran(
-                        runtime, assets, work, n, p, mode, load_F=load, vdd_V=vdd
+                        runtime, assets, work, n, p, mode, load_F=load, vdd_V=vdd, corner=corner
                     )
                 else:
                     tr = asap7.InverterResult(SimStatus.UNAVAILABLE, "load_F not supplied")
@@ -169,6 +174,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
         "labels": {
             **LABELS,
             "mode": mode,
+            "corner": corner,
             "vdd_V": vdd,
             "nfin": nfin,
             "load_F": load,

@@ -39,6 +39,7 @@ SWEEPABLE: dict[str, str] = {
     "mode": "enum:" + "|".join(asap7.MODES),
     "trim_span_V": "V",  # half-range of the signed shift sweep (assumed scenario)
     "vdd_V": "V",  # supply for Ion/Ioff (0.7 V sourced from Clark 2016, not in the cards)
+    "corner": "enum:" + "|".join(asap7.CORNERS),  # ASAP7 card corner (asap7 path only)
 }
 N_POINTS = 5
 DEFAULT_SPAN_V = 0.1
@@ -46,7 +47,8 @@ LABELS = {
     "experiment": "E04",
     "fidelity": "F1 predictive-PDK card, relative only",
     "is_fixture": True,
-    "device": "ASAP7 RVT, 1 fin, TT, 25 C; FinFET predictive card, not CFET, not calibrated (R-09)",
+    "device": "ASAP7 RVT, 1 fin, corner per labels.corner (default TT), 25 C; FinFET predictive "
+    "card, not CFET, not calibrated (R-09)",
     "injection": "DELVTRAND instance parameter (A-065); series_gate = DC-equivalent only",
     "vth_criterion": "constant current k=100 nA*Weff/L at |Vds|=0.05 V, signed (Vth_p < 0)",
 }
@@ -98,11 +100,14 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
     mode = str(inputs.get("mode", "delvtrand"))
     if card not in CARDS or mode not in asap7.MODES:
         raise ValueError(f"card must be one of {CARDS} and mode one of {asap7.MODES}")
+    corner = str(inputs.get("corner", "TT"))
+    if corner not in asap7.CORNERS:
+        raise ValueError(f"corner must be one of {asap7.CORNERS}")
     span = _num(inputs, "trim_span_V", DEFAULT_SPAN_V)
     vdd = _num(inputs, "vdd_V", asap7.VDD_V if card == "asap7" else L1_VDD_V)
     if runtime is None or runtime.executable is None:
         raise JobUnavailable("ngspice is not configured; E04 needs a DC simulator")
-    assets = _assets.find("TT") if card == "asap7" else None
+    assets = _assets.find(corner) if card == "asap7" else None
     if card == "asap7" and assets is None:
         raise JobUnavailable(
             "ASAP7 cards or bsimcmg.osdi missing (tcad/compact/fetch_asap7_cards.sh, "
@@ -127,8 +132,12 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
                 if card == "asap7":
                     assert assets is not None
                     dev = asap7.Device(pol, dvth_V=t, nfin=1)
-                    lin = asap7.id_vg(runtime, assets, work, dev, mode, vds_V=asap7.VDS_LIN_V)
-                    sat = asap7.id_vg(runtime, assets, work, dev, mode, vds_V=vdd, stop_V=vdd)
+                    lin = asap7.id_vg(
+                        runtime, assets, work, dev, mode, vds_V=asap7.VDS_LIN_V, corner=corner
+                    )
+                    sat = asap7.id_vg(
+                        runtime, assets, work, dev, mode, vds_V=vdd, stop_V=vdd, corner=corner
+                    )
                     vth = asap7.signed_vth(lin, dev)
                     s_lin, s_sat = lin.status, sat.status
                     ion = ioff = None
@@ -200,7 +209,14 @@ def run(inputs: dict[str, Any], seed: int, runtime: SimulatorRuntime | None = No
     if sim_states == {SimStatus.UNAVAILABLE}:
         raise JobUnavailable("ngspice could not be run (every simulation was unavailable)")
     data = {
-        "labels": {**LABELS, "card": card, "mode": mode, "vdd_V": vdd, "trim_span_V": span},
+        "labels": {
+            **LABELS,
+            "card": card,
+            "corner": corner,
+            "mode": mode,
+            "vdd_V": vdd,
+            "trim_span_V": span,
+        },
         "metric_status": status,
         "rows": rows,
         "shifts_V": shifts,

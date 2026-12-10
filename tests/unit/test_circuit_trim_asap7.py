@@ -61,6 +61,31 @@ def test_missing_assets_report_none() -> None:
     assert asap7.find_assets("XX") is None
 
 
+def test_find_assets_corners_and_rejects_unknown(tmp_path: Path) -> None:
+    (tmp_path / "bsimcmg.osdi").write_bytes(b"x")
+    for c in asap7.CORNERS:
+        (tmp_path / f"7nm_{c}_160803.pm").write_text("x")
+    for c in ("TT", "FF", "SS"):
+        assert asap7.find_assets(c, osdi=tmp_path / "bsimcmg.osdi", cards_dir=tmp_path) is not None
+    assert asap7.find_assets("FS", osdi=tmp_path / "bsimcmg.osdi", cards_dir=tmp_path) is None
+    for mod in (e04, e05):
+        with pytest.raises(ValueError, match="corner"):
+            mod.run({"corner": "XX"}, 0, SimulatorRuntime(Path("ngspice"), 1.0))
+
+
+def test_nonphysical_dc_solution_is_flagged_not_returned() -> None:
+    """Regression for the E05 -50 mV case: Vout above VDD with |I(Vdd)| ~ 1e7 A (A-067)."""
+    vin = np.linspace(0.0, 0.7, 8)
+    bad_v, bad_i = vin + 0.05, np.full(8, -8.6e6)
+    assert "non-physical" in asap7._nonphysical(bad_v, bad_i, 0.7, 4)
+    assert "non-physical" in asap7._nonphysical(np.full(8, 0.5), bad_i, 0.7, 4)
+    assert asap7._nonphysical(0.7 - vin, np.full(8, 1e-5), 0.7, 4) == ""
+
+
+def test_inverter_deck_seeds_output_high() -> None:
+    assert asap7._nodeset(0.7) == "\n.nodeset v(out)=0.7"
+
+
 def test_overhead_interpolation_and_no_extrapolation() -> None:
     g = np.linspace(-0.12, 0.12, 9)
     vals = {
@@ -193,6 +218,29 @@ def test_real_e05_direction_and_delay_smoke() -> None:
         assert tr.tplh_s is not None and tr.tplh_s > 0
         assert tr.energy_J is not None and tr.energy_J > 0
     assert 0 < (base.leakage_A or 0) < 1e-6
+
+
+@pytest.mark.needs_ngspice
+def test_real_e05_minus_50mV_n_only_regression() -> None:
+    """DELVTRAND = +0.05 V on the NMOS gave a spurious DC root (Vout = Vin + 0.05 V, |I| ~ 1e7 A)
+    and a nonconverged transient; the Vout seed removes it (A-067). Neighbours stay unchanged."""
+    rt, assets = _real()
+    p0 = asap7.Device(-1)
+    with tempfile.TemporaryDirectory(prefix="trim_test_") as tmp:
+        work = Path(tmp)
+        for d in (-0.05, -0.0499999, -0.0500001):
+            n = asap7.Device(1, d)
+            dc = asap7.inverter_dc(rt, assets, work, n, p0, "delvtrand")
+            assert dc.status.value == "ok", (d, dc.reason)
+            assert dc.vm_V is not None and 0.3 < dc.vm_V < 0.35
+            assert dc.vout_high_V == pytest.approx(0.7, abs=5e-3)
+            assert dc.vout_low_V is not None and abs(dc.vout_low_V) < 5e-3
+            tr = asap7.inverter_tran(rt, assets, work, n, p0, "delvtrand", load_F=1e-15)
+            assert tr.status.value == "ok", (d, tr.reason)
+        a = asap7.inverter_dc(rt, assets, work, asap7.Device(1, -0.0499999), p0, "delvtrand")
+        b = asap7.inverter_dc(rt, assets, work, asap7.Device(1, -0.0500001), p0, "delvtrand")
+        assert a.vm_V is not None and b.vm_V is not None
+        assert abs(a.vm_V - b.vm_V) < 1e-4  # smooth through the former singular point
 
 
 @pytest.mark.slow
