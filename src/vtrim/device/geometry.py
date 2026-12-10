@@ -9,11 +9,15 @@ from typing import Literal
 Tier = Literal["n", "p"]
 
 
+def _require_positive_dimensions_field(instance: object, name: str) -> None:
+    value: float = getattr(instance, name)
+    if not isfinite(value) or value <= 0:
+        raise ValueError(f"{name} must be finite and positive")
+
+
 def _require_positive_dimensions(instance: CrossSectionDimensions | TrimWall) -> None:
     for field in fields(instance):
-        value: float = getattr(instance, field.name)
-        if not isfinite(value) or value <= 0:
-            raise ValueError(f"{field.name} must be finite and positive")
+        _require_positive_dimensions_field(instance, field.name)
 
 
 @dataclass(frozen=True)
@@ -26,9 +30,17 @@ class CrossSectionDimensions:
     metal_thickness_m: float
     tier_isolation_m: float
     padding_m: float
+    # SiO2 interlayer inside ``gate_dielectric_m`` (adjacent to the channel); the rest is HfO2.
+    # 0 keeps the single-layer HfO2 dielectric. ``gate_dielectric_m`` stays the TOTAL thickness.
+    gate_interlayer_m: float = 0.0
 
     def __post_init__(self) -> None:
-        _require_positive_dimensions(self)
+        for f in fields(self):
+            if f.name != "gate_interlayer_m":
+                _require_positive_dimensions_field(self, f.name)
+        il = self.gate_interlayer_m
+        if not isfinite(il) or il < 0 or il >= self.gate_dielectric_m:
+            raise ValueError("gate_interlayer_m must be finite, >= 0 and < gate_dielectric_m")
 
 
 @dataclass(frozen=True)
@@ -51,6 +63,41 @@ class RegionRectangle:
     y0_m: float
     y1_m: float
     terminal: str | None = None
+
+
+def _oxide_layers(
+    tier: str, d: CrossSectionDimensions, y0: float, y1: float, gate_right: float, b0: bool
+) -> tuple[RegionRectangle, ...]:
+    """Left, bottom and top gate dielectric of one sheet; IL (sio2) first when ``il > 0``."""
+    ox, il, w = d.gate_dielectric_m, d.gate_interlayer_m, d.width_m
+    if il == 0.0:
+        return (
+            RegionRectangle(f"oxide_left_{tier}", "hfo2", -ox, 0.0, y0, y1),
+            RegionRectangle(f"oxide_bottom_{tier}", "hfo2", -ox, gate_right, y0 - ox, y0),
+            RegionRectangle(f"oxide_top_{tier}", "hfo2", -ox, gate_right, y1, y1 + ox),
+        )
+    il_right = w + il if b0 else w  # B0 wraps the right side too (A-064)
+    return (
+        RegionRectangle(f"oxide_il_left_{tier}", "sio2", -il, 0.0, y0, y1),
+        RegionRectangle(f"oxide_il_bottom_{tier}", "sio2", -il, il_right, y0 - il, y0),
+        RegionRectangle(f"oxide_il_top_{tier}", "sio2", -il, il_right, y1, y1 + il),
+        RegionRectangle(f"oxide_left_{tier}", "hfo2", -ox, -il, y0 - il, y1 + il),
+        RegionRectangle(f"oxide_bottom_{tier}", "hfo2", -ox, gate_right, y0 - ox, y0 - il),
+        RegionRectangle(f"oxide_top_{tier}", "hfo2", -ox, gate_right, y1 + il, y1 + ox),
+    )
+
+
+def _oxide_right(
+    tier: str, d: CrossSectionDimensions, y0: float, y1: float
+) -> tuple[RegionRectangle, ...]:
+    """B0 right side gate dielectric (IL then HfO2)."""
+    ox, il, w = d.gate_dielectric_m, d.gate_interlayer_m, d.width_m
+    if il == 0.0:
+        return (RegionRectangle(f"oxide_right_{tier}", "hfo2", w, w + ox, y0, y1),)
+    return (
+        RegionRectangle(f"oxide_il_right_{tier}", "sio2", w, w + il, y0, y1),
+        RegionRectangle(f"oxide_right_{tier}", "hfo2", w + il, w + ox, y0 - il, y1 + il),
+    )
 
 
 def cross_section_regions(
@@ -83,9 +130,7 @@ def cross_section_regions(
         rectangles.extend(
             (
                 RegionRectangle(f"channel_{tier}", "si", 0.0, width, y0, y1),
-                RegionRectangle(f"oxide_left_{tier}", "hfo2", -oxide, 0.0, y0, y1),
-                RegionRectangle(f"oxide_bottom_{tier}", "hfo2", -oxide, gate_right, y0 - oxide, y0),
-                RegionRectangle(f"oxide_top_{tier}", "hfo2", -oxide, gate_right, y1, y1 + oxide),
+                *_oxide_layers(tier, d, y0, y1, gate_right, wall is None),
                 RegionRectangle(
                     "logic_gate",
                     "logic_metal",
@@ -118,7 +163,7 @@ def cross_section_regions(
         if wall is None:
             rectangles.extend(
                 (
-                    RegionRectangle(f"oxide_right_{tier}", "hfo2", width, gate_right, y0, y1),
+                    *_oxide_right(tier, d, y0, y1),
                     RegionRectangle(
                         "logic_gate",
                         "logic_metal",
