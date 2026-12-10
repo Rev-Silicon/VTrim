@@ -25,6 +25,7 @@ from vtrim.core.interfaces import (
     MeasurementHistory,
     Observation,
     ProgrammingAction,
+    Pulse,
     PulseBudget,
     SimStatus,
     StopReason,
@@ -196,3 +197,69 @@ def test_run_refuses_when_downstream_use_not_allowed(
     assert any("unvalidated_mapping" in w for w in m.warnings)
     out = (root / "outputs" / "E07-s000000.error.json").read_text(encoding="utf-8")
     assert "unvalidated_mapping" in out and '"downstream_use_allowed": false' in out
+
+
+# ---- bidirectional probe when the sign is unknown (rail-saturated plants) ----
+
+
+def _railed_run(
+    rail: int, mismatch_frac: float, prior: int | None, sigma_V: float = 0.0, seed: int = 0
+) -> e07.CalibrationRun:
+    plant = e07.TrimPlant(K, mismatch_frac * R, sigma_V, seed)
+    plant._s[:] = rail  # test fixture: every relay already at the rail (state set, not observed)
+    ctl = CFISPPController(_cfg(sens_sign_prior=prior, meas_sigma_V=sigma_V))
+    return e07.calibrate(plant, ctl, e07.BUDGET, TOL)
+
+
+@pytest.mark.parametrize("rail", [1, -1])
+def test_noisy_rail_saturated_plant_converges_in_most_seeds(rail: int) -> None:
+    """Read sigma 0.005 R with uncertainty_V supplied. Rate over a fixed seed set, not per seed:
+    a few quiet pulses can still pass the 3 sigma guard by chance and learn a false sign
+    (documented residual, V-E07-11)."""
+    ok = sum(_railed_run(rail, 0.5 * rail, None, 0.005 * R, seed).converged for seed in range(50))
+    assert ok >= 45, f"{ok}/50 converged"
+
+
+@pytest.mark.parametrize("rail", [1, -1])
+def test_rail_saturated_plant_converges_with_unknown_sign(rail: int) -> None:
+    # rail +1: positive pulses change nothing, so the controller must probe negative (the old
+    # positive-only probe stopped with SATURATION here). rail -1: the positive probe works at once.
+    run = _railed_run(rail, 0.5 * rail, None)
+    if rail == 1:
+        assert any(p.voltage_V < 0 for p in run.history.pulses)
+    assert run.converged and run.stop_reason == StopReason.SUCCESS.value
+    assert run.final_offset_V is not None and abs(run.final_offset_V) <= TOL
+    assert run.pulses <= e07.BUDGET.max_pulses
+
+
+def test_rail_saturated_unreachable_in_both_directions_is_saturation() -> None:
+    # target far outside the range on a railed plant: both polarities stall or only one moves
+    for rail in (1, -1):
+        run = _railed_run(rail, 3.0, None)
+        assert not run.converged
+        assert run.stop_reason in (StopReason.SATURATION.value, StopReason.NO_IMPROVEMENT.value)
+        assert run.final_offset_V is not None and abs(run.final_offset_V) > TOL
+
+
+def test_probe_goes_negative_after_positive_stall_and_never_exceeds_cap() -> None:
+    plant = e07.TrimPlant(K, 0.0, 0.0, 0)
+    plant._s[:] = 1
+    run = e07.calibrate(plant, CFISPPController(_cfg()), e07.BUDGET, TOL)
+    volts = [p.voltage_V for p in run.history.pulses]
+    first_neg = next(i for i, v in enumerate(volts) if v < 0)
+    assert all(v > 0 for v in volts[:first_neg])
+    assert volts[first_neg - 1] == pytest.approx(e07.V_MAX)  # positive probe reached the cap
+    assert abs(volts[first_neg]) == pytest.approx(e07.V_START)
+    assert all(abs(v) <= e07.V_MAX + 1e-12 for v in volts)
+
+
+def test_both_polarities_stalled_reports_saturation_from_history() -> None:
+    cfg = _cfg()
+    cap = min(cfg.v_max_V, e07.BUDGET.max_abs_voltage_V)
+    obs = [Observation(None, 0.0, 0.5 * R, None, SimStatus.OK) for _ in range(7)]
+    pulses = tuple(Pulse("trim_n", s * cap, cfg.duration_s) for s in (1, 1, 1, -1, -1, -1))
+    act = CFISPPController(cfg).choose(MeasurementHistory(tuple(obs), pulses), e07.BUDGET)
+    assert act.pulse is None and act.stop_reason is StopReason.SATURATION
+    only_pos = MeasurementHistory(tuple(obs[:4]), pulses[:3])
+    act = CFISPPController(cfg).choose(only_pos, e07.BUDGET)
+    assert act.pulse is not None and act.pulse.voltage_V < 0

@@ -55,7 +55,7 @@ All outputs are synthetic fixtures unless stated otherwise. Fidelity labels are 
 | `ferroelectric` (Preisach relay) | Built, unfitted, no real HZO parameters. Finite-switching-time code: `nls_deterministic` below (not used by E09); E09's time-dependent disturb uses `reliability/kinetics.py` on voltage-domain relays (A-062). `nls_deterministic` is implemented but non-accumulating (each pulse evaluated from age zero; `preisach.py` docstring). Accumulation, `nls_stochastic` and depolarization deferred. `landau.py` stub | F0 | `tests/physics/test_ferroelectric.py` |
 | `compact` | Stubs; level-1 DC sweep only for E04 | F0 | none |
 | `circuit` (ngspice runner, inverter, StrongARM) | Built. Real ngspice 45.2 in CI; level-1 cards are synthetic. Topology and sizing assumed (A-059, H-08) | F0 | `tests/unit/test_strongarm.py`, `test_ngspice_circuit.py` |
-| `calibration` | CF-ISPP controller (single electrode); E07 and E08 run on an F0 fixture plant (#46) | F0 | `tests/unit/test_e07.py` |
+| `calibration` | CF-ISPP controller (single electrode); with an unknown sensitivity sign it probes positive, then negative if positive stalls, and reports saturation only when both stall (V-E07-11); E07 and E08 run on an F0 fixture plant (#46) | F0 | `tests/unit/test_e07.py` |
 | `reliability` (retention, scenarios, endurance, variability) | `retention.py` (explicit fractional polarization loss; elapsed time and loss are required, no defaults) and `scenarios.py` (imprint threshold shift, quasi-static read disturb) built as E09 sensitivity scenarios (A-018); `kinetics.py` holds the two HZO switching-kinetics scenario laws (Merz/KAI set A, inferred-form NLS set B, never mixed; A-062) for time-dependent read disturb. `endurance.py`, `variability.py` stay stubs | F0 | `tests/unit/test_e09.py`, `tests/unit/test_e09_kinetics.py` |
 | `analysis` | Stubs. Matplotlib is declared but unused | none | none |
 | `experiments` | Registry, `e06.py` and `e07.py` built; E08, E09 and E10 built (`baselines.py` holds the E10 helpers); `runner.py`, `monte_carlo.py`, `sensitivity.py` are stubs | F0 | `tests/unit/test_e06_run.py` |
@@ -110,7 +110,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 | E01 electrostatics | sourced geometry and permittivities | H-10, Q-DEV-02, Q-FE-02 |
 | E02 FE model | sourced HZO parameters | H-10, Q-FE-05 |
 | E03 coupling | E01, E02, K to ΔVth mapping | mapping unvalidated; single-film route P fails (#52) |
-| E04–E05 transistor, inverter | model cards | Q-CIR-02, Q-CIR-03 (level-1 synthetic today) |
+| E04–E05 transistor, inverter | model cards | Q-CIR-02; Q-CIR-03 answered: ASAP7 v107 cards run on BSIM-CMG 111 OSDI with caveats, FinFET not CFET, not wired in ([ASAP7_BSIMCMG](software/ASAP7_BSIMCMG.md)); level-1 synthetic today |
 | E06 sense amp | topology | H-08 |
 | E07 calibration | E03 mapping, E06 | built on an F0 plant (#46); H-08, H-10 for anything beyond a fixture |
 | E08 paired Monte Carlo | E07, A_VT scenario | A-036, Q-DEV-01 |
@@ -168,8 +168,8 @@ Priorities, in order: **physical accuracy, scientific validity, numerical verifi
 | E01 | Electrostatic field and capacitance on CFET cross-sections, with mesh study | F1 solver and fixtures; sourced geometry pending |
 | E02 | Ferroelectric state from pulse history | F0 relay model |
 | E03 | Coupling matrix K and its mapping to ΔVth | K on fixture; mapping built, unvalidated (#42); G3 not met (#52) |
-| E04 | Transistor characteristics with trim shift | level-1 DC sweep |
-| E05 | Inverter reference circuit | real ngspice, synthetic cards |
+| E04 | Transistor characteristics with trim shift | level-1 DC sweep (ASAP7 cards on BSIM-CMG OSDI run with caveats, F1, not wired in) |
+| E05 | Inverter reference circuit | real ngspice, synthetic cards (ASAP7 inverter runs on BSIM-CMG OSDI, F1, not wired in) |
 | E06 | StrongARM offset measurement | F0 fixture |
 | E07 | Closed-loop calibration under a pulse budget | built, F0 fixture plant (#46) |
 | E08 | Paired Monte Carlo across variants | built (#57; F0 fixture, unvalidated_mapping, development runs only) |
