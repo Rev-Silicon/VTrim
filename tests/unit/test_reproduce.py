@@ -6,15 +6,28 @@ import json
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 from vtrim.circuit.ngspice import SimulatorRuntime
 from vtrim.cli import main
 from vtrim.execution.artifacts import read_manifest, write_manifest
+from vtrim.execution.executor import TargetOutput
 from vtrim.execution.reproduce import CannotReproduce, diff_values, load_original
 from vtrim.experiments.registry import EXPERIMENTS, ExperimentSpec
 
-M = "tests.unit._exec_targets"
+M = __name__  # the target lives in this module, importable under pytest and python -m pytest
+
+
+def typed(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
+    v = float(np.random.default_rng(seed).uniform())
+    return TargetOutput({"v": v}, {"a.txt": "hi"}, (), {})
+
+
+def _assert_real(run: Path, status: str = "passed") -> None:
+    """A reproduction test is vacuous if the original did not actually produce results."""
+    assert read_manifest(run / "manifest.json").status.value == status
+    assert list((run / "outputs").glob("*.json"))
 
 
 def _runs(out: Path) -> list[Path]:
@@ -44,9 +57,11 @@ def test_e99_multi_sample_is_identical(
 ) -> None:
     _patch_e99(monkeypatch)
     out, orig = _make(tmp_path, monkeypatch, "E99", "--samples", "3", "--seed", "11")
+    _assert_real(orig)
     capsys.readouterr()
     rc, new = _reproduce(out, orig)
     assert rc == 0 and new is not None and new != orig
+    _assert_real(new)
     text = capsys.readouterr().out
     assert "IDENTICAL" in text and "environment drift" in text
     assert read_manifest(new / "manifest.json").seed == 11
@@ -56,6 +71,7 @@ def test_e06_unavailable_run_is_identical(monkeypatch: pytest.MonkeyPatch, tmp_p
     monkeypatch.setattr("vtrim.cli.simulator_runtime", lambda rc: SimulatorRuntime(None, 5.0))
     out, orig = _make(tmp_path, monkeypatch, "E06")
     assert read_manifest(orig / "manifest.json").status.value == "unavailable"
+    assert list((orig / "outputs").glob("*.error.json"))
     rc, _ = _reproduce(out, orig)
     assert rc == 0
 
@@ -66,6 +82,8 @@ def test_e07_small_run_with_override_is_identical(
     out = tmp_path / "out"
     main(["--results-dir", str(out), "run", "E07", "--samples", "2", "--seed", "5"])
     (orig,) = _runs(out)
+    assert list((orig / "outputs").glob("*.json"))
+    assert read_manifest(orig / "manifest.json").status.value in ("passed", "partial")
     rc, new = _reproduce(out, orig)
     assert rc == 0 and new is not None
     cfg = json.loads((orig / "config.json").read_text(encoding="utf-8"))
@@ -78,6 +96,7 @@ def test_overrides_are_replayed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     out = tmp_path / "out"
     main(["--results-dir", str(out), "run", "E01", "--set", f"{key}=3.9"])
     (orig,) = _runs(out)
+    _assert_real(orig)
     rc, new = _reproduce(out, orig)
     assert rc == 0 and new is not None
     c1 = json.loads((new / "config.json").read_text(encoding="utf-8"))["experiment_config"]
@@ -190,8 +209,53 @@ def test_drift_is_reported(
 ) -> None:
     _patch_e99(monkeypatch)
     out, orig = _make(tmp_path, monkeypatch, "E99")
+    _assert_real(orig)
     monkeypatch.setattr("vtrim.cli._git_commit", lambda: "f" * 40)
     capsys.readouterr()
     rc, _ = _reproduce(out, orig)
     assert rc == 0  # drift alone does not make results differ
     assert "git_commit:" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "bad", ["../escape.json", "/abs/path.json", "C:/x.json", "outputs/../../x"]
+)
+def test_artifact_paths_outside_run_dir_are_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, bad: str
+) -> None:
+    _patch_e99(monkeypatch)
+    out, orig = _make(tmp_path, monkeypatch, "E99")
+    m = read_manifest(orig / "manifest.json")
+    write_manifest(orig, m.model_copy(update={"artifacts": {**m.artifacts, bad: "0" * 64}}))
+    with pytest.raises(CannotReproduce, match="outside the run directory"):
+        load_original(orig)
+    rc, new = _reproduce(out, orig)
+    assert rc == 2 and new is None
+
+
+def test_extra_output_file_differs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _patch_e99(monkeypatch)
+    out, orig = _make(tmp_path, monkeypatch, "E99")
+    (orig / "outputs" / "extra.json").write_text("{}", encoding="utf-8")
+    rc, _ = _reproduce(out, orig)
+    assert rc == 1
+
+
+def test_sweep_point_is_replayed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    spec = ExperimentSpec("E99", "t", "e", "X", f"{M}:typed", sweepable={"a": "1"})
+    monkeypatch.setitem(EXPERIMENTS, "E99", spec)
+    out = tmp_path / "out"
+    main(["--results-dir", str(out), "run", "E99", "--sweep", "a=1:3:3"])
+    runs = _runs(out)
+    assert len(runs) == 3
+    capsys.readouterr()
+    for orig in runs:
+        _assert_real(orig)
+        rc, new = _reproduce(out, orig)
+        assert rc == 0 and new is not None
+        replayed = json.loads((new / "config.json").read_text(encoding="utf-8"))
+        want = json.loads((orig / "config.json").read_text(encoding="utf-8"))
+        assert replayed["experiment_config"]["overrides"] == want["experiment_config"]["overrides"]
+    assert "sweep point" in capsys.readouterr().out

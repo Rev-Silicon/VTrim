@@ -160,6 +160,10 @@ def load_original(run_dir: Path, *, config_dir: Path | None = None) -> Original:
 
 def check_artifacts(run_dir: Path, m: RunManifest) -> list[str]:
     """Missing recorded file -> CannotReproduce; checksum mismatch -> integrity findings."""
+    for rel in m.artifacts:
+        parts = rel.replace("\\", "/").split("/")
+        if rel.startswith(("/", "\\")) or ".." in parts or (len(rel) > 1 and rel[1] == ":"):
+            raise CannotReproduce(f"recorded artifact {rel!r} is outside the run directory")
     missing = [rel for rel in m.artifacts if not (run_dir / rel).is_file()]
     if missing:
         raise CannotReproduce(f"recorded artifacts missing: {', '.join(sorted(missing))}")
