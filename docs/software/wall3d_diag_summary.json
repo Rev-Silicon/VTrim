@@ -1,0 +1,219 @@
+{
+  "label": "post-hoc exploratory diagnostic; does not change the pre-registered verdict",
+  "fidelity": "F0 numerics, frozen-QF proxy, not transport",
+  "is_fixture": true,
+  "classification": "assumed",
+  "e07_map_dvth_mV": {
+    "-1.0": 7.370539900000001,
+    "-0.5": 3.6852699500000003,
+    "0.5": -3.6852699500000003,
+    "1.0": -7.370539900000001
+  },
+  "provenance": {
+    "runner_commit_recorded": "421222b",
+    "runner_commit_is_byte_identical_to_code_that_ran": false,
+    "runner_difference": "later lazy import of `resource` inside a function; no behaviour change",
+    "git_dirty": null,
+    "git_dirty_status": "not_measurable_from_WSL",
+    "run_timestamps_in_reports": false,
+    "plan_before_run_basis": "inferred from commit order, not from report timestamps",
+    "commit_order": {
+      "plan_5a9ccae": "2026-12-08 01:54",
+      "amendment_3977a79": "2026-12-09 17:30:29",
+      "runner_421222b": "2026-12-09 17:31:59",
+      "results": "2026-12-09 17:43:03"
+    }
+  },
+  "ladder_dvth_mV": [
+    {
+      "step": "0 dielectric Si, 0 V terminals, F1 section, h=1.0",
+      "-1.0": 7.619490921029391,
+      "-0.5": 3.809745460514695,
+      "0.5": -3.809745460514695,
+      "1.0": -7.619490921029391
+    },
+    {
+      "step": "0 same, h=0.5",
+      "-1.0": 7.448310442774631,
+      "-0.5": 3.7241552213873157,
+      "0.5": -3.7241552213873157,
+      "1.0": -7.448310442774631
+    },
+    {
+      "step": "1 + work-function offsets",
+      "-1.0": 7.619490921029388,
+      "-0.5": 3.809745460514691,
+      "0.5": -3.8097454605146948,
+      "1.0": -7.619490921029393
+    },
+    {
+      "step": "2 + fixed body doping",
+      "-1.0": 7.619490921029388,
+      "-0.5": 3.8097454605146948,
+      "0.5": -3.8097454605146948,
+      "1.0": -7.6194909210293895
+    },
+    {
+      "step": "3 + Boltzmann carriers (area-mean)",
+      "-1.0": 7.61949087474924,
+      "-0.5": 3.8097454270358226,
+      "0.5": -3.809745382313739,
+      "1.0": -7.619490664178458
+    },
+    {
+      "step": "4 observable -> exp-weighted psi_eff",
+      "-1.0": 14.677931592853325,
+      "-0.5": 8.898622784253881,
+      "0.5": -13.417280085998774,
+      "1.0": -32.140162754122834
+    },
+    {
+      "step": "5 pilot section, extruded, area-mean",
+      "-1.0": 10.654086917253165,
+      "-0.5": 5.327043418045654,
+      "0.5": -5.327043141818133,
+      "1.0": -10.654085282139075
+    },
+    {
+      "step": "5 pilot section, extruded, exp-weighted",
+      "-1.0": 25.899421888367716,
+      "-0.5": 17.210160883495185,
+      "0.5": -30.16362114128671,
+      "1.0": -71.31101810217325
+    },
+    {
+      "step": "6 finite z + S/D (pilot geometry, h=1.0), area-mean",
+      "-1.0": 10.51271353159918,
+      "-0.5": 5.255199701551907,
+      "0.5": -5.252499278535032,
+      "1.0": -10.50156836596948
+    },
+    {
+      "step": "6 finite z + S/D (pilot geometry, h=1.0), exp-weighted",
+      "-1.0": 31.056222842294954,
+      "-0.5": 20.375790642244453,
+      "0.5": -33.66789640250891,
+      "1.0": -77.59853690582243
+    }
+  ],
+  "step0_vs_F1": {
+    "1.0": {
+      "K_psi_3d": 0.7453451852467233,
+      "K_psi_F1_level16": 0.7213942145068964,
+      "K_rel_diff": 0.03320094652574723,
+      "alpha_3d": 0.9782086401462994,
+      "alpha_F1_level16": 0.9787535596401997,
+      "alpha_rel_diff": -0.0005567484159144653
+    },
+    "0.5": {
+      "K_psi_3d": 0.7288730938498036,
+      "K_psi_F1_level16": 0.7213942145068964,
+      "K_rel_diff": 0.01036725717022735,
+      "alpha_3d": 0.9785750734340836,
+      "alpha_F1_level16": 0.9787535596401997,
+      "alpha_rel_diff": -0.00018236072232702405
+    }
+  },
+  "d3_levels_dP_plus1": [
+    {
+      "hmin_nm": 0.9,
+      "nodes": 2458,
+      "peak_rss_GB": 0.099716,
+      "area_mean_mV": -13.329205148216536,
+      "exp_weighted_mV": -119.59852053230158
+    },
+    {
+      "hmin_nm": 0.6,
+      "nodes": 4091,
+      "peak_rss_GB": 0.13496,
+      "area_mean_mV": -12.538968858487065,
+      "exp_weighted_mV": -106.53244322300604
+    },
+    {
+      "hmin_nm": 0.4,
+      "nodes": 6264,
+      "peak_rss_GB": 0.186104,
+      "area_mean_mV": -9.969929907004266,
+      "exp_weighted_mV": -60.94112588980521
+    },
+    {
+      "hmin_nm": 0.2667,
+      "nodes": 9304,
+      "peak_rss_GB": 0.252012,
+      "area_mean_mV": -10.394773539371386,
+      "exp_weighted_mV": -70.10241520736582
+    },
+    {
+      "hmin_nm": 0.1778,
+      "nodes": 14219,
+      "peak_rss_GB": 0.379484,
+      "area_mean_mV": -9.789807759580766,
+      "exp_weighted_mV": -54.9176485022305
+    },
+    {
+      "hmin_nm": 0.1185,
+      "nodes": 21426,
+      "peak_rss_GB": 0.587136,
+      "area_mean_mV": -9.538631047401157,
+      "exp_weighted_mV": -49.98399962156627
+    },
+    {
+      "hmin_nm": 0.079,
+      "nodes": 30967,
+      "peak_rss_GB": 0.897116,
+      "area_mean_mV": -9.430852523159967,
+      "exp_weighted_mV": -48.13054700224062
+    }
+  ],
+  "d3_gci": {
+    "area_mean_mV": {
+      "last3_0.2667_0.1778_0.1185": {
+        "status": "asymptotic",
+        "order": 2.1679181574901607,
+        "richardson_mV": -9.360305184571716,
+        "gci_fine_mV": 0.22290732853680173,
+        "differences_mV": [
+          0.6049657797906199,
+          0.25117671217960746
+        ]
+      },
+      "last3_0.1778_0.1185_0.079": {
+        "status": "asymptotic",
+        "order": 2.0866858503964023,
+        "richardson_mV": -9.349845848984993,
+        "gci_fine_mV": 0.10125834271871877,
+        "differences_mV": [
+          0.25117671217960746,
+          0.10777852424119147
+        ]
+      }
+    },
+    "exp_weighted_mV": {
+      "last3_0.2667_0.1778_0.1185": {
+        "status": "asymptotic",
+        "order": 2.772652590907553,
+        "richardson_mV": -47.60953747075831,
+        "gci_fine_mV": 2.968077688509944,
+        "differences_mV": [
+          15.18476670513532,
+          4.933648880664228
+        ]
+      },
+      "last3_0.1778_0.1185_0.079": {
+        "status": "asymptotic",
+        "order": 2.4145818032347655,
+        "richardson_mV": -47.01526527321462,
+        "gci_fine_mV": 1.3941021612825046,
+        "differences_mV": [
+          4.933648880664228,
+          1.8534526193256518
+        ]
+      }
+    }
+  },
+  "pilot_uniform_dvth_mV_dP_plus1": {
+    "h1.5": -96.3,
+    "h1.0": -77.6,
+    "h0.667": -62.89
+  }
+}
