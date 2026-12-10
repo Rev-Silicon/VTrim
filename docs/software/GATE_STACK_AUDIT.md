@@ -63,7 +63,7 @@ Before and after numbers (level 16, `docs/software/gate_stack_{before,after}.jso
 
 A thicker EOT moves the gate further from the channel, so the trim wall couples more strongly (K up 32%) and the gate loses a little leverage (alpha_g down 0.7%). The ratio of K to alpha_g sets the trim shift per polarization.
 
-E07 and E08 development runs, 200 samples, seed 42 (profiles `gate-stack-before` and `gate-stack-after`; run ids in the json files). The scenario voltages, noise and tolerance are fractions of the trim range R, so every dimensionless result is unchanged and only the volt scale moves with K:
+E07 and E08 development runs, 200 samples, seed 42 (profiles `gate-stack-before` and `gate-stack-after`; run ids: before E07-20261210T020931Z-275007 and E08-20261210T021016Z-8b4bc2 on clean 1e59a3d; after E07-20261210T190550Z-637e20 and E08-20261210T190558Z-968464 on clean a9ed928, results identical to the first after runs made from uncommitted code). The scenario voltages, noise and tolerance are fractions of the trim range R, so every dimensionless result is unchanged and only the volt scale moves with K:
 
 | Metric | Before | After |
 | --- | --- | --- |

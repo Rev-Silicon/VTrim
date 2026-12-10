@@ -38,9 +38,9 @@
   "B1": null
  },
  "E07": {
-  "run_id": "E07-20261210T021432Z-c6f950",
+  "run_id": "E07-20261210T190550Z-637e20",
   "status": "partial",
-  "git_commit": "1e59a3df50e11349906576fed0f2bbdd792cbf96",
+  "git_commit": "a9ed9287bf5b65d19dfa7a2947f7c7c4ca450504",
   "agg": {
    "n_samples": 200,
    "converged_fraction": 0.935,
@@ -49,9 +49,9 @@
   }
  },
  "E08": {
-  "run_id": "E08-20261210T021505Z-4e1376",
+  "run_id": "E08-20261210T190558Z-968464",
   "status": "partial",
-  "git_commit": "1e59a3df50e11349906576fed0f2bbdd792cbf96",
+  "git_commit": "a9ed9287bf5b65d19dfa7a2947f7c7c4ca450504",
   "agg": {
    "agg.n_samples": 200.0,
    "agg.n_crashed": 0.0,
