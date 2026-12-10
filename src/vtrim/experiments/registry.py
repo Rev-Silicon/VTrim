@@ -65,7 +65,8 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "depolarization; not experiment evidence",
                 "E02 switching kinetics: sets A (Merz/KAI) and B (inferred NLS form, no "
                 "distribution width) are separate scenarios, never mixed; extrapolation flagged",
-                "E02 property checks (metrics check.*) fail the job when one fails; a check that "
+                "E02 property checks (metrics check.*) fail the job when one fails; a run with a "
+                "vacuous check is PARTIAL (not exercised, no verdict); a check that "
                 "needs set A is None (unavailable) when only set B is selected",
             ),
             sweepable=e02.SWEEPABLE,

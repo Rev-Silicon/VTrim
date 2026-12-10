@@ -326,3 +326,36 @@ def test_vacuous_checks_are_listed_and_labelled() -> None:
     assert out.metrics["checks_vacuous"] == float(len(out.data["checks_vacuous"]))
     assert "no property verdict" in e02.LABELS["vacuous_checks"]
     assert "floor" in e02.LABELS["min_relays"]
+
+
+def _cli_status(tmp_path: Any, **changes: Any) -> tuple[int, Any]:
+    from vtrim.cli import main
+    from vtrim.execution.artifacts import read_manifest
+
+    inputs = {**BASE, **changes}
+    argv = ["--results-dir", str(tmp_path), "run", "E02", "--purpose", "development"]
+    argv += ["--profile", "test"]
+    for k, v in inputs.items():
+        argv += ["--set", f"{k}={v}"]
+    rc = main(argv)
+    (path,) = tmp_path.glob("*/manifest.json")
+    return rc, read_manifest(path)
+
+
+def test_run_with_vacuous_checks_is_partial_and_clean_run_passes(tmp_path: Any) -> None:
+    from vtrim.core.results import RunStatus
+
+    rc, m = _cli_status(tmp_path / "clean")
+    assert m.status is RunStatus.PASSED and rc == 0
+    assert not any("partial:" in w for w in m.warnings)
+    rc, m = _cli_status(tmp_path / "vac", ec_sigma_frac=0.0)
+    assert m.status is RunStatus.PARTIAL and rc == 1
+    assert any("partial: 7 property checks vacuous" in w for w in m.warnings)
+    assert m.metrics is not None and m.metrics["checks_vacuous"] == 7.0
+
+
+def test_vacuous_run_output_carries_the_status_hint() -> None:
+    out = _run(ec_sigma_frac=0.0)
+    assert out.data["run_status_hint"] == "partial"
+    assert "history_dependent" in out.data["partial_reason"]
+    assert "run_status_hint" not in _run().data
