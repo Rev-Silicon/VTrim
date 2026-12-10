@@ -14,10 +14,12 @@ in SI and converted at that boundary; DEVSIM itself works in cm)
        `cross_section_regions(..., upper_tier="n")`):
        [gate metal, not meshed] gate_ox_p | silicon_p | gate_ox_p [gate metal] fill_p | fill_n
        [gate metal] gate_ox_n | silicon_n | gate_ox_n [gate metal]
-       The meshed fill spans exactly the config `isolation_thickness`; the gate-metal slabs
-       (metal_thickness each, ideal conductors, not meshed) sit between the gate oxide and the fill,
-       so the sheet centre-to-centre distance reproduces `inter_tier_spacing` (checked, see
-       `TwoTierGeometry.checks`).
+       Over the gate columns (x from -envelope to the channel width) the meshed fill spans exactly
+       the config `isolation_thickness` (10 nm), between two gate-metal slabs (metal_thickness
+       each, ideal conductors, not meshed), so the sheet centre-to-centre distance reproduces
+       `inter_tier_spacing` (checked, see `TwoTierGeometry.checks`). Over the wall columns (x from
+       the channel width to the trim electrode) there is no metal slab and the fill is continuous
+       from the top of the p film to the bottom of the n film (about 20.67 nm).
     z: source extension, gate (length L_g, also the z extent of oxide, wall, film and fill),
        drain extension. As in the single-tier pilot, free faces are zero-flux and the source and
        drain extensions are bare (no padding dielectric).
@@ -55,6 +57,13 @@ dp_t = 0). Superposition residual (V2 check machinery): shared response minus th
 single-tier responses. Nonconvergence and solve failures are statuses, never zero.
 
 Units: nm and uC/cm^2 at the boundary; DEVSIM cm, V, C/cm^2 inside.
+Assumed items (each also listed in `ASSUMED_ITEMS` and written to every JSON; docs/ASSUMPTIONS.md
+A-063): gate work function (pilot config, not the device yaml), p-tier mirror doping, the V2 shared
+electrode bridge (an interpretation of "shared control"), the s = -1 psi_eff, the fill extent and
+mid-plane split, S/D length, z extents equal to L_g, and the gate dielectric (eps 25 over the full
+2.337 nm gives EOT = 0.365 nm, against the config's 0.66 nm; inherited from the pilot and the F1
+cross-section).
+
 Run (WSL), from the repo root:
     python tcad/devsim/wall3d_two_tier.py --mesh-report docs/software/wall3d_two_tier_mesh.json
     python tcad/devsim/wall3d_two_tier.py --smoke --json docs/software/wall3d_two_tier_smoke.json
@@ -81,6 +90,7 @@ TIERS = ("n", "p")
 VARIANTS = ("V1", "V2")
 LABEL = "F0 numerics, frozen-QF proxy, not transport; stage 2 machinery, no verdicts"
 GRID_TOL_NM = 1e-6
+CONVERGENCE_TOL_V = 1e-9  # a state is 'converged' if one more Newton solve moves psi by less
 SURF_TOL_NM = 1e-3
 
 
@@ -106,6 +116,97 @@ def _kuhn() -> Any:
     return _sibling("kuhn_mesh", "kuhn_mesh_two_tier")
 
 
+ASSUMED_ITEMS: list[dict[str, str]] = [
+    {
+        "item": "gate work function 4.6 V (both tiers)",
+        "classification": "assumed",
+        "reason": "from wall3d_pilot_config.json (z-y fixture), not the device yaml; "
+        "the same 4.6 V is used for the p tier",
+    },
+    {
+        "item": "trim work function",
+        "classification": "assumed (config value)",
+        "reason": "read from <device>.trim_electrode_work_function (4.15 V in V1, V2); "
+        "checked equal to the pilot value",
+    },
+    {
+        "item": "p-tier mirror doping",
+        "classification": "assumed",
+        "reason": "p+ S/D and n body with the same magnitudes as the n tier (1e26 and 1e21 m^-3), "
+        "ni 1e16 m^-3; no config entry",
+    },
+    {
+        "item": "V2 shared-electrode bridge (trim_fill_* contacts)",
+        "classification": "assumed",
+        "reason": "interpretation: V2.yaml says only shared control; here one ideal "
+        "electrode spans both films and the fill between them, one potential",
+    },
+    {
+        "item": "psi_eff with s = -1 for the p tier",
+        "classification": "assumed",
+        "reason": "extension of the pilot's n-device definition; not pre-registered",
+    },
+    {
+        "item": "isolation fill extent and mid-plane split",
+        "classification": "assumed",
+        "reason": "fill spans isolation_thickness only over the gate columns; over the "
+        "wall columns it is continuous (about 20.67 nm); split in two regions at "
+        "the mid-plane for contact labelling only; SiO2 eps 3.9",
+    },
+    {
+        "item": "gate-metal thickness 3 nm",
+        "classification": "derived (H-10 proposal, no registry evidence)",
+        "reason": "(inter_tier_spacing - t - isolation)/2 - ox; equals the F1 assumed "
+        "3 nm; ideal conductors, not meshed",
+    },
+    {
+        "item": "gate dielectric eps 25 over the full 2.337 nm",
+        "classification": "assumed (inherited from the pilot and F1)",
+        "reason": "EOT = 2.337 * 3.9 / 25 = 0.365 nm, against the "
+        "config logic_dielectric_eot 0.66 nm (0.35 nm SiO2 interlayer plus HfO2)",
+    },
+    {
+        "item": "source/drain length 20 nm",
+        "classification": "assumed",
+        "reason": "no config entry; same fixture as the single-tier pilot",
+    },
+    {
+        "item": "z extents of oxide, wall, film and fill equal to L_g",
+        "classification": "assumed",
+        "reason": "extra assumption inherited from the pilot; S/D extensions are bare, free faces "
+        "zero-flux",
+    },
+    {
+        "item": "gate mode",
+        "classification": "assumed",
+        "reason": "common gate (F1 A-052) by "
+        "default; with a common gate the cross-tier dVth includes the other tier's response to the "
+        "moved gate",
+    },
+]
+
+NOTES = {
+    "identity_note": "the dP = 0 identity (dVth = 0) is largely tautological: the root finder "
+    "starts at the target, so identity_pass is not independent evidence; the path-independence "
+    "test (tests/unit/test_wall3d_two_tier.py) is the real check",
+    "common_gate_note": "with gate_mode = common the cross-tier dVth (tier t from the other "
+    "tier's charge) is the Vg shift of the shared gate and includes the other tier's response "
+    "to that moved gate",
+    "mesh_checks_note": "mesh volume and contact-area checks share the layout logic with "
+    "region_boxes; they verify the Kuhn split and writer against that layout, not the layout "
+    "against the config",
+    "area_mean_note": "psi_area uses trapezoid weights on the mid-gate plane; equals F1 "
+    "channel_potential for the same node values (tested on a toy grid)",
+}
+
+TIMING_CAVEAT = (
+    "single-run WSL2 numbers measured at host load average about 19 from other jobs: not "
+    "benchmarks, upper bounds only. rss_estimate_MB is extrapolated from four single-tier probe "
+    "points (power-law fit); peak_rss_MB is the process peak (includes the interpreter and "
+    "mesh/parse overhead)."
+)
+
+
 # --------------------------------------------------------------------------- geometry from configs
 @dataclass(frozen=True)
 class TwoTierGeometry:
@@ -125,6 +226,7 @@ class TwoTierGeometry:
     hzo_nm: float = 10.0
     isolation_nm: float = 10.0
     metal_nm: float = 3.0
+    trim_wf_V: float = 4.15
     classification: dict[str, str] = field(default_factory=dict)
     checks: dict[str, Any] = field(default_factory=dict)
 
@@ -173,6 +275,18 @@ class TwoTierGeometry:
             "sheet_pitch_ge_t_plus_2ox": nm("sheet_pitch") >= thick + 2 * ox,
             "sheet_count": par["sheet_count"]["value"],
         }
+        trim_wf = float(par["trim_electrode_work_function"]["value"])
+        pilot_wf = _pilot().load_config()[0]["doping_and_workfunctions"]["phi_m_trim_V"]["V1"]
+        if abs(trim_wf - pilot_wf) > 1e-12:
+            raise ValueError(f"{device_id} trim work function {trim_wf} != pilot {pilot_wf}")
+        checks["trim_wf_V"] = trim_wf
+        checks["trim_wf_equals_pilot_value"] = True
+        cls_map["trim_wf_V"] = (
+            f"{par['trim_electrode_work_function']['classification']} "
+            f"({pre}trim_electrode_work_function; equals the pilot value)"
+        )
+        for it in ASSUMED_ITEMS:
+            cls_map["assumed: " + it["item"]] = f"{it['classification']}: {it['reason']}"
         cls_map["metal_nm"] = (
             f"derived from {pre}inter_tier_spacing (derived, H-10 proposal, no registry "
             f"evidence): (spacing - t - isolation)/2 - ox = {metal:.6g} nm; equals the F1 assumed "
@@ -189,6 +303,7 @@ class TwoTierGeometry:
             hzo_nm=nm("hzo_thickness"),
             isolation_nm=iso,
             metal_nm=metal,
+            trim_wf_V=trim_wf,
             classification=cls_map,
             checks=checks,
         )
@@ -423,7 +538,9 @@ def mesh_checks(msh: Path, geo: TwoTierGeometry, variant: str) -> dict[str, Any]
     """Volume of every region and area of every contact against the analytic layout (no DEVSIM).
 
     `volume_ratio` = sum of tet volumes in the region over the sum of its box volumes; it is 1 to
-    round-off when the Kuhn split fills every box exactly. The DEVSIM dual-cell consistency ratio is
+    round-off when the Kuhn split fills every box exactly. These checks share the layout logic
+    (`region_boxes`) with the mesh builder: they verify the split and the writer against that
+    layout, not the layout against the config. The DEVSIM dual-cell consistency ratio is
     reported separately by `TwoTierDevice.coupling`.
     """
     import numpy as np
@@ -510,6 +627,18 @@ def mesh_report(
     }
 
 
+def plane_area_mean(x: list[float], y: list[float], psi: list[float]) -> float:
+    """Area mean of psi over a tensor plane from its node values (trapezoid dual-area weights).
+
+    The same weights `TwoTierDevice` uses for `area_mean`; for piecewise-bilinear psi this equals
+    the F1 `channel_potential` (area-weighted mean of cell-corner averages).
+    """
+    dw = _pilot()._dual_widths
+    wx, wy = dw(x), dw(y)
+    w = [wx[round(a, 12)] * wy[round(b, 12)] for a, b in zip(x, y, strict=True)]
+    return sum(wi * p for wi, p in zip(w, psi, strict=True)) / sum(w)
+
+
 # --------------------------------------------------------------------------- DEVSIM device
 class TwoTierDevice:
     """One DEVSIM device holding both tiers on a Kuhn mesh at target size h (Tier P)."""
@@ -542,7 +671,7 @@ class TwoTierDevice:
         wf = cfg["doping_and_workfunctions"]
         self.vt = pr.KB_EV * cfg["tier_p"]["temperature_K"]
         self.phi_i, self.phi_g = wf["phi_i_V"], wf["phi_m_gate_V"]
-        self.phi_t = wf["phi_m_trim_V"]["V1"]  # V1/V2 trim work function 4.15 V (config)
+        self.phi_t = geo.trim_wf_V  # from the device yaml (equals the pilot value, checked)
         self.newton = dict(cfg["solver"]["newton"])
         workdir.mkdir(parents=True, exist_ok=True)
         tag = uuid.uuid4().hex[:8]
@@ -778,15 +907,29 @@ class TwoTierDevice:
             self._set(s, newton)
             self.state = s
 
-    def converged_check(self) -> dict[str, Any]:
-        """Status of the current state: one more Newton solve moves psi by at most this (V)."""
-        before = {r: self._nodes(r, "Potential") for r in self.regions}
-        self._set(dict(self.state))
-        dmax = max(
-            max(abs(a - b) for a, b in zip(before[r], self._nodes(r, "Potential"), strict=True))
-            for r in self.regions
-        )
-        return {"status": "converged", "post_solve_max_dpsi_V": dmax}
+    def converged_check(self, tol_V: float | None = None) -> dict[str, Any]:
+        """Convergence status of the current state from a stated tolerance.
+
+        One more Newton solve is run from the current state; `converged` iff it moves psi by less
+        than `tol_V` (default CONVERGENCE_TOL_V = 1e-9 V) at every node of every region, otherwise
+        `NOT_CONVERGED`. A solver failure is `SOLVE_FAILED`. Never a silent pass.
+        """
+        tol = CONVERGENCE_TOL_V if tol_V is None else tol_V
+        try:
+            before = {r: self._nodes(r, "Potential") for r in self.regions}
+            self._set(dict(self.state))
+            dmax = max(
+                max(abs(a - b) for a, b in zip(before[r], self._nodes(r, "Potential"), strict=True))
+                for r in self.regions
+            )
+        except Exception as exc:
+            return {
+                "status": f"SOLVE_FAILED: {type(exc).__name__}: {str(exc)[:120]}",
+                "post_solve_max_dpsi_V": None,
+                "tolerance_V": tol,
+            }
+        status = "converged" if dmax < tol else "NOT_CONVERGED"
+        return {"status": status, "post_solve_max_dpsi_V": dmax, "tolerance_V": tol}
 
     def observable(self, tier: str, metric: str) -> float:
         psi = self._nodes(f"silicon_{tier}", "Potential")
@@ -937,15 +1080,34 @@ def cross_coupling_case(
                 val("shared", tier, m),
             )
             sup.setdefault(tier, {})[m] = None if None in (a, b, c) else c - (a + b)  # type: ignore[operator]
-    return {"level_uC_cm2": lv, "cases": cases, "superposition_residual_V": sup}
+    return {
+        "level_uC_cm2": lv,
+        "cases": cases,
+        "superposition_residual_V": sup,
+        "common_gate_note": NOTES["common_gate_note"],
+    }
 
 
-def baseline(dev: TwoTierDevice, vg_read: float) -> dict[str, Any]:
-    """Tier P equilibrium at dP = 0: convergence status, observables, identity and alpha_g."""
+def baseline(dev: TwoTierDevice, vg_read: float, tol_V: float | None = None) -> dict[str, Any]:
+    """Tier P equilibrium at dP = 0: convergence status, observables, identity and alpha_g.
+
+    If the equilibrium is not converged (status other than `converged`) nothing else is computed:
+    no targets, so no level can be run on it.
+    """
     t0 = time.perf_counter()
-    dev.goto(vg=(vg_read, vg_read), dp=(0.0, 0.0))
-    status = dev.converged_check()
+    try:
+        dev.goto(vg=(vg_read, vg_read), dp=(0.0, 0.0))
+    except Exception as exc:
+        return {"status": f"SOLVE_FAILED: {type(exc).__name__}: {str(exc)[:120]}"}
+    status = dev.converged_check(tol_V)
     solve_s = time.perf_counter() - t0
+    if status["status"] != "converged":
+        return {
+            "status": status["status"],
+            "post_solve_max_dpsi_V": status["post_solve_max_dpsi_V"],
+            "tolerance_V": status["tolerance_V"],
+            "equilibrium_solve_seconds_incl_ramp": solve_s,
+        }
     targets = {t: {m: dev.observable(t, m) for m in METRICS} for t in TIERS}
     ident = {
         t: {m: dev.find_vg(t, m, targets[t][m], vg_read)["dvth_V"] for m in METRICS} for t in TIERS
@@ -956,9 +1118,11 @@ def baseline(dev: TwoTierDevice, vg_read: float) -> dict[str, Any]:
     return {
         "status": status["status"],
         "post_solve_max_dpsi_V": status["post_solve_max_dpsi_V"],
+        "tolerance_V": status["tolerance_V"],
         "equilibrium_solve_seconds_incl_ramp": solve_s,
         "targets_V": targets,
         "identity_dvth_V": ident,
+        "identity_note": NOTES["identity_note"],
         "identity_pass_1e-6": all(
             v is not None and abs(v) <= 1e-6 for t in TIERS for v in ident[t].values()
         ),
@@ -974,6 +1138,7 @@ def smoke(
     workdir: Path,
     levels: list[float] | None = None,
     gate_mode: str = "common",
+    tol_V: float | None = None,
 ) -> dict[str, Any]:
     """dP = 0 plus +-1 uC/cm^2 at one mesh size. SMOKE only: no verdicts, no F1 comparison."""
     pr = _probe()
@@ -998,8 +1163,11 @@ def smoke(
             "mesh_checks": dev.mesh_checks,
             "coupling_diagnostics": dev.coupling,
             "import_seconds": dev.import_seconds,
+            "assumed_items": ASSUMED_ITEMS,
+            "notes": NOTES,
+            "timing_caveat": TIMING_CAVEAT,
         }
-        base = baseline(dev, vg_read)
+        base = baseline(dev, vg_read, tol_V)
         out["baseline"] = base
         rows = []
         if base["status"] == "converged":
@@ -1089,6 +1257,9 @@ def main(argv: list[str] | None = None) -> int:
             )
         },
         "geometry_classification": geo.classification,
+        "assumed_items": ASSUMED_ITEMS,
+        "notes": NOTES,
+        "timing_caveat": TIMING_CAVEAT,
         "geometry_checks": {**geo.checks, "centre_to_centre_nm": geo.centre_to_centre_nm()},
         "y_levels_nm": geo.y_levels(),
     }

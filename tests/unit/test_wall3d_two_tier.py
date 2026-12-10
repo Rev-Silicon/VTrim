@@ -168,3 +168,69 @@ def test_zero_dp_state_is_path_independent(tmp_path: Path) -> None:
         assert after[1] == pytest.approx(before[1], abs=1e-9)
     finally:
         dev.close()
+
+
+def test_every_assumed_item_is_listed_and_the_trim_wf_comes_from_the_yaml() -> None:
+    tt = _load()
+    items = " ".join(i["item"] for i in tt.ASSUMED_ITEMS)
+    keys = (
+        "gate work function",
+        "p-tier mirror",
+        "V2 shared-electrode bridge",
+        "s = -1",
+        "isolation fill extent",
+        "gate-metal",
+        "eps 25",
+        "source/drain",
+        "z extents",
+    )
+    for key in keys:
+        assert key in items, key
+    for dev in ("V1", "V2"):
+        g = tt.TwoTierGeometry.from_config(dev)
+        assert g.trim_wf_V == pytest.approx(4.15)
+        assert g.checks["trim_wf_equals_pilot_value"] is True
+        assert any(k.startswith("assumed: ") for k in g.classification)
+    # EOT of eps 25 over the full oxide, stated against the config's 0.66 nm
+    assert 3.9 * g.gate_ox_nm / 25.0 == pytest.approx(0.3646, abs=1e-3)
+
+
+def test_plane_area_mean_equals_f1_channel_potential_on_a_toy_plane() -> None:
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from vtrim.electrostatics.coupling import channel_potential
+
+    tt = _load()
+    xe = np.array([0.0, 1.0, 2.5, 3.0, 5.0])
+    ye = np.array([0.0, 0.5, 2.0, 2.2])
+    rng = np.random.default_rng(1)
+    phi = rng.normal(size=(len(ye), len(xe)))  # nodal values, arbitrary (bilinear per cell)
+    mesh = SimpleNamespace(x_edges_m=xe, y_edges_m=ye, region_names={1: "channel_n"})
+    ids = np.ones((len(ye) - 1, len(xe) - 1), dtype=int)
+    f1 = channel_potential(mesh, ids, phi, "n")  # type: ignore[arg-type]
+    xs, ys = np.meshgrid(xe, ye)
+    ours = tt.plane_area_mean(list(xs.ravel()), list(ys.ravel()), list(phi.ravel()))
+    assert ours == pytest.approx(f1, rel=1e-12)
+
+
+@pytest.mark.needs_devsim
+def test_nonconvergence_is_a_status_and_blocks_the_levels(tmp_path: Path) -> None:
+    """With an impossible tolerance the equilibrium is NOT_CONVERGED and no level is run."""
+    tt = _load()
+    geo = tt.TwoTierGeometry.from_config("V1")
+    dev = tt.TwoTierDevice(geo, "V1", 3.0, tmp_path)
+    try:
+        chk = dev.converged_check(tol_V=0.0)  # post-solve change is never < 0
+        assert chk["status"] == "NOT_CONVERGED"
+        assert chk["tolerance_V"] == 0.0
+        base = tt.baseline(dev, 0.0, tol_V=0.0)
+        assert base["status"] == "NOT_CONVERGED"
+        assert "targets_V" not in base and "identity_dvth_V" not in base
+        assert dev.converged_check()["status"] == "converged"
+    finally:
+        dev.close()
+    rep = tt.smoke("V1", 3.0, tmp_path, levels=[1.0], tol_V=0.0)
+    assert rep["baseline"]["status"] == "NOT_CONVERGED"
+    assert rep["levels"] == []
