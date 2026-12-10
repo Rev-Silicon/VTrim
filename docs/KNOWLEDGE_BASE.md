@@ -166,7 +166,7 @@ Priorities, in order: **physical accuracy, scientific validity, numerical verifi
 | Exp | Goal | State |
 |---|---|---|
 | E01 | Electrostatic field and capacitance on CFET cross-sections, with mesh study | F1 solver and fixtures; sourced geometry pending |
-| E02 | Ferroelectric state from pulse history | built (`vtrim run E02`; F0 fixture on the assumed HZO Ec+, Ec-, Ps, thickness; explicit-input major and minor loops with remanent P, coercive points and loop area; property checks as pass/fail metrics; switched fraction vs pulse width under each kinetics set, reported separately (A Merz/KAI; B inferred form, no distribution width), extrapolation flagged; uniform field V / t_FE, no depolarization; not experiment evidence) |
+| E02 | Ferroelectric state from pulse history | built (`vtrim run E02`; F0 fixture on the assumed HZO Ec+, Ec-, Ps, thickness; explicit-input major and minor loops with remanent P, coercive points and loop area; property checks as pass/fail metrics, each PASS only if its nontrivial condition holds (partial states, interior reversals, at least 20 relays), otherwise `vacuous`; switched fraction vs pulse width under each kinetics set, reported separately (A Merz/KAI; B inferred form, no distribution width), extrapolation flagged; uniform field V / t_FE, no depolarization; not experiment evidence) |
 | E03 | Coupling matrix K and its mapping to ΔVth | K on fixture; mapping built, unvalidated (#42); G3 not met (#52) |
 | E04 | Transistor characteristics with trim shift | level-1 DC sweep (ASAP7 cards on BSIM-CMG OSDI run with caveats, F1, not wired in) |
 | E05 | Inverter reference circuit | real ngspice, synthetic cards (ASAP7 inverter runs on BSIM-CMG OSDI, F1, not wired in) |

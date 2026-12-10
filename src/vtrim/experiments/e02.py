@@ -21,13 +21,15 @@ separate assumed number and is not used.
 Reported (all with a status, never a plausible default):
 
 1. Major loop (-Vm -> +Vm -> -Vm, ``loop_points`` steps per half-branch) and a minor loop
-   (-Vm -> +m -> -m -> +m): remanent P, coercive points (zero crossings of P, linearly
+   (-Vm -> +m -> -b -> +m): remanent P, coercive points (zero crossings of P, linearly
    interpolated, so resolution is one grid step), loop area (|closed integral of P dE| = hysteresis
    energy per volume, J/m^3; times t_FE gives J/m^2).
 2. Property checks as 1.0/0.0 metrics ``check.<name>``: zero-field invariance, bounded, history
    dependence (histories -Vm,+Vm,0 and +Vm,-Vm,0 end at the same field with different P),
    wiping-out, congruency, monotone amplitude, serialization round trip, and, under
-   kinetics set A only, the finite-switching-time and relay/law agreement checks. A failed check
+   kinetics set A only, the finite-switching-time and relay/law agreement checks. Each check has
+   a nontrivial condition (partial states, interior reversals, materially different histories,
+   >= 20 relays); without it the check is vacuous (None, never PASS). A failed check
    makes the job FAILED with the metrics kept; it is a finding, not hidden. ``*_nontrivial`` flags
    say whether a check actually exercised partial states (a vacuous pass is reported as such).
 3. Finite switching time: switched fraction vs pulse width at the fixed ``switch_amplitude_V``,
@@ -72,13 +74,16 @@ T_K = 300.0  # temperature label; T_ref = T so the NLS temperature factor is 1 (
 QUASI_STATIC_WIDTH_S = 1.0  # static_relay ignores width (tested); Pulse needs a duration
 ZERO_FIELD_WIDTHS_S = (1e-9, 1e-3, 1.0, 1e6)
 CHECK_ETA_SIGMA = 0.1  # NLS-check population only: spread so that partial states exist (fixture)
+MIN_RELAYS = 20  # fewer relays cannot resolve a partial-state distribution: checks are vacuous
+MATERIAL_FRAC = 0.05  # congruency: histories must differ in >= 5% of relays at the start point
 BIG_FIELD_V_PER_M = 1e12  # finite-switching-time check field (below breakdown is irrelevant: F0)
 
 SWEEPABLE: dict[str, str] = {
     "n_relays": "1",  # relay count N (integer >= 2)
     "ec_sigma_frac": "1",  # std of the relay coercive field as a fraction of its mean, [0, 0.5]
     "loop_amplitude_V": "V",  # major-loop peak |V| (saturation if it clears every threshold)
-    "minor_amplitude_V": "V",  # minor-loop turning points +m and -m (m <= loop amplitude)
+    "minor_amplitude_V": "V",  # minor-loop top turning point +m (m <= loop amplitude)
+    "minor_bottom_V": "V",  # minor-loop bottom turning point -b, b > 0 given as a magnitude
     "loop_points": "1",  # steps per half-branch (integer >= 4); the grid includes V = 0
     "switch_amplitude_V": "V",  # fixed pulse amplitude for switched fraction vs width
     "pulse_width_min_s": "s",
@@ -105,6 +110,19 @@ LABELS = {
     "the electrostatics local field (A-016)",
     "relay_remanence": "relay P at E = 0 equals Ps by construction; hzo.remanent_polarization "
     "is not used",
+    "remanent_P": "major.remanent_P_C_per_m2 equals Ps by construction (relay P at E = 0), "
+    "not a prediction",
+    "checks": "a check passes only if its nontrivial condition holds (partial states, material "
+    "history difference, interior non-saturating reversals, >= 20 relays); otherwise it is None "
+    "with status vacuous. Unavailable (set A needed) is a separate status",
+    "check_population": "NLS-mode checks use a fixture spread CHECK_ETA_SIGMA = 0.1 (lognormal "
+    "sigma of the local-field factor eta), not a physical value",
+    "set_a_thickness": "set A was fitted on 8 nm (W/HZO/W); it is applied at the configured "
+    "10 nm via E = V / t_FE. The extrapolation flags cover field and time only, not this "
+    "thickness mismatch",
+    "relay_matches_law": "relay (nls_deterministic) vs the analytic median time "
+    "t = tau (ln 2)^(1/beta) is the identity F = 1/2; it checks wiring and units, not physics. "
+    "E09 flips relay i iff u_i < F (A-062), so E02's rule is the median u = 0.5 case",
     "set_b": "inferred form t = t_inf exp(alpha/E), unconfirmed by the authors; no distribution "
     "width (deterministic step)",
     "sets": "kinetics sets A and B are separate scenarios and are never mixed",
@@ -132,8 +150,9 @@ def resolve(inputs: dict[str, Any]) -> dict[str, Any]:
         if not float(p[k]).is_integer():
             raise ValueError(f"input {k!r} must be an integer, got {p[k]}")
         p[k] = int(p[k])
-    if p["minor_amplitude_V"] > p["loop_amplitude_V"]:
-        raise ValueError("minor_amplitude_V must be <= loop_amplitude_V")
+    for key in ("minor_amplitude_V", "minor_bottom_V"):
+        if p[key] > p["loop_amplitude_V"]:
+            raise ValueError(f"{key} must be <= loop_amplitude_V")
     if p["pulse_width_max_s"] <= p["pulse_width_min_s"]:
         raise ValueError("pulse_width_max_s must exceed pulse_width_min_s")
     p["kinetics_set"] = kset
@@ -287,12 +306,13 @@ def _loops(
         "major.grid_step_V": vm / k,
         "saturation_polarization_C_per_m2": ps_bar,
     }
-    # minor loop: from -Vm up to +m, down to -m, back up to +m (closed by wiping-out)
-    mv = _ramp(-vm, m, -m, m, n=2 * k)
+    # minor loop: from -Vm up to +m, down to -b, back up to +m (closed by wiping-out)
+    b = p["minor_bottom_V"]
+    mv = _ramp(-vm, m, -b, m, n=2 * k)
     mtrace = _drive(be, be.initial_state(-1), mv, t_FE)
     mp = _p(mtrace)
     leg = 2 * k
-    cyc_v, cyc_p = mv[leg:], mp[leg:]  # the closed cycle +m -> -m -> +m
+    cyc_v, cyc_p = mv[leg:], mp[leg:]  # the closed cycle +m -> -b -> +m
     minor_area = _area(cyc_v, cyc_p, t_FE)
     mt |= {
         "minor.P_top_C_per_m2": float(cyc_p[0]),
@@ -300,7 +320,15 @@ def _loops(
         "minor.loop_area_J_per_m3": minor_area,
         "minor.loop_area_over_major": minor_area / major_area if major_area > 0.0 else None,
         "minor.closure_residual_P_C_per_m2": float(cyc_p[-1] - cyc_p[0]),
-        "minor.nested": 1.0 if 0.0 < minor_area < major_area else 0.0,
+        "minor.top_saturated": 1.0 if float(cyc_p[0]) == ps_bar else 0.0,
+        "minor.bottom_saturated": 1.0 if float(cyc_p.min()) == -ps_bar else 0.0,
+        "minor.nested": 1.0
+        if (
+            abs(float(cyc_p[0])) < ps_bar
+            and abs(float(cyc_p.min())) < ps_bar
+            and 0.0 < minor_area < major_area
+        )
+        else 0.0,
     }
     art = {
         "major_loop.csv": _csv(
@@ -322,6 +350,27 @@ def _loops(
     return mt, art, rec, trace + mtrace
 
 
+def _flag(
+    ck: dict[str, bool | None],
+    info: dict[str, Any],
+    name: str,
+    nontrivial: bool,
+    passed: bool,
+    **extra: Any,
+) -> None:
+    """Record a check; one that did not exercise its property is vacuous (None), never PASS."""
+    info[name] = {"nontrivial": bool(nontrivial), **extra}
+    if nontrivial:
+        ck[name] = bool(passed)
+    else:
+        ck[name] = None
+        info[name]["status"] = "vacuous"
+
+
+def _partial(s: PolarizationState, ps_bar: float) -> bool:
+    return abs(s.P_C_per_m2) < ps_bar
+
+
 def _property_checks(
     be: PreisachRelayBackend,
     p: dict[str, Any],
@@ -330,80 +379,137 @@ def _property_checks(
     all_states: list[PolarizationState],
     law_a: kinetics.MerzKAI | None,
 ) -> tuple[dict[str, bool | None], dict[str, Any]]:
+    """Property checks. Each carries a ``nontrivial`` condition; without it the check is vacuous
+    (None, status "vacuous") and cannot pass. All turning points are interior (non-saturating)
+    where the property needs memory; they derive from the minor top m and bottom b inputs."""
     t = par["t_FE"]
-    k, vm, m = p["loop_points"], p["loop_amplitude_V"], p["minor_amplitude_V"]
+    k, vm = p["loop_points"], p["loop_amplitude_V"]
+    m, b = p["minor_amplitude_V"], p["minor_bottom_V"]
+    span = m + b
     ps_bar = be.population.Ps_bar_C_per_m2
+    n = p["n_relays"]
+    enough = n >= MIN_RELAYS
     ck: dict[str, bool | None] = {}
-    info: dict[str, Any] = {}
+    info: dict[str, Any] = {"min_relays_for_nontrivial": MIN_RELAYS, "n_relays": n}
     s_neg, s_pos = be.initial_state(-1), be.initial_state(+1)
 
     def last(volts: np.ndarray, s0: PolarizationState) -> PolarizationState:
         return _drive(be, s0, volts, t)[-1]
 
-    # --- bounded (exact) over every state produced, plus saturation of the major loop
-    bound_trace = list(all_states)
-    ck["bounded"] = all(abs(s.P_C_per_m2) <= ps_bar for s in bound_trace)
-    info["bounded"] = {"states_checked": len(bound_trace), "bound_C_per_m2": ps_bar}
+    # --- bounded (exact); nontrivial only if the bound is reached and partial states occur
+    _flag(
+        ck,
+        info,
+        "bounded",
+        enough
+        and any(abs(s.P_C_per_m2) == ps_bar for s in all_states)
+        and any(_partial(s, ps_bar) for s in all_states),
+        all(abs(s.P_C_per_m2) <= ps_bar for s in all_states),
+        states_checked=len(all_states),
+        bound_C_per_m2=ps_bar,
+    )
 
-    # --- history dependence: same final field (0 V), three different histories
-    h1 = last(_ramp(-vm, vm, 0.0, n=k), s_neg).P_C_per_m2
-    h2 = last(_ramp(vm, -vm, 0.0, n=k), s_pos).P_C_per_m2
-    h3 = last(_ramp(-vm, m, 0.0, n=k), s_neg).P_C_per_m2
-    ck["history_dependent"] = h1 != h2
-    info["history_dependent"] = {
-        "P_after_sat_up": h1,
-        "P_after_sat_down": h2,
-        "P_after_partial_up": h3,
-        "nontrivial": h3 not in (h1, h2),  # a partial history gives a third distinct value
-    }
+    # --- history dependence: same last extremum (u_h), same endpoint (0 V), different earlier
+    # interior extremum (low_a vs low_b); both end states must be partial and differ
+    u_h, low_a, low_b = 0.82 * m, -b / 3.0, -1.05 * b
+    ha = last(_ramp(-vm, m, low_a, u_h, 0.0, n=k), s_neg)
+    hb = last(_ramp(-vm, m, low_b, u_h, 0.0, n=k), s_neg)
+    _flag(
+        ck,
+        info,
+        "history_dependent",
+        enough and _partial(ha, ps_bar) and _partial(hb, ps_bar),
+        ha.P_C_per_m2 != hb.P_C_per_m2,
+        P_low_a_C_per_m2=ha.P_C_per_m2,
+        P_low_b_C_per_m2=hb.P_C_per_m2,
+        history="-Vm, m, low, 0.82 m, 0 with low = -b/3 vs -1.05 b",
+    )
 
-    # --- zero-field invariance (static relay, partial state)
-    part = last(_ramp(-vm, m, n=k), s_neg)  # partially switched (up to +m)
+    # --- zero-field invariance (static relay, partially switched state)
+    part = last(_ramp(-vm, m, n=k), s_neg)
     inv = True
     for w in ZERO_FIELD_WIDTHS_S:
         r = be.program(part, Pulse(EL, 0.0, w), LocalField(EL, 0.0), T_K)
         assert r.state is not None
         inv &= bool(np.array_equal(r.state.domain_state, part.domain_state))
         inv &= r.state.P_C_per_m2 == part.P_C_per_m2
-    ck["zero_field_invariance"] = inv
-    info["zero_field_invariance"] = {
-        "widths_s": list(ZERO_FIELD_WIDTHS_S),
-        "state_partial": bool(abs(part.P_C_per_m2) < ps_bar),
-    }
+    _flag(
+        ck,
+        info,
+        "zero_field_invariance",
+        enough and _partial(part, ps_bar),
+        inv,
+        widths_s=list(ZERO_FIELD_WIDTHS_S),
+    )
 
-    # --- wiping-out: nested excursions that return to +m restore the state seen at +m
-    leg = _ramp(-vm, m, n=k)
-    first = _drive(be, s_neg, leg, t)[-1]
-    nest = _ramp(m, -m, 0.9 * m, -0.9 * m, m, n=k)
-    back = _drive(be, first, nest[1:], t)
-    mid = back[len(back) // 2]
-    ck["wiping_out"] = bool(np.array_equal(back[-1].domain_state, first.domain_state))
-    info["wiping_out"] = {
-        "nontrivial": not bool(np.array_equal(mid.domain_state, first.domain_state)),
-    }
+    # --- wiping-out: -Vm, m, -b, u2, d2, u2, m; no reversal saturates. Returning to u2 restores
+    # the state first seen at u2, and returning to m restores the state first seen at m.
+    u2, d2 = m - 0.05 * span, -(b - 0.05 * span)
+    geometry_ok = -b < d2 < u2 < m
+    if geometry_ok:
+        tr = _drive(be, s_neg, _ramp(-vm, m, -b, u2, d2, u2, m, n=k), t)
+        s_m, s_d, s_u2, s_d2, s_u2b, s_mb = (tr[i * k] for i in range(1, 7))
+        interior = [s_m, s_d, s_u2, s_d2]
+        wipe_ok = bool(
+            np.array_equal(s_u2b.domain_state, s_u2.domain_state)
+            and np.array_equal(s_mb.domain_state, s_m.domain_state)
+        )
+        changed = not np.array_equal(s_d2.domain_state, s_u2.domain_state) and not np.array_equal(
+            s_d.domain_state, s_m.domain_state
+        )
+        _flag(
+            ck,
+            info,
+            "wiping_out",
+            enough and changed and all(_partial(s, ps_bar) for s in interior),
+            wipe_ok,
+            reversals_V=[m, -b, u2, d2, u2, m],
+            excursion_changes_state=bool(changed),
+            all_reversals_partial=all(_partial(s, ps_bar) for s in interior),
+        )
+    else:
+        _flag(ck, info, "wiping_out", False, False, reason="turning-point geometry invalid")
 
-    # --- congruency: the cycle d -> u -> d has the same dP(E) after different histories
-    d, u = -m, m
-    cyc = _ramp(d, u, d, n=k)
-    base_paths = {
-        "A": (_ramp(-vm, vm, d, n=k), s_neg),
-        "B": (_ramp(vm, -vm, u, d, n=k), s_pos),
-        "C": (_ramp(-vm, u, d, n=k), s_neg),
-    }
-    dps: dict[str, np.ndarray] = {}
-    for name, (path, s0) in base_paths.items():
-        s_at_d = _drive(be, s0, path, t)[-1]
-        c = _p(_drive(be, s_at_d, cyc[1:], t))
-        dps[name] = np.concatenate([[0.0], c - s_at_d.P_C_per_m2])
-    span = float(np.max(np.abs(dps["A"])))
-    dev = max(float(np.max(np.abs(dps[n] - dps["A"]))) for n in ("B", "C"))
-    ck["congruency"] = dev <= 1e-12 * span if span > 0.0 else dev == 0.0
-    info["congruency"] = {
-        "max_deviation_relative": None if span == 0.0 else dev / span,
-        "tolerance_relative": 1e-12,
-        "nontrivial": span > 0.0,
-        "histories": "A: -Vm,+Vm,d; B: +Vm,-Vm,u,d; C: -Vm,u,d",
-    }
+    # --- congruency: the cycle d -> u -> d has the same dP(E) after histories that leave
+    # materially different states at d (>= MATERIAL_FRAC of the relays differ)
+    d, u = -b, m - 0.075 * span
+    if d < u:
+        cyc = _ramp(d, u, d, n=k)
+        paths = {
+            "A": (_ramp(-vm, vm, d, n=k), s_neg),
+            "B": (_ramp(vm, -vm, u, d, n=k), s_pos),
+            "C": (_ramp(-vm, u, d, n=k), s_neg),
+        }
+        at_d: dict[str, PolarizationState] = {}
+        dps: dict[str, np.ndarray] = {}
+        for name, (path, s0) in paths.items():
+            sd = _drive(be, s0, path, t)[-1]
+            at_d[name] = sd
+            c = _p(_drive(be, sd, cyc[1:], t))
+            dps[name] = np.concatenate([[0.0], c - sd.P_C_per_m2])
+        diff = max(
+            float(np.mean(at_d[x].domain_state != at_d[y].domain_state))
+            for x, y in (("A", "B"), ("A", "C"), ("B", "C"))
+        )
+        sp = float(np.max(np.abs(dps["A"])))
+        dev = max(float(np.max(np.abs(dps[x] - dps["A"]))) for x in ("B", "C"))
+        _flag(
+            ck,
+            info,
+            "congruency",
+            enough and diff >= MATERIAL_FRAC and sp > 0.0,
+            dev <= 1e-12 * sp,
+            max_deviation_relative=None if sp == 0.0 else dev / sp,
+            tolerance_relative=1e-12,
+            max_fraction_of_relays_differing_at_d=diff,
+            material_fraction=MATERIAL_FRAC,
+            P_at_d_C_per_m2={x: at_d[x].P_C_per_m2 for x in at_d},
+            d_V=d,
+            u_V=u,
+            histories="A: -Vm,+Vm,d; B: +Vm,-Vm,u,d; C: -Vm,u,d",
+        )
+    else:
+        _flag(ck, info, "congruency", False, False, reason="turning-point geometry invalid")
 
     # --- monotone in amplitude: larger same-polarity single pulse never switches fewer relays
     ramp_up = np.linspace(0.0, vm, 2 * k + 1)
@@ -413,60 +519,80 @@ def _property_checks(
     dn_counts = [
         int(np.sum(_drive(be, s_pos, np.array([-v]), t)[-1].domain_state < 0)) for v in ramp_up
     ]
-    ck["monotone_amplitude"] = all(
-        a <= b for seq in (up_counts, dn_counts) for a, b in zip(seq[:-1], seq[1:], strict=True)
+    _flag(
+        ck,
+        info,
+        "monotone_amplitude",
+        enough and len(set(up_counts)) >= 3 and len(set(dn_counts)) >= 3,
+        all(
+            a <= c for seq in (up_counts, dn_counts) for a, c in zip(seq[:-1], seq[1:], strict=True)
+        ),
+        distinct_counts_up=len(set(up_counts)),
+        distinct_counts_down=len(set(dn_counts)),
     )
-    info["monotone_amplitude"] = {"max_flips_up": max(up_counts), "max_flips_down": max(dn_counts)}
+
+    # NLS-mode partial state (set A only); None when only set B is selected
+    nb = pst = None
+    if law_a is not None:
+        nb = _nls_backend(par, p, seed, law_a, CHECK_ETA_SIGMA)
+        e_part = 1.1 * float(nb.thresholds_V_per_m(1e-5, T_K)[0])
+        pst = _drive(nb, nb.initial_state(-1), np.array([e_part * t]), t, 1e-5)[-1]
 
     # --- serialization: save/reload (strict JSON) gives a bitwise-identical next pulse
     ser = True
     ser_info: dict[str, Any] = {}
-    backends: list[tuple[str, PreisachRelayBackend, PolarizationState]] = [
-        ("static_relay", be, part)
-    ]
-    if law_a is not None:
-        nb = _nls_backend(par, p, seed, law_a, CHECK_ETA_SIGMA)
-        backends.append(("nls_deterministic", nb, nb.initial_state(-1)))
-    for name, b, s0 in backends:
-        doc = fe_state_to_doc(b, s0)
+    cases: list[tuple[str, PreisachRelayBackend, PolarizationState]] = [("static_relay", be, part)]
+    if nb is not None and pst is not None:
+        cases.append(("nls_deterministic", nb, pst))
+    for name, bk, s0 in cases:
+        doc = fe_state_to_doc(bk, s0)
         b2, s2 = fe_state_from_doc(json.loads(json.dumps(doc, allow_nan=False)))
-        w = QUASI_STATIC_WIDTH_S if name == "static_relay" else 1e-5
-        pl = Pulse(EL, 0.9 * vm, w)
+        pl = Pulse(EL, 0.9 * vm, QUASI_STATIC_WIDTH_S if name == "static_relay" else 1e-5)
         e = pl.voltage_V / t
-        n1 = b.program(s0, pl, LocalField(EL, e), T_K).state
+        n1 = bk.program(s0, pl, LocalField(EL, e), T_K).state
         n2 = b2.program(s2, pl, LocalField(EL, e), T_K).state
         ok = n1 is not None and n2 is not None and _same(n1, n2) and _same(s0, s2)
         ser_info[name] = bool(ok)
         ser &= bool(ok)
-    ck["serialization_round_trip"] = ser
-    info["serialization_round_trip"] = ser_info
+    _flag(
+        ck,
+        info,
+        "serialization_round_trip",
+        enough and all(_partial(s0, bk.population.Ps_bar_C_per_m2) for _, bk, s0 in cases),
+        ser,
+        modes=ser_info,
+    )
 
     # --- relay-model NLS checks, set A only (None = unavailable under set B alone)
-    for name in ("nls_zero_field_invariance", "finite_switching_time_relay"):
-        ck[name] = None
-    if law_a is not None:
-        nb = _nls_backend(par, p, seed, law_a, CHECK_ETA_SIGMA)
-        kin = nb.population.spec.kinetics
-        assert kin is not None
-        e_part = 1.1 * float(nb.thresholds_V_per_m(1e-5, T_K)[0])
-        pst = _drive(nb, nb.initial_state(-1), np.array([e_part * t]), t, 1e-5)[-1]
+    ck["nls_zero_field_invariance"] = None
+    ck["finite_switching_time_relay"] = None
+    if nb is not None and pst is not None:
         z = True
         for w in ZERO_FIELD_WIDTHS_S:
             r = nb.program(pst, Pulse(EL, 0.0, w), LocalField(EL, 0.0), T_K)
             assert r.state is not None
             z &= bool(np.array_equal(r.state.domain_state, pst.domain_state))
-        ck["nls_zero_field_invariance"] = z
-        info["nls_zero_field_invariance"] = {
-            "state_partial": bool(abs(pst.P_C_per_m2) < nb.population.Ps_bar_C_per_m2),
-            "population": f"eta sigma {CHECK_ETA_SIGMA} (check fixture, not physical)",
-        }
+        _flag(
+            ck,
+            info,
+            "nls_zero_field_invariance",
+            enough and _partial(pst, nb.population.Ps_bar_C_per_m2),
+            z,
+            population=f"eta sigma {CHECK_ETA_SIGMA} (check fixture, not physical)",
+        )
+        kin = nb.population.spec.kinetics
+        assert kin is not None
         w_min = kin.min_switching_width_s
         short = _drive(nb, nb.initial_state(-1), np.array([BIG_FIELD_V_PER_M * t]), t, 0.5 * w_min)
         longer = _drive(nb, nb.initial_state(-1), np.array([BIG_FIELD_V_PER_M * t]), t, 4.0 * w_min)
-        ck["finite_switching_time_relay"] = bool(
-            np.all(short[-1].domain_state < 0) and np.all(longer[-1].domain_state > 0)
+        _flag(
+            ck,
+            info,
+            "finite_switching_time_relay",
+            True,  # both outcomes (none, all) are exercised by construction
+            bool(np.all(short[-1].domain_state < 0) and np.all(longer[-1].domain_state > 0)),
+            min_switching_width_s=w_min,
         )
-        info["finite_switching_time_relay"] = {"min_switching_width_s": w_min}
     return ck, info
 
 
@@ -476,7 +602,7 @@ def _kinetics_branch(
     par: dict[str, Any],
     p: dict[str, Any],
     seed: int,
-) -> tuple[dict[str, float | None], dict[str, bool], str, dict[str, Any]]:
+) -> tuple[dict[str, float | None], dict[str, bool | None], str, dict[str, Any]]:
     t = par["t_FE"]
     e_sw = p["switch_amplitude_V"] / t
     widths = np.geomspace(p["pulse_width_min_s"], p["pulse_width_max_s"], p["n_widths"])
@@ -516,7 +642,11 @@ def _kinetics_branch(
         mt[pre + "characteristic_time_s"] = tau if math.isfinite(tau) else None
         lo, hi = 1e-3 * tau, 1e3 * tau
         finite_ok = bool(law.switched_fraction(e_sw, lo) < 0.5 <= law.switched_fraction(e_sw, hi))
-        agree = all((rf >= 0.5) == (f >= 0.5) for rf, f in zip(relay, frac, strict=True))
+        # analytic median switching time: F(t_med) = 1/2  <=>  t_med = tau (ln 2)^(1/beta)
+        t_med = tau * math.log(2.0) ** (1.0 / law.beta)
+        mt[pre + "median_switching_time_s"] = t_med if math.isfinite(t_med) else None
+        agree = all((rf >= 0.5) == (float(w) >= t_med) for rf, w in zip(relay, widths, strict=True))
+        relay_both = 0.0 < float(np.mean(np.array(relay) >= 0.5)) < 1.0
     else:
         tsw = float(law.t_switch_s(e_sw))
         mt[pre + "characteristic_time_s"] = tsw if math.isfinite(tsw) else None
@@ -524,14 +654,19 @@ def _kinetics_branch(
             not law.has_switched(e_sw, 1e-3 * tsw) and law.has_switched(e_sw, 1e3 * tsw)
         )
         agree = True
-    checks = {
-        "switched_fraction_monotone_in_width": all(
-            a <= b for a, b in zip(frac[:-1], frac[1:], strict=True)
+        relay_both = False
+    # a monotone check is vacuous if the fraction never changes over the width grid
+    checks: dict[str, bool | None] = {
+        "switched_fraction_monotone_in_width": (
+            all(a <= b for a, b in zip(frac[:-1], frac[1:], strict=True))
+            if frac[0] < frac[-1]
+            else None
         ),
         "finite_switching_time_law": finite_ok,
     }
     if nb is not None:
-        checks["relay_matches_law"] = agree
+        # vacuous unless the width grid straddles the median time (both outcomes occur)
+        checks["relay_matches_law"] = agree if relay_both else None
     header = ["i", "width_s", "switched_fraction", "extrap_field", "extrap_time"]
     if nb is not None:
         header.append("relay_switched_fraction")
@@ -541,6 +676,7 @@ def _kinetics_branch(
         "switch_amplitude_V": p["switch_amplitude_V"],
         "fitted_range": dict(kinetics.RANGE_A if name == kinetics.SET_A else kinetics.RANGE_B),
         "extrapolated_any": ext_any,
+        "vacuous": [c for c, v in checks.items() if v is None],
         "meaning": (
             "KAI stretched-exponential fraction"
             if name == kinetics.SET_A
@@ -576,10 +712,20 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         metrics[f"check.{name}"] = None if res is None else (1.0 if res else 0.0)
         if res is False:
             failed.append(f"property check failed: {name}")
+    vacuous = {
+        name
+        for name, v in checks.items()
+        if v is None
+        and (
+            check_info.get(name, {}).get("status") == "vacuous"
+            or any(name == f"{n}.{c}" for n, r in data_sets.items() for c in r["vacuous"])
+        )
+    }
     ran = [v for v in checks.values() if v is not None]
     metrics["checks_run"] = float(len(ran))
     metrics["checks_passed"] = float(sum(ran))
-    metrics["checks_unavailable"] = float(len(checks) - len(ran))
+    metrics["checks_vacuous"] = float(len(vacuous))
+    metrics["checks_unavailable"] = float(len(checks) - len(ran) - len(vacuous))
     return TargetOutput(
         metrics,
         artifacts,
@@ -593,7 +739,11 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
             "population_sha256": be.population.sha256,
             "loops": loop_rec,
             "check_status": {
-                k: ("unavailable" if v is None else ("pass" if v else "FAIL"))
+                k: (
+                    ("vacuous" if k in vacuous else "unavailable")
+                    if v is None
+                    else ("pass" if v else "FAIL")
+                )
                 for k, v in checks.items()
             },
             "check_info": check_info,

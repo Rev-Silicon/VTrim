@@ -6,6 +6,7 @@ F0 fixture on assumed HZO values. Tolerances fixed before the runs: exact for st
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import pytest
@@ -21,7 +22,8 @@ BASE: dict[str, Any] = {
     "n_relays": 200,
     "ec_sigma_frac": 0.1,
     "loop_amplitude_V": 2.0,
-    "minor_amplitude_V": 1.2,
+    "minor_amplitude_V": 1.1,
+    "minor_bottom_V": 0.9,
     "loop_points": 20,
     "switch_amplitude_V": 1.5,
     "pulse_width_min_s": 3e-8,
@@ -57,12 +59,27 @@ def test_all_property_checks_pass_on_fixture_and_none_vacuous() -> None:
     checks = {k: v for k, v in out.metrics.items() if k.startswith("check.")}
     assert checks and all(v == 1.0 for v in checks.values()), checks
     assert out.metrics["checks_unavailable"] == 0.0
+    assert out.metrics["checks_vacuous"] == 0.0
     info = out.data["check_info"]
-    assert info["history_dependent"]["nontrivial"] is True
-    assert info["wiping_out"]["nontrivial"] is True
-    assert info["congruency"]["nontrivial"] is True
-    assert info["zero_field_invariance"]["state_partial"] is True
-    assert info["nls_zero_field_invariance"]["state_partial"] is True
+    for name in (
+        "bounded",
+        "history_dependent",
+        "zero_field_invariance",
+        "wiping_out",
+        "congruency",
+        "monotone_amplitude",
+        "serialization_round_trip",
+        "nls_zero_field_invariance",
+    ):
+        assert info[name]["nontrivial"] is True, name
+    h = info["history_dependent"]
+    assert h["P_low_a_C_per_m2"] != h["P_low_b_C_per_m2"]
+    assert abs(h["P_low_a_C_per_m2"]) < 0.2 and abs(h["P_low_b_C_per_m2"]) < 0.2
+    assert (
+        info["wiping_out"]["all_reversals_partial"]
+        and info["wiping_out"]["excursion_changes_state"]
+    )
+    assert info["congruency"]["max_fraction_of_relays_differing_at_d"] >= 0.05
     assert info["congruency"]["max_deviation_relative"] <= 1e-12
     assert out.data["labels"]["is_fixture"] is True and out.data["labels"]["fidelity"] == "F0"
 
@@ -83,11 +100,12 @@ def test_loop_metrics_follow_configured_coercive_fields() -> None:
     )
     assert m["major.loop_area_J_per_m3"] > 0.0
     assert 0.0 < m["minor.loop_area_over_major"] < 1.0 and m["minor.nested"] == 1.0
+    assert m["minor.top_saturated"] == 0.0 and m["minor.bottom_saturated"] == 0.0
     assert m["minor.closure_residual_P_C_per_m2"] == 0.0  # wiping-out closes the minor loop
 
 
 def test_unsaturated_loop_reports_no_saturation_instead_of_a_default() -> None:
-    out = _run(loop_amplitude_V=0.3, minor_amplitude_V=0.2)  # nothing switches
+    out = _run(loop_amplitude_V=0.3, minor_amplitude_V=0.2, minor_bottom_V=0.2)  # nothing switches
     assert out.metrics["major.saturated"] == 0.0
     assert out.metrics["major.coercive_V_plus_V"] is None  # no zero crossing: None, not zero
 
@@ -168,6 +186,7 @@ def test_every_input_is_required(key: str) -> None:
     [
         ({"kinetics_set": "mixed"}, "kinetics_set"),
         ({"minor_amplitude_V": 3.0}, "minor_amplitude_V"),
+        ({"minor_bottom_V": 3.0}, "minor_bottom_V"),
         ({"pulse_width_max_s": 1e-9}, "pulse_width_max_s"),
         ({"n_relays": 10.5}, "integer"),
         ({"loop_points": 2}, "loop_points"),
@@ -202,3 +221,87 @@ def test_a_failed_property_check_fails_the_job_and_keeps_metrics(
     out = _run()
     assert out.failed_cases == ("property check failed: wiping_out",)
     assert out.metrics["check.wiping_out"] == 0.0 and out.metrics["major.remanent_P_C_per_m2"]
+
+
+NONTRIVIAL_DEPENDENT = (
+    "bounded",
+    "history_dependent",
+    "zero_field_invariance",
+    "wiping_out",
+    "congruency",
+    "monotone_amplitude",
+    "serialization_round_trip",
+)
+
+
+@pytest.mark.parametrize("changes", [{"ec_sigma_frac": 0.0}, {"n_relays": 2}, {"n_relays": 19}])
+def test_degenerate_populations_are_vacuous_not_pass(changes: dict[str, Any]) -> None:
+    out = _run(**changes)
+    for name in NONTRIVIAL_DEPENDENT:
+        assert out.metrics[f"check.{name}"] is None, name
+        assert out.data["check_status"][name] == "vacuous"
+        assert out.data["check_info"][name]["nontrivial"] is False
+    assert out.metrics["checks_vacuous"] >= len(NONTRIVIAL_DEPENDENT)
+    assert out.failed_cases == ()  # vacuous is reported, not hidden as PASS or FAIL
+
+
+def test_saturating_reversals_make_memory_checks_vacuous() -> None:
+    out = _run(minor_amplitude_V=2.0, minor_bottom_V=2.0)  # both turning points saturate
+    assert (
+        out.metrics["minor.top_saturated"] == 1.0 and out.metrics["minor.bottom_saturated"] == 1.0
+    )
+    assert out.metrics["minor.nested"] == 0.0
+    for name in ("wiping_out", "congruency"):
+        assert out.metrics[f"check.{name}"] is None
+        assert out.data["check_status"][name] == "vacuous"
+
+
+def test_history_ignoring_model_fails_history_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An anhysteretic model (each relay follows the instantaneous field) must FAIL, not pass."""
+    import numpy as np
+
+    from vtrim.core.interfaces import FerroelectricResult, ModelLevel, SimStatus
+    from vtrim.ferroelectric.preisach import PreisachRelayBackend
+    from vtrim.ferroelectric.state import make_state
+
+    class Memoryless(PreisachRelayBackend):
+        def program(self, state: Any, pulse: Any, field: Any, temperature_K: float) -> Any:
+            pop = self.population
+            assert pop.Ec_V_per_m is not None
+            centre = pop.Ec_V_per_m - float(pop.Ec_V_per_m.mean())
+            up = pop.eta * field.E_V_per_m + pop.E_bias_V_per_m >= centre
+            s = np.where(up, 1, -1).astype(state.domain_state.dtype)
+            new = make_state(
+                pop,
+                self.model_id,
+                s,
+                last_update_s=state.last_update_s + pulse.duration_s,
+                pulse_count=state.pulse_count + 1,
+            )
+            return FerroelectricResult(
+                state=new, status=SimStatus.OK, model_level=ModelLevel.F0, diagnostics={}
+            )
+
+    real = e02._static_backend
+    monkeypatch.setattr(
+        e02,
+        "_static_backend",
+        lambda par, p, seed: Memoryless(real(par, p, seed).population, e02.RelayMode.STATIC_RELAY),
+    )
+    out = _run()
+    info = out.data["check_info"]["history_dependent"]
+    assert info["nontrivial"] is True  # both end states are partial, so this is a real FAIL
+    assert info["P_low_a_C_per_m2"] == info["P_low_b_C_per_m2"]
+    assert out.metrics["check.history_dependent"] == 0.0
+    assert "property check failed: history_dependent" in out.failed_cases
+
+
+def test_relay_matches_law_uses_analytic_median_time() -> None:
+    out = _run(kinetics_set=A)
+    tau = out.metrics[f"kinetics.{A}.characteristic_time_s"]
+    t_med = out.metrics[f"kinetics.{A}.median_switching_time_s"]
+    law = e02._law(A, e02.load_parameters()["_members"])
+    assert isinstance(law, kin.MerzKAI)
+    assert t_med == pytest.approx(tau * math.log(2.0) ** (1.0 / law.beta), rel=1e-12)
+    assert "E09 flips relay i iff u_i < F" in e02.LABELS["relay_matches_law"]
+    assert "CHECK_ETA_SIGMA" in e02.LABELS["check_population"]
