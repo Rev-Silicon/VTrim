@@ -8,7 +8,7 @@ Status note (2026-12-10): E01 to E10 now all have `vtrim run` targets on main (E
 
 ## E07 closed-loop calibration (F1-informed F0, fixture, unvalidated_mapping, assumed parameters)
 
-Synthetic hysteron plant (400 relays), CF-ISPP controller, 60-pulse budget, F0 linear surrogate readout (no ngspice). Trim range 103.2 mV (from the unvalidated K and assumed P_max), stop tolerance 4.13 mV, mismatch sigma 30% of range, readout noise 0.5% of range (all assumed). Mapping GCI (fine grid) 0.96%, under the 2% limit. These milli-volt values are properties of this synthetic scenario, not predictions. Merged #52 (route P) found the small-signal K-map about 13% off at 1 µC/cm² for single-sided films (merged #56 has a DEVSIM large-signal fix for the z–y gate stack only; no wall coverage); the 103.2 mV trim range and 4.13 mV tolerance derive from that K, so every mV figure scales with this error.
+Synthetic hysteron plant (400 relays), CF-ISPP controller, 60-pulse budget, F0 linear surrogate readout (no ngspice). Trim range 103.2 mV (from the unvalidated K and assumed P_max), stop tolerance 4.13 mV, mismatch sigma 30% of range, readout noise 0.5% of range (all assumed). Mapping GCI (fine grid) 0.96% (pre-#76 gate stack), under the 2% limit. These milli-volt values are properties of this synthetic scenario, not predictions. Merged #52 (route P) found the small-signal K-map about 13% off at 1 µC/cm² for single-sided films (merged #56 has a DEVSIM large-signal fix for the z–y gate stack only; no wall coverage); the 103.2 mV trim range and 4.13 mV tolerance derive from that K, so every mV figure scales with this error.
 
 Per seed (200 samples each; failures stay in every denominator; |offset| is the independent verify read):
 
