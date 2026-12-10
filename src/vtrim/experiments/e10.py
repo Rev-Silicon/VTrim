@@ -42,13 +42,18 @@ from typing import Any
 import numpy as np
 
 from vtrim.analysis import statistics as st
+from vtrim.circuit import asap7
 from vtrim.execution.executor import TargetOutput
-from vtrim.experiments import baselines, e07, e08
+from vtrim.experiments import baselines, e07, e08, overhead
 
 OWN_INPUTS: dict[str, str] = {
     # Must equal e07.PULSE_S (the simulated pulse duration); no default, no other value accepted.
     "pulse_width_s": "s",
     "devices_per_die": "1",  # trimmed devices per die, programmed serially (assumed, no default)
+    # Circuit overhead (A-066): reference inverter on the ASAP7 card. The load has no default;
+    # without it delay, energy and leakage stay None ("unavailable"). VDD is sourced (Clark 2016).
+    "inv_load_F": "F",
+    "inv_vdd_V": "V",
 }
 SWEEPABLE: dict[str, str] = {**e08.SWEEPABLE, **OWN_INPUTS}
 VARIANTS = e08.VARIANTS
@@ -116,11 +121,16 @@ def _resolve(inputs: dict[str, Any]) -> tuple[dict[str, Any], dict[str, float]]:
     return rest, own
 
 
+CIRCUIT_EXTRA = tuple(f for f in (*overhead.FIELDS, *overhead.REL) if f not in UNAVAILABLE_FIELDS)
+CIRCUIT_STATUS = "unavailable: inv_load_F not supplied"
+
+
 def _metric_names() -> tuple[str, ...]:
     return tuple(
         f"{v}.{f}"
         for v in VARIANTS
         for f in ("programming_time_s", "programming_time_per_die_s", *UNAVAILABLE_FIELDS)
+        + CIRCUIT_EXTRA
     )
 
 
@@ -143,9 +153,33 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
             extra[f"{v}.programming_time_per_die_s"] = (
                 None if t is None or v == "UB" or n_dev is None else t * n_dev
             )
+    circuit_status = CIRCUIT_STATUS
+    load = own.get("inv_load_F")
+    if load is not None and not refused:
+        table = overhead.build_table(runtime, load, own.get("inv_vdd_V", asap7.VDD_V))
+        if isinstance(table, str):
+            circuit_status = table
+        else:
+            circuit_status = "ok"
+            for v in VARIANTS:
+                post = base.metrics.get(f"{v}.post_offset_V")
+                vals = overhead.evaluate(table, post)
+                for f, x in vals.items():
+                    extra[f"{v}.{f}"] = x
+            # the per-sample status for out-of-range offsets is the None itself (see aggregate)
+    elif load is not None:
+        circuit_status = "unavailable: sample refused"
     labels = {
         **base.data.get("labels", {}),
         **LABELS,
+        "overhead_circuit_status": circuit_status,
+        "overhead_circuit": {
+            "label": overhead.LABEL,
+            "note": overhead.NOTE,
+            "inv_load_F": load,
+            "inv_vdd_V": own.get("inv_vdd_V", asap7.VDD_V) if load is not None else None,
+            "table_span_V": overhead.SPAN_V,
+        },
         "pulse_width_s": width,
         "devices_per_die": n_dev,
         "programming_time_status": (
@@ -209,7 +243,14 @@ def aggregate(samples: Sequence[dict[str, Any] | None]) -> dict[str, float | Non
                 None if exp is None or ci.estimate is None else ci.estimate / exp
             )
         for f in UNAVAILABLE_FIELDS:
-            out[f"{v}.{f}"] = None
+            vals_f = [x for x in _col(samples, v, f) if x is not None]
+            out[f"{v}.{f}"] = float(np.mean(vals_f)) if vals_f else None  # None unless computed
+        n_in = len([x for x in _col(samples, v, "delay_s") if x is not None])
+        out[f"{v}.overhead_circuit.n_in_table_range"] = float(n_in)
+        for f in overhead.REL:
+            rel = [x for x in _col(samples, v, f) if x is not None]
+            out[f"{v}.{f}.mean"] = float(np.mean(rel)) if rel else None
+            out[f"{v}.{f}.p95_abs"] = float(np.quantile(np.abs(rel), 0.95)) if rel else None
         for f in ("programming_time_s", "programming_time_per_die_s"):
             vals = [x for x in _col(samples, v, f) if x is not None]
             d = st.describe(vals)

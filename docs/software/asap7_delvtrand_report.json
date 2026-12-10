@@ -1,0 +1,288 @@
+{
+  "label": "F1 predictive-PDK card, relative only",
+  "criterion_nA_per_sq": 100.0,
+  "delvtrand": {
+    "n": {
+      "vth0_signed_V": 0.3013875102246928,
+      "ngspice_unrecognized_parameters": [
+        "capmod",
+        "coremod",
+        "nseg",
+        "version"
+      ],
+      "rows": [
+        {
+          "param_V": -0.1,
+          "status": "ok",
+          "vth_signed_V": 0.4013875105834994,
+          "dvth_extracted_mV": 100.00000035880663
+        },
+        {
+          "param_V": -0.075,
+          "status": "ok",
+          "vth_signed_V": 0.376387510761081,
+          "dvth_extracted_mV": 75.00000053638823
+        },
+        {
+          "param_V": -0.05,
+          "status": "ok",
+          "vth_signed_V": 0.3513875102246928,
+          "dvth_extracted_mV": 49.999999999999986
+        },
+        {
+          "param_V": -0.025,
+          "status": "ok",
+          "vth_signed_V": 0.32638751022469276,
+          "dvth_extracted_mV": 24.999999999999968
+        },
+        {
+          "param_V": 0.0,
+          "status": "ok",
+          "vth_signed_V": 0.3013875102246928,
+          "dvth_extracted_mV": 0.0
+        },
+        {
+          "param_V": 0.025,
+          "status": "ok",
+          "vth_signed_V": 0.27638751022469266,
+          "dvth_extracted_mV": -25.000000000000135
+        },
+        {
+          "param_V": 0.05,
+          "status": "ok",
+          "vth_signed_V": 0.2513875107610809,
+          "dvth_extracted_mV": -49.999999463611886
+        },
+        {
+          "param_V": 0.075,
+          "status": "ok",
+          "vth_signed_V": 0.22638751129746895,
+          "dvth_extracted_mV": -74.99999892722384
+        },
+        {
+          "param_V": 0.1,
+          "status": "ok",
+          "vth_signed_V": 0.20138751129746896,
+          "dvth_extracted_mV": -99.99999892722383
+        }
+      ],
+      "n_points": 9,
+      "slope": -0.9999999963081213,
+      "intercept_mV": 3.9745945640860435e-07,
+      "max_abs_residual_mV": 4.897565582251406e-07,
+      "r2": 1.0
+    },
+    "p": {
+      "vth0_signed_V": -0.29924977553505816,
+      "ngspice_unrecognized_parameters": [
+        "capmod",
+        "coremod",
+        "nseg",
+        "version"
+      ],
+      "rows": [
+        {
+          "param_V": -0.1,
+          "status": "ok",
+          "vth_signed_V": -0.39924977395278227,
+          "dvth_extracted_mV": -99.99999841772411
+        },
+        {
+          "param_V": -0.075,
+          "status": "ok",
+          "vth_signed_V": -0.3742497749592827,
+          "dvth_extracted_mV": -74.99999942422453
+        },
+        {
+          "param_V": -0.05,
+          "status": "ok",
+          "vth_signed_V": -0.34924977553505815,
+          "dvth_extracted_mV": -49.999999999999986
+        },
+        {
+          "param_V": -0.025,
+          "status": "ok",
+          "vth_signed_V": -0.3242497763979837,
+          "dvth_extracted_mV": -25.000000862925532
+        },
+        {
+          "param_V": 0.0,
+          "status": "ok",
+          "vth_signed_V": -0.29924977553505816,
+          "dvth_extracted_mV": 0.0
+        },
+        {
+          "param_V": 0.025,
+          "status": "ok",
+          "vth_signed_V": -0.2742497746721325,
+          "dvth_extracted_mV": 25.000000862925642
+        },
+        {
+          "param_V": 0.05,
+          "status": "ok",
+          "vth_signed_V": -0.24924977380920696,
+          "dvth_extracted_mV": 50.0000017258512
+        },
+        {
+          "param_V": 0.075,
+          "status": "ok",
+          "vth_signed_V": -0.22424977294628137,
+          "dvth_extracted_mV": 75.00000258877678
+        },
+        {
+          "param_V": 0.1,
+          "status": "ok",
+          "vth_signed_V": -0.19924977222693135,
+          "dvth_extracted_mV": 100.00000330812681
+        }
+      ],
+      "n_points": 9,
+      "slope": 1.0000000120799741,
+      "intercept_mV": 1.0867562531117268e-06,
+      "max_abs_residual_mV": 1.703517049644887e-06,
+      "r2": 0.9999999999999998
+    }
+  },
+  "series_gate": {
+    "n": {
+      "vth0_signed_V": 0.3013875102246928,
+      "ngspice_unrecognized_parameters": [
+        "capmod",
+        "coremod",
+        "nseg",
+        "version"
+      ],
+      "rows": [
+        {
+          "param_V": -0.1,
+          "status": "ok",
+          "vth_signed_V": 0.40138751022469277,
+          "dvth_extracted_mV": 99.99999999999997
+        },
+        {
+          "param_V": -0.075,
+          "status": "ok",
+          "vth_signed_V": 0.3763875102246928,
+          "dvth_extracted_mV": 75.00000000000001
+        },
+        {
+          "param_V": -0.05,
+          "status": "ok",
+          "vth_signed_V": 0.3513875102246928,
+          "dvth_extracted_mV": 49.999999999999986
+        },
+        {
+          "param_V": -0.025,
+          "status": "ok",
+          "vth_signed_V": 0.32638751022469276,
+          "dvth_extracted_mV": 24.999999999999968
+        },
+        {
+          "param_V": 0.0,
+          "status": "ok",
+          "vth_signed_V": 0.3013875102246928,
+          "dvth_extracted_mV": 0.0
+        },
+        {
+          "param_V": 0.025,
+          "status": "ok",
+          "vth_signed_V": 0.27638751022469266,
+          "dvth_extracted_mV": -25.000000000000135
+        },
+        {
+          "param_V": 0.05,
+          "status": "ok",
+          "vth_signed_V": 0.2513875102246927,
+          "dvth_extracted_mV": -50.0000000000001
+        },
+        {
+          "param_V": 0.075,
+          "status": "ok",
+          "vth_signed_V": 0.2263875102246927,
+          "dvth_extracted_mV": -75.0000000000001
+        },
+        {
+          "param_V": 0.1,
+          "status": "ok",
+          "vth_signed_V": 0.2013875102246927,
+          "dvth_extracted_mV": -100.00000000000009
+        }
+      ],
+      "n_points": 9,
+      "slope": -1.0000000000000009,
+      "intercept_mV": -4.937765325619714e-14,
+      "max_abs_residual_mV": 6.245004513516506e-14,
+      "r2": 1.0
+    },
+    "p": {
+      "vth0_signed_V": -0.29924977553505816,
+      "ngspice_unrecognized_parameters": [
+        "capmod",
+        "coremod",
+        "nseg",
+        "version"
+      ],
+      "rows": [
+        {
+          "param_V": -0.1,
+          "status": "ok",
+          "vth_signed_V": -0.19924977553505802,
+          "dvth_extracted_mV": 100.00000000000014
+        },
+        {
+          "param_V": -0.075,
+          "status": "ok",
+          "vth_signed_V": -0.22424977553505804,
+          "dvth_extracted_mV": 75.00000000000013
+        },
+        {
+          "param_V": -0.05,
+          "status": "ok",
+          "vth_signed_V": -0.24924977553505803,
+          "dvth_extracted_mV": 50.00000000000013
+        },
+        {
+          "param_V": -0.025,
+          "status": "ok",
+          "vth_signed_V": -0.274249775535058,
+          "dvth_extracted_mV": 25.000000000000135
+        },
+        {
+          "param_V": 0.0,
+          "status": "ok",
+          "vth_signed_V": -0.29924977553505816,
+          "dvth_extracted_mV": 0.0
+        },
+        {
+          "param_V": 0.025,
+          "status": "ok",
+          "vth_signed_V": -0.3242497755350581,
+          "dvth_extracted_mV": -24.999999999999968
+        },
+        {
+          "param_V": 0.05,
+          "status": "ok",
+          "vth_signed_V": -0.34924977553505815,
+          "dvth_extracted_mV": -49.999999999999986
+        },
+        {
+          "param_V": 0.075,
+          "status": "ok",
+          "vth_signed_V": -0.37424977553505817,
+          "dvth_extracted_mV": -75.00000000000001
+        },
+        {
+          "param_V": 0.1,
+          "status": "ok",
+          "vth_signed_V": -0.39924977553505814,
+          "dvth_extracted_mV": -99.99999999999997
+        }
+      ],
+      "n_points": 9,
+      "slope": -1.0000000000000009,
+      "intercept_mV": 6.414103199603552e-14,
+      "max_abs_residual_mV": 6.414103199603552e-14,
+      "r2": 1.0
+    }
+  }
+}

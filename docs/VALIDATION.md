@@ -241,7 +241,7 @@ Artifacts: `K.json` (matrix, uncertainty, σ_i, cond), sensitivity CSV, GCI tabl
 
 | Gate | Check | Method | Tolerance | Marker | Status |
 |---|---|---|---|---|---|
-| V-E04-1 | Injection round-trip | Inject ΔVTO = δ into the surrogate; extract ΔVth with the constant-current criterion (A-024) | \|ΔVth − δ\| ≤ 1% of δ **(P)** | integration, needs_ngspice | *planned* |
+| V-E04-1 | Injection round-trip | Inject ΔVTO = δ into the surrogate; extract ΔVth with the constant-current criterion (A-024) | \|ΔVth − δ\| ≤ 1% of δ **(P)** | integration, needs_ngspice | partial: **PASS (F1 predictive-PDK card, relative only)** on ASAP7 via `DELVTRAND`, both polarities, ±25/±50/±100 mV: slope 1.0000, residual < 3e-6 mV (`tests/unit/test_circuit_trim_asap7.py::test_real_delvtrand_round_trip_both_polarities`, [ASAP7_TRIM_INJECTION.md](software/ASAP7_TRIM_INJECTION.md)); level-1 path *planned* |
 | V-E04-2 | Basic sanity | I_d(V_ds=0) = 0; I_d monotonic in V_gs above threshold; n/p polarity signs | ngspice abstol | integration, needs_ngspice | *planned* |
 | V-E04-3 | Fidelity label | I–V claims require F2 | Manifest `model_fidelity` ≥ F2, or the claim is withdrawn | unit | *planned* |
 | V-E04-4 | Fit error (when F2 exists) | Report fit RMS error and extraction criterion, V_ds and T | reported | integration | *planned* |
@@ -252,7 +252,7 @@ Artifacts: `K.json` (matrix, uncertainty, σ_i, cond), sensitivity CSV, GCI tabl
 |---|---|---|---|---|---|
 | V-E05-1 | **VTC point symmetry** for complementary (mirrored) n/p parameters | Derived property: V_out(V_DD − V_in) = V_DD − V_out(V_in). Switching threshold V_M = V_DD/2 | \|V_M − V_DD/2\| ≤ 0.1% V_DD **(P)** | needs_ngspice | *planned* |
 | V-E05-2 | Monotonic VTC, rails reached | Sweep V_in | strictly decreasing beyond solver noise; output within 1% V_DD of the rails **(P)** | needs_ngspice | *planned* |
-| V-E05-3 | Direction test | Raising Vth_n raises V_M; raising \|Vth_p\| lowers V_M | sign exact | needs_ngspice | *planned* |
+| V-E05-3 | Direction test | Raising Vth_n raises V_M; raising \|Vth_p\| lowers V_M | sign exact | needs_ngspice | **PASS (F1 predictive-PDK card, relative only)** on ASAP7: `test_circuit_trim_asap7.py::test_real_e05_direction_and_delay_smoke` |
 | V-E05-4 | B0 vs B1 penalty reported with identical supply, load and input | Matched-config check (shared fields hash-equal) | exact | integration | *planned* |
 | V-E05-5 | Transient solution verification | §4 | ≤ 1% **(P)** | needs_ngspice, slow | *planned* |
 
@@ -318,7 +318,7 @@ Statistical method in §9. Gates:
 |---|---|---|---|---|
 | V-E10-1 | Matched comparison: identical sample indices, V_DD, load, V_CM, timing across B0/B1/B2/V1/V2/UB (spec §03) | hash-equal shared fields | unit | partial (**PASS (fixture)** for sample index and latent draw: `test_e10.py::test_paired_with_e08_same_seed`; V_DD, load, V_CM, timing not applicable, no circuit path) |
 | V-E10-2 | UB residual at calibration point ≤ resolution, and ≤ every physical config per sample | exact up to resolution | integration | *planned* |
-| V-E10-3 | Every offset improvement is reported next to its delay, energy, leakage and programming-energy deltas | exact (table check) | unit | partial: the keys exist per variant and are `None` with a stated reason (unavailable at F0); programming time is reported; `test_e10.py::test_unavailable_overheads_are_none_with_reason` |
+| V-E10-3 | Every offset improvement is reported next to its delay, energy, leakage and programming-energy deltas | exact (table check) | unit | partial: delay, energy and leakage are computed from the A-066 ASAP7 inverter table when `inv_load_F` is supplied (F1 predictive-PDK card, relative only, capmod caveat; smoke numbers in ROADMAP/PR), `None` with a stated reason otherwise; programming energy and area proxy stay `None`; programming time is reported; `test_e10.py::test_unavailable_overheads_are_none_with_reason` |
 | V-E10-4 | Fidelity of each row is the **lowest** fidelity of any stage in its pipeline (A-038; weakest-link rule) | exact | unit | *planned* |
 | V-E10-5 | The iso-offset area factor (`iso_offset_area_factor_assumed_inputs`) is not evidence until A_VT is sourced and V1's residual comes from a measured stopping criterion; until then it is reported only with its assumption-only expectation, suppressed below n = 30, and labelled "do not quote" | exact (label and suppression check) | unit | **PASS (fixture)** for labelling: `test_e10.py::test_iso_area_caveat_label_present`, `test_aggregate_suppresses_factor_below_30_pairs` |
 

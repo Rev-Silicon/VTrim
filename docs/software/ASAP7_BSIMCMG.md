@@ -1,7 +1,7 @@
 # ASAP7 v107 model cards on BSIM-CMG 111.0.0 via OSDI (Q-CIR-03)
 
 Status: **F1 predictive-PDK card, not a CFET or calibrated device.** ASAP7 is a FinFET predictive PDK.
-Nothing here is experimental validation, and nothing here is wired into E04, E05 or E10 (that needs the lead's choice).
+Nothing here is experimental validation. The trim wiring into E04, E05 and E10 (`DELVTRAND`, A-065) is in [`ASAP7_TRIM_INJECTION.md`](ASAP7_TRIM_INJECTION.md).
 Everything was run on Ubuntu 22.04.5 (WSL2) with ngspice 45.2 and the OSDI build from
 [`OPENVAF_BSIMCMG.md`](OPENVAF_BSIMCMG.md).
 
@@ -169,8 +169,8 @@ The ~5 percent Idsat deficit and the Ioff differences are consistent with, but n
 
 - ASAP7 gives a free, documented FinFET card set that runs in the existing OSDI path (Q-CIR-03 answered). It is a **FinFET predictive PDK, not CFET**:
   R-09 stands. Use it only for relative, scenario-level circuit comparisons, with the label above.
-- Not done, and needs the lead's choice: wiring these cards into E04, E05 or E10, how a trim shift enters the card
-  (`DELVTRAND` per instance, Q-CIR-01, is untested here), and whether to run the 107 reference decks to quantify 107 vs 111.
+- Wired since (A-065, A-066): E04, E05 and E10 use these cards; the trim enters as `DELVTRAND` per instance
+  (Q-CIR-01 answered, [ASAP7_TRIM_INJECTION.md](ASAP7_TRIM_INJECTION.md)). Still open: whether to run the 107 reference decks to quantify 107 vs 111.
 
 ## Tests
 
