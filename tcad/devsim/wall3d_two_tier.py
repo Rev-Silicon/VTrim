@@ -1063,6 +1063,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--solve-cost", type=float, default=None, metavar="H_NM")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--h-nm", type=float, default=1.5)
+    ap.add_argument("--levels", type=float, nargs="+", default=[1.0], help="dP, uC/cm^2")
+    ap.add_argument("--solve-cost-levels", type=float, nargs="+", default=[1.5, 1.0])
     ap.add_argument("--gate-mode", choices=("common", "separate"), default="common")
     args = ap.parse_args(argv)
     pr = _probe()
@@ -1095,14 +1097,14 @@ def main(argv: list[str] | None = None) -> int:
         rep = {**head, **mesh_report(geo, levels, args.workdir, args.variant)}
         rep["variant_V2"] = mesh_report(geo, [1.5], args.workdir, "V2")
         costs = []
-        for h in (1.5, 1.0, 2.0 / 3.0):
+        for h in args.solve_cost_levels:
             costs.append(solve_cost(args.variant, h, args.workdir))
         rep["measured_solve_cost"] = costs
         rep["status"] = "done"
     elif args.solve_cost is not None:
         rep = {**head, **solve_cost(args.variant, args.solve_cost, args.workdir)}
     elif args.smoke:
-        rep = {**head, **smoke(args.variant, args.h_nm, args.workdir, gate_mode=args.gate_mode)}
+        rep = {**head, **smoke(args.variant, args.h_nm, args.workdir, args.levels, args.gate_mode)}
     else:
         ap.error("choose --mesh-report, --solve-cost or --smoke")
     rep["wall_seconds"] = time.perf_counter() - t0
