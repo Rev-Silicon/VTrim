@@ -109,7 +109,21 @@ def test_statistics_helpers() -> None:
 
 def _manifest(tmp: Path, name: str, samples: int, *flags: str) -> tuple[int, Any, Path]:
     d = tmp / name
-    rc = main(["--results-dir", str(d), *flags, "run", "E08", "--samples", str(samples)])
+    rc = main(
+        [
+            "--results-dir",
+            str(d),
+            *flags,
+            "run",
+            "E08",
+            "--purpose",
+            "development",
+            "--profile",
+            "test",
+            "--samples",
+            str(samples),
+        ]
+    )
     (path,) = d.glob("*/manifest.json")
     return rc, read_manifest(path), path.parent
 
