@@ -110,7 +110,7 @@ What each claim can and cannot rest on: [CLAIMS_AND_EVIDENCE.md](CLAIMS_AND_EVID
 | E01 electrostatics | sourced geometry and permittivities | H-10, Q-DEV-02, Q-FE-02 |
 | E02 FE model | sourced HZO parameters | H-10, Q-FE-05 |
 | E03 coupling | E01, E02, K to ΔVth mapping | mapping unvalidated; single-film route P fails (#52) |
-| E04–E05 transistor, inverter | model cards | Q-CIR-02, Q-CIR-03 (level-1 synthetic today) |
+| E04–E05 transistor, inverter | model cards | Q-CIR-02; Q-CIR-03 answered: ASAP7 v107 cards run on BSIM-CMG 111 OSDI with caveats, FinFET not CFET, not wired in ([ASAP7_BSIMCMG](software/ASAP7_BSIMCMG.md)); level-1 synthetic today |
 | E06 sense amp | topology | H-08 |
 | E07 calibration | E03 mapping, E06 | built on an F0 plant (#46); H-08, H-10 for anything beyond a fixture |
 | E08 paired Monte Carlo | E07, A_VT scenario | A-036, Q-DEV-01 |
@@ -168,8 +168,8 @@ Priorities, in order: **physical accuracy, scientific validity, numerical verifi
 | E01 | Electrostatic field and capacitance on CFET cross-sections, with mesh study | F1 solver and fixtures; sourced geometry pending |
 | E02 | Ferroelectric state from pulse history | F0 relay model |
 | E03 | Coupling matrix K and its mapping to ΔVth | K on fixture; mapping built, unvalidated (#42); G3 not met (#52) |
-| E04 | Transistor characteristics with trim shift | level-1 DC sweep |
-| E05 | Inverter reference circuit | real ngspice, synthetic cards |
+| E04 | Transistor characteristics with trim shift | level-1 DC sweep (ASAP7 cards on BSIM-CMG OSDI run with caveats, F1, not wired in) |
+| E05 | Inverter reference circuit | real ngspice, synthetic cards (ASAP7 inverter runs on BSIM-CMG OSDI, F1, not wired in) |
 | E06 | StrongARM offset measurement | F0 fixture |
 | E07 | Closed-loop calibration under a pulse budget | built, F0 fixture plant (#46) |
 | E08 | Paired Monte Carlo across variants | built (#57; F0 fixture, unvalidated_mapping, development runs only) |
