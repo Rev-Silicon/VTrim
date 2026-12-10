@@ -1,0 +1,566 @@
+{
+  "label": "F0 numerics, frozen-QF proxy, not transport; stage 2 machinery, no verdicts",
+  "is_fixture": true,
+  "classification": "assumed",
+  "geometry_nm": {
+    "width_nm": 16.0,
+    "thickness_nm": 5.0,
+    "gate_len_nm": 16.0,
+    "sd_len_nm": 20.0,
+    "gate_ox_nm": 2.337179487179487,
+    "wall_sep_nm": 2.0,
+    "hzo_nm": 10.0,
+    "isolation_nm": 10.0,
+    "metal_nm": 3.0
+  },
+  "geometry_classification": {
+    "width_nm": "assumed (v1.channel_width)",
+    "thickness_nm": "assumed (v1.channel_thickness)",
+    "gate_len_nm": "assumed (v1.channel_length; oxide, wall, film and fill z-extent = gate length: extra assumption)",
+    "gate_ox_nm": "derived (v1.logic_dielectric_physical_thickness)",
+    "wall_sep_nm": "assumed (v1.trim_logic_separation_dielectric)",
+    "hzo_nm": "assumed (v1.hzo_thickness)",
+    "isolation_nm": "assumed (v1.isolation_thickness; config defines it as the gate-envelope gap)",
+    "sd_len_nm": "assumed (no config entry; same 20 nm fixture as the single-tier pilot, short to bound the mesh)",
+    "trim_wf_V": "assumed (v1.trim_electrode_work_function; equals the pilot value)",
+    "assumed: gate work function 4.6 V (both tiers)": "assumed: from wall3d_pilot_config.json (z-y fixture), not the device yaml; the same 4.6 V is used for the p tier",
+    "assumed: trim work function": "assumed (config value): read from <device>.trim_electrode_work_function (4.15 V in V1, V2); checked equal to the pilot value",
+    "assumed: p-tier mirror doping": "assumed: p+ S/D and n body with the same magnitudes as the n tier (1e26 and 1e21 m^-3), ni 1e16 m^-3; no config entry",
+    "assumed: V2 shared-electrode bridge (trim_fill_* contacts)": "assumed: interpretation: V2.yaml says only shared control; here one ideal electrode spans both films and the fill between them, one potential",
+    "assumed: psi_eff with s = -1 for the p tier": "assumed: extension of the pilot's n-device definition; not pre-registered",
+    "assumed: isolation fill extent and mid-plane split": "assumed: fill spans isolation_thickness only over the gate columns; over the wall columns it is continuous (about 20.67 nm); split in two regions at the mid-plane for contact labelling only; SiO2 eps 3.9",
+    "assumed: gate-metal thickness 3 nm": "derived (H-10 proposal, no registry evidence): (inter_tier_spacing - t - isolation)/2 - ox; equals the F1 assumed 3 nm; ideal conductors, not meshed",
+    "assumed: gate dielectric eps 25 over the full 2.337 nm": "assumed (inherited from the pilot and F1): EOT = 2.337 * 3.9 / 25 = 0.365 nm, against the config logic_dielectric_eot 0.66 nm (0.35 nm SiO2 interlayer plus HfO2)",
+    "assumed: source/drain length 20 nm": "assumed: no config entry; same fixture as the single-tier pilot",
+    "assumed: z extents of oxide, wall, film and fill equal to L_g": "assumed: extra assumption inherited from the pilot; S/D extensions are bare, free faces zero-flux",
+    "assumed: gate mode": "assumed: common gate (F1 A-052) by default; with a common gate the cross-tier dVth includes the other tier's response to the moved gate",
+    "metal_nm": "derived from v1.inter_tier_spacing (derived, H-10 proposal, no registry evidence): (spacing - t - isolation)/2 - ox = 3 nm; equals the F1 assumed 3 nm metal thickness"
+  },
+  "geometry_checks": {
+    "inter_tier_spacing_nm": 25.674358974358974,
+    "metal_nm_derived_from_spacing": 3.0,
+    "metal_nm_F1_assumed": 3.0,
+    "metal_matches_F1_assumption": true,
+    "sheet_pitch_nm": 14.999999999999998,
+    "sheet_pitch_note": "one sheet per tier: pitch is unused; consistency check only (config rule: pitch >= t_sheet + 2 t_ox + min metal fill)",
+    "sheet_pitch_ge_t_plus_2ox": true,
+    "sheet_count": 1,
+    "centre_to_centre_nm": 25.674358974358977,
+    "trim_wf_V": 4.15,
+    "trim_wf_equals_pilot_value": true
+  },
+  "y_levels_nm": {
+    "p_ox_bot": 0.0,
+    "p_si_bot": 2.337179487179487,
+    "p_si_top": 7.337179487179487,
+    "p_ox_top": 9.674358974358974,
+    "fill_bot": 12.674358974358974,
+    "fill_mid": 17.674358974358974,
+    "fill_top": 22.674358974358974,
+    "n_ox_bot": 25.674358974358974,
+    "n_si_bot": 28.01153846153846,
+    "n_si_top": 33.011538461538464,
+    "n_ox_top": 35.34871794871795
+  },
+  "kind": "SMOKE, not a pilot result, not preregistered, no verdicts",
+  "variant": "V1",
+  "h_nm": 1.5,
+  "gate_mode": "common",
+  "vg_read_V": 0.0,
+  "mesh": {
+    "nodes": 11459,
+    "tets": 53952,
+    "cells": 8992,
+    "grid_cells": [
+      24,
+      28,
+      40
+    ]
+  },
+  "mesh_checks": {
+    "regions": {
+      "fill_p": {
+        "tets": 9504,
+        "volume_nm3": 3691.7128205128197,
+        "analytic_nm3": 3691.71282051282,
+        "volume_ratio": 0.9999999999999999
+      },
+      "fill_n": {
+        "tets": 9504,
+        "volume_nm3": 3691.7128205128206,
+        "analytic_nm3": 3691.71282051282,
+        "volume_ratio": 1.0000000000000002
+      },
+      "gate_ox_p": {
+        "tets": 4320,
+        "volume_nm3": 1558.4073109796184,
+        "analytic_nm3": 1558.4073109796184,
+        "volume_ratio": 1.0
+      },
+      "gate_ox_n": {
+        "tets": 4320,
+        "volume_nm3": 1558.4073109796173,
+        "analytic_nm3": 1558.4073109796184,
+        "volume_ratio": 0.9999999999999992
+      },
+      "silicon_p": {
+        "tets": 10560,
+        "volume_nm3": 4480.0,
+        "analytic_nm3": 4480.0,
+        "volume_ratio": 1.0
+      },
+      "silicon_n": {
+        "tets": 10560,
+        "volume_nm3": 4480.000000000004,
+        "analytic_nm3": 4480.0,
+        "volume_ratio": 1.0000000000000009
+      },
+      "wall_sep_p": {
+        "tets": 576,
+        "volume_nm3": 160.0,
+        "analytic_nm3": 160.0,
+        "volume_ratio": 1.0
+      },
+      "wall_sep_n": {
+        "tets": 576,
+        "volume_nm3": 160.0000000000001,
+        "analytic_nm3": 160.0,
+        "volume_ratio": 1.0000000000000007
+      },
+      "hzo_p": {
+        "tets": 2016,
+        "volume_nm3": 800.0,
+        "analytic_nm3": 800.0,
+        "volume_ratio": 1.0
+      },
+      "hzo_n": {
+        "tets": 2016,
+        "volume_nm3": 800.0000000000006,
+        "analytic_nm3": 800.0,
+        "volume_ratio": 1.0000000000000007
+      }
+    },
+    "contacts": {
+      "drain_n": {
+        "area_nm2": 80.00000000000006,
+        "analytic_nm2": 80.0,
+        "area_ratio": 1.0000000000000007
+      },
+      "drain_p": {
+        "area_nm2": 80.0,
+        "analytic_nm2": 80.0,
+        "area_ratio": 1.0
+      },
+      "gate_n": {
+        "area_nm2": 741.5794871794872,
+        "analytic_nm2": 741.5794871794872,
+        "area_ratio": 1.0
+      },
+      "gate_p": {
+        "area_nm2": 741.5794871794872,
+        "analytic_nm2": 741.5794871794872,
+        "area_ratio": 1.0
+      },
+      "gatefill_n": {
+        "area_nm2": 389.3948717948718,
+        "analytic_nm2": 389.3948717948718,
+        "area_ratio": 1.0
+      },
+      "gatefill_p": {
+        "area_nm2": 389.3948717948718,
+        "analytic_nm2": 389.3948717948718,
+        "area_ratio": 1.0
+      },
+      "source_n": {
+        "area_nm2": 80.00000000000006,
+        "analytic_nm2": 80.0,
+        "area_ratio": 1.0000000000000007
+      },
+      "source_p": {
+        "area_nm2": 80.0,
+        "analytic_nm2": 80.0,
+        "area_ratio": 1.0
+      },
+      "trim_hzo_n": {
+        "area_nm2": 80.00000000000006,
+        "analytic_nm2": 80.0,
+        "area_ratio": 1.0000000000000007
+      },
+      "trim_hzo_p": {
+        "area_nm2": 80.0,
+        "analytic_nm2": 80.0,
+        "area_ratio": 1.0
+      }
+    },
+    "interfaces": [
+      "if_fill_n_fill_p",
+      "if_fill_n_gate_ox_n",
+      "if_fill_n_hzo_n",
+      "if_fill_n_wall_sep_n",
+      "if_fill_p_gate_ox_p",
+      "if_fill_p_hzo_p",
+      "if_fill_p_wall_sep_p",
+      "if_gate_ox_n_silicon_n",
+      "if_gate_ox_p_silicon_p",
+      "if_hzo_n_wall_sep_n",
+      "if_hzo_p_wall_sep_p",
+      "if_silicon_n_wall_sep_n",
+      "if_silicon_p_wall_sep_p"
+    ],
+    "worst_volume_ratio_deviation": 8.881784197001252e-16,
+    "missing_regions": []
+  },
+  "coupling_diagnostics": [
+    {
+      "region": "silicon_n",
+      "tets": 10560,
+      "volume_ratio": 1.0000000000000007,
+      "node_volume_ratio": 1.0000000000000007,
+      "negative_edges": 0,
+      "edges": 14307
+    },
+    {
+      "region": "gate_ox_n",
+      "tets": 4320,
+      "volume_ratio": 0.9999999999999984,
+      "node_volume_ratio": 0.9999999999999984,
+      "negative_edges": 0,
+      "edges": 6416
+    },
+    {
+      "region": "wall_sep_n",
+      "tets": 576,
+      "volume_ratio": 0.9999999999999991,
+      "node_volume_ratio": 0.9999999999999991,
+      "negative_edges": 0,
+      "edges": 930
+    },
+    {
+      "region": "hzo_n",
+      "tets": 2016,
+      "volume_ratio": 0.9999999999999992,
+      "node_volume_ratio": 0.9999999999999992,
+      "negative_edges": 0,
+      "edges": 2855
+    },
+    {
+      "region": "fill_n",
+      "tets": 9504,
+      "volume_ratio": 0.9999999999999998,
+      "node_volume_ratio": 0.9999999999999998,
+      "negative_edges": 0,
+      "edges": 12680
+    },
+    {
+      "region": "silicon_p",
+      "tets": 10560,
+      "volume_ratio": 1.0000000000000004,
+      "node_volume_ratio": 1.0000000000000004,
+      "negative_edges": 0,
+      "edges": 14307
+    },
+    {
+      "region": "gate_ox_p",
+      "tets": 4320,
+      "volume_ratio": 1.0000000000000013,
+      "node_volume_ratio": 1.0000000000000013,
+      "negative_edges": 0,
+      "edges": 6416
+    },
+    {
+      "region": "wall_sep_p",
+      "tets": 576,
+      "volume_ratio": 1.0000000000000002,
+      "node_volume_ratio": 1.0000000000000002,
+      "negative_edges": 0,
+      "edges": 930
+    },
+    {
+      "region": "hzo_p",
+      "tets": 2016,
+      "volume_ratio": 0.9999999999999994,
+      "node_volume_ratio": 0.9999999999999994,
+      "negative_edges": 0,
+      "edges": 2855
+    },
+    {
+      "region": "fill_p",
+      "tets": 9504,
+      "volume_ratio": 0.9999999999999998,
+      "node_volume_ratio": 0.9999999999999998,
+      "negative_edges": 0,
+      "edges": 12680
+    }
+  ],
+  "import_seconds": 1.2700480820058146,
+  "baseline": {
+    "status": "converged",
+    "post_solve_max_dpsi_V": 1.1102230246251565e-16,
+    "equilibrium_solve_seconds_incl_ramp": 75.64334654499544,
+    "targets_V": {
+      "n": {
+        "psi_eff": 0.06788283523090018,
+        "area_mean": 0.04904951526143129
+      },
+      "p": {
+        "psi_eff": -0.011720905378160718,
+        "area_mean": -0.008170792094395814
+      }
+    },
+    "identity_dvth_V": {
+      "n": {
+        "psi_eff": 0.0,
+        "area_mean": 0.0
+      },
+      "p": {
+        "psi_eff": 0.0,
+        "area_mean": 0.0
+      }
+    },
+    "identity_pass_1e-6": true,
+    "alpha_g_3d": {
+      "n": {
+        "psi_eff": 0.8497907873105081,
+        "area_mean": 0.9410995338147897
+      },
+      "p": {
+        "psi_eff": 0.9515725033046941,
+        "area_mean": 0.9415970004030146
+      }
+    },
+    "alpha_g_note": "d observable / d Vg of each tier at Vg_read, central difference (common gate: both tiers' gates move); not compared with F1 here",
+    "tolerance_V": 1e-09,
+    "status_basis": "status re-derived from the stated tolerance (post_solve_max_dpsi_V < tolerance_V); the run itself returned 'converged' unconditionally",
+    "identity_note": "the dP = 0 identity (dVth = 0) is largely tautological: the root finder starts at the target, so identity_pass is not independent evidence; the path-independence test (tests/unit/test_wall3d_two_tier.py) is the real check"
+  },
+  "levels": [
+    {
+      "level_uC_cm2": 1.0,
+      "cases": {
+        "charge_n_only": {
+          "n": {
+            "psi_eff": {
+              "status": "converged",
+              "vg_star_V": -0.06609554028399671,
+              "dvth_V": -0.06609554028399671,
+              "iterations": 3,
+              "residual_V": 1.615898234663682e-08,
+              "seconds": 73.81480213099712
+            },
+            "area_mean": {
+              "status": "converged",
+              "vg_star_V": -0.009430641235133234,
+              "dvth_V": -0.009430641235133234,
+              "iterations": 2,
+              "residual_V": -3.817058677468843e-08,
+              "seconds": 45.54285961900314
+            }
+          },
+          "p": {
+            "psi_eff": {
+              "status": "converged",
+              "vg_star_V": -3.0009439143630456e-05,
+              "dvth_V": -3.0009439143630456e-05,
+              "iterations": 2,
+              "residual_V": -3.813598742352653e-13,
+              "seconds": 43.77270932299871
+            },
+            "area_mean": {
+              "status": "converged",
+              "vg_star_V": -5.6376970342799916e-05,
+              "dvth_V": -5.6376970342799916e-05,
+              "iterations": 2,
+              "residual_V": 9.752702118115408e-13,
+              "seconds": 53.758293063001474
+            }
+          }
+        },
+        "charge_p_only": {
+          "n": {
+            "psi_eff": {
+              "status": "converged",
+              "vg_star_V": -0.000266416833658298,
+              "dvth_V": -0.000266416833658298,
+              "iterations": 2,
+              "residual_V": 1.2646258346071804e-09,
+              "seconds": 78.25432587099931
+            },
+            "area_mean": {
+              "status": "converged",
+              "vg_star_V": -5.6360705778428975e-05,
+              "dvth_V": -5.6360705778428975e-05,
+              "iterations": 2,
+              "residual_V": -1.1963832702299726e-12,
+              "seconds": 55.99009880000085
+            }
+          },
+          "p": {
+            "psi_eff": {
+              "status": "converged",
+              "vg_star_V": -0.003980948117924045,
+              "dvth_V": -0.003980948117924045,
+              "iterations": 2,
+              "residual_V": -1.6014746716253025e-09,
+              "seconds": 60.110794143998646
+            },
+            "area_mean": {
+              "status": "converged",
+              "vg_star_V": -0.009445340099903384,
+              "dvth_V": -0.009445340099903384,
+              "iterations": 2,
+              "residual_V": 2.7518224979955486e-08,
+              "seconds": 63.21601073299826
+            }
+          }
+        },
+        "shared": {
+          "n": {
+            "psi_eff": {
+              "status": "converged",
+              "vg_star_V": -0.06655603834845891,
+              "dvth_V": -0.06655603834845891,
+              "iterations": 3,
+              "residual_V": 1.6105612912764578e-08,
+              "seconds": 106.77580735900119
+            },
+            "area_mean": {
+              "status": "converged",
+              "vg_star_V": -0.009486939339182415,
+              "dvth_V": -0.009486939339182415,
+              "iterations": 2,
+              "residual_V": -3.866636355542852e-08,
+              "seconds": 57.97193345899723
+            }
+          },
+          "p": {
+            "psi_eff": {
+              "status": "converged",
+              "vg_star_V": -0.00400089501898688,
+              "dvth_V": -0.00400089501898688,
+              "iterations": 2,
+              "residual_V": -1.6035364164973531e-09,
+              "seconds": 57.29720161599835
+            },
+            "area_mean": {
+              "status": "converged",
+              "vg_star_V": -0.009501734078453153,
+              "dvth_V": -0.009501734078453153,
+              "iterations": 2,
+              "residual_V": 2.7840279120255884e-08,
+              "seconds": 60.170972497995535
+            }
+          }
+        }
+      },
+      "superposition_residual_V": {
+        "n": {
+          "psi_eff": -0.0001940812308039025,
+          "area_mean": 6.260172924835161e-08
+        },
+        "p": {
+          "psi_eff": 1.0062538080795984e-05,
+          "area_mean": -1.700820696955152e-08
+        }
+      },
+      "common_gate_note": "with gate_mode = common the cross-tier dVth (tier t from the other tier's charge) is the Vg shift of the shared gate and includes the other tier's response to that moved gate"
+    }
+  ],
+  "n_solves": 75,
+  "solve_seconds_mean": 24.898737958587105,
+  "solve_seconds_max": 82.45481859700521,
+  "peak_rss_MB": 281.0078125,
+  "wall_seconds": 1874.6699124160004,
+  "status": "done",
+  "provenance": {
+    "git_commit": "501ebd0350cc5067a4e88745db444dff062d5b1b",
+    "git_commit_source": "env VTRIM_GIT_COMMIT",
+    "git_dirty": false,
+    "config": {
+      "mode": "two_tier",
+      "variant": "V1"
+    },
+    "config_sha256": "7bc0f60c91b65f58857442b31452e5a2ace867924140d279d43ded9b23f02cd6",
+    "run_env": {
+      "python": "3.12.13",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "machine": "x86_64",
+      "cpu_count": 8,
+      "backends": {
+        "gmsh": {
+          "available": true,
+          "version": "4.15.2"
+        },
+        "devsim": {
+          "available": true,
+          "version": "2.12.0"
+        }
+      },
+      "numpy": "2.5.5"
+    }
+  },
+  "assumed_items": [
+    {
+      "item": "gate work function 4.6 V (both tiers)",
+      "classification": "assumed",
+      "reason": "from wall3d_pilot_config.json (z-y fixture), not the device yaml; the same 4.6 V is used for the p tier"
+    },
+    {
+      "item": "trim work function",
+      "classification": "assumed (config value)",
+      "reason": "read from <device>.trim_electrode_work_function (4.15 V in V1, V2); checked equal to the pilot value"
+    },
+    {
+      "item": "p-tier mirror doping",
+      "classification": "assumed",
+      "reason": "p+ S/D and n body with the same magnitudes as the n tier (1e26 and 1e21 m^-3), ni 1e16 m^-3; no config entry"
+    },
+    {
+      "item": "V2 shared-electrode bridge (trim_fill_* contacts)",
+      "classification": "assumed",
+      "reason": "interpretation: V2.yaml says only shared control; here one ideal electrode spans both films and the fill between them, one potential"
+    },
+    {
+      "item": "psi_eff with s = -1 for the p tier",
+      "classification": "assumed",
+      "reason": "extension of the pilot's n-device definition; not pre-registered"
+    },
+    {
+      "item": "isolation fill extent and mid-plane split",
+      "classification": "assumed",
+      "reason": "fill spans isolation_thickness only over the gate columns; over the wall columns it is continuous (about 20.67 nm); split in two regions at the mid-plane for contact labelling only; SiO2 eps 3.9"
+    },
+    {
+      "item": "gate-metal thickness 3 nm",
+      "classification": "derived (H-10 proposal, no registry evidence)",
+      "reason": "(inter_tier_spacing - t - isolation)/2 - ox; equals the F1 assumed 3 nm; ideal conductors, not meshed"
+    },
+    {
+      "item": "gate dielectric eps 25 over the full 2.337 nm",
+      "classification": "assumed (inherited from the pilot and F1)",
+      "reason": "EOT = 2.337 * 3.9 / 25 = 0.365 nm, against the config logic_dielectric_eot 0.66 nm (0.35 nm SiO2 interlayer plus HfO2)"
+    },
+    {
+      "item": "source/drain length 20 nm",
+      "classification": "assumed",
+      "reason": "no config entry; same fixture as the single-tier pilot"
+    },
+    {
+      "item": "z extents of oxide, wall, film and fill equal to L_g",
+      "classification": "assumed",
+      "reason": "extra assumption inherited from the pilot; S/D extensions are bare, free faces zero-flux"
+    },
+    {
+      "item": "gate mode",
+      "classification": "assumed",
+      "reason": "common gate (F1 A-052) by default; with a common gate the cross-tier dVth includes the other tier's response to the moved gate"
+    }
+  ],
+  "notes": {
+    "identity_note": "the dP = 0 identity (dVth = 0) is largely tautological: the root finder starts at the target, so identity_pass is not independent evidence; the path-independence test (tests/unit/test_wall3d_two_tier.py) is the real check",
+    "common_gate_note": "with gate_mode = common the cross-tier dVth (tier t from the other tier's charge) is the Vg shift of the shared gate and includes the other tier's response to that moved gate",
+    "mesh_checks_note": "mesh volume and contact-area checks share the layout logic with region_boxes; they verify the Kuhn split and writer against that layout, not the layout against the config",
+    "area_mean_note": "psi_area uses trapezoid weights on the mid-gate plane; equals F1 channel_potential for the same node values (tested on a toy grid)"
+  },
+  "timing_caveat": "single-run WSL2 numbers measured at host load average about 19 from other jobs: not benchmarks, upper bounds only. rss_estimate_MB is extrapolated from four single-tier probe points (power-law fit); peak_rss_MB is the process peak (includes the interpreter and mesh/parse overhead).",
+  "recollation": "re-collated after PR review: labels, notes and the convergence tolerance basis added; no number was changed or re-run"
+}

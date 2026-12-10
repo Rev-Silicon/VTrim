@@ -4,6 +4,8 @@ Status: **the Tier P pilot has run (2026-12-08, results in section 5): V1 NOT ME
 
 The probe (`tcad/devsim/wall3d_probe.py`) is a feasibility check. It computes no dVth and makes no G3 claim. The pilot runner (`wall3d_pilot.py`) computes the Tier P dVth against the frozen config; its results are labelled `F0 numerics, frozen-QF proxy, not transport`.
 
+**Stage 2 machinery, no verdict:** `tcad/devsim/wall3d_two_tier.py` builds the two-tier (n over p) Kuhn geometry and the Tier P cross-coupling observables needed by V2 and V1-C (F0 fixture, assumptions in A-063, reports in `docs/software/wall3d_two_tier_*.json`). It computes no verdict; V2 and V1-C need a pre-registered config extension frozen separately.
+
 ## 1. G3 context: walls are the critical path
 
 - Every trim variant in `configs/devices/` puts the trim film on a **lateral wall**: V1 (FE wall, segmented electrodes `trim_n`, `trim_p`), V2 (FE wall, shared `trim_shared`), B1 (passive SiO2 wall, no film), B2 (same wall footprint, nonpolar layer, volatile bias). `src/vtrim/device/geometry.py` builds exactly this footprint: the wall sits on the +x face of each sheet, replacing the right gate side (`logic_gate_sides: 3`).
