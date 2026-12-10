@@ -10,7 +10,7 @@ Prior constraint on B: `docs/software/ROUTE_P.md` (about line 19) already flags 
 
 ## Frozen config
 
-`tcad/devsim/wall3d_tier_t_config.json`, **sha256 recorded below after commit** (LF line endings). It fixes everything that decides the answer:
+`tcad/devsim/wall3d_tier_t_config.json`, **sha256 `5e3d5b20792ee8a0a4913fa13f02e25a6ba84e381041ce20eabbca817c6bba39`** (LF line endings; pre-registration commit `96095e12bc3e080a5d92800c71ea51c82c7f7220`, 2026-12-09 18:54:34 -06:00). It fixes everything that decides the answer:
 
 - **Device.** The V1 pilot geometry unchanged (one tier, finite z, n+ source/drain, gate on three sides, 2 nm separation, 10 nm HZO, trim at 0.46 V), inherited by hash from the frozen pilot config (`46528c62...`). Meshes (Kuhn tensor-product graded, h_max = 2.0 nm, growth 0.4): **M1** h_min = 0.079 nm (30967 nodes, the finest D3 level, primary); **M0** h_min = 0.1185 nm (21426 nodes, T1 partner, ratio 1.5); and an informational h_max study at h_min = 0.2667 nm with h_max = 2.0 (**H2**, 9304 nodes) and 1.0 nm (**H1**, 18795 nodes). The finest level is limited by run time (minutes per DD bias point), not by the 8 GB cap (Tier P peaks at 0.9 GB on M1).
 - **Physics.** Poisson, electron and hole continuity, Boltzmann statistics, Scharfetter-Gummel fluxes (DEVSIM `simple_physics`), constant mobility mu_n = 0.05 and mu_p = 0.02 m^2/Vs (assumed, the 2D fixture values), no generation or recombination, floating body, ohmic source/drain at equilibrium, Vs = 0, **Vd = 50 mV**. Same Newton conventions as the frozen 2D record (`mosfet_zy`).
