@@ -67,7 +67,8 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | #67 | CF-ISPP probes both polarities before declaring saturation | merged |
 | #68 | 3D wall pilot, Tier P: V1 NOT MET, B2 NOT MET, B1 MET (informational) | merged |
 | #69 | Q-CIR-03: ASAP7 cards on BSIM-CMG OSDI (evidence) | merged |
-| #70 | 3D diagnostics | merged to the wrong base; being ported to main (port PR pending) |
+| #70 | 3D diagnostics | merged to the wrong base, ported to main in #79 |
+| #79 | Port of the #70 3D wall diagnostics to main (exploratory; V1 verdict unchanged) | merged |
 | #71 | E02 ferroelectric model run target (F0 fixture) | merged |
 | #72 | `vtrim reproduce` (Tier 1) | merged |
 | #73 | `run_purpose` and `profile` manifest fields, RunManifest 0.3.0 (draft contract, lead approval pending) | merged |
@@ -124,7 +125,7 @@ gantt
 | G0 | Dec 8 | Participation confirmed; exact abstract recovered; team, mentor, AI/IP policy clarified | ☐ |
 | G1 | Dec 12 | Repo scaffold, interfaces, schemas, test fixtures, parameter registry, tool check | ◐ scaffold done; contract frozen (v0.1.1); registry seeded; owners pending (H-05) |
 | G2 | Dec 20 | Baseline solver benchmark; FE unit tests; reference inverter / sense-amp runs | ◐ 4 of 4 built; H-08 pending (see status board) |
-| G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ◐ **not met**: F1 K-map built but unvalidated; route P single-film check fails (#52); the M1 large-signal map passes single-film in the z-y cut only (#56); 3D wall Tier P pilot NOT MET for V1 (#68); Tier T not merged, no 3D wall map; controller integrated as E07 on an F0 plant (#46, #67) |
+| G3 | Jan 3 | Coupling sensitivity results; compact mapping (calibrated vs surrogate labels); pulse controller integrated | ◐ **not met**: F1 K-map built but unvalidated; route P single-film check fails (#52); the M1 large-signal map passes single-film in the z-y cut only (#56); 3D wall Tier P pilot NOT MET for V1 (#68); Tier T not merged, no 3D wall map; controller integrated as E07 on an F0 plant (#46, #67). Wall post-hoc diagnostics (#70, ported in #79): exploratory; pipeline consistent (D1a), gap dominated by observable and cross-section, observable pending Tier T, V1 verdict unchanged. |
 | G4 | Jan 13 | Paired Monte Carlo, failure accounting, retention scenarios, B0/B1/B2 comparison | ☐ **not met**: E08 (#57), E09 (#61, #66) and E10 (#65, #77) are built as F0 fixtures on an unvalidated mapping, development runs only, no verdict (H-06 open); not final evidence |
 | G5 | Jan 18 | Demo consumes verified artifacts; claims and figures mapped to evidence; mentor review | ☐ |
 | G6 | Jan 21–24 | Freeze release, clean-checkout rerun, record pitch, PDF slides, submit, verify receipt | ☐ |

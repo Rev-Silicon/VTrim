@@ -7,7 +7,7 @@
 
 ## Which experiments are runnable
 
-`src/vtrim/experiments/registry.py` gives a pipeline target to **E06** and **E07** only. E01 and E03 have no `vtrim run` target (E01 is a fixture script; the K matrix and mapping are built inside each E07 sample, see below). E02, E04, E05, E09, E10 are unbuilt and E08 is not merged. None of these is run. No sweep over `configs/` values is possible through `vtrim run`: targets take no sweep inputs and their parameters are module constants (assumed, H-10 proposal inputs). Changing them would need a code change, which is out of scope. The only knobs are seed and sample count, so the "sweep" is a seed-and-sample replication, not a parameter sensitivity sweep. A parameter sensitivity sweep is deferred and listed as a gap in the results.
+`src/vtrim/experiments/registry.py` gives a pipeline target to **E06** and **E07** only. E01 and E03 have no `vtrim run` target (E01 is a fixture script; the K matrix and mapping are built inside each E07 sample, see below). (Plan-time statement, 2026-12-08; superseded: by 2026-12-10 E01 to E10 all have run targets on main, #57, #59, #61, #65, #71, #77, and `--set`/`--sweep` exist, #59. The preliminary runs themselves used only E06 and E07.) At plan time E02, E04, E05, E09, E10 were unbuilt and E08 was not merged. None of these is run. At plan time no sweep over `configs/` values was possible through `vtrim run`: targets took no sweep inputs and their parameters were module constants (assumed, H-10 proposal inputs). The only knobs are seed and sample count, so the "sweep" is a seed-and-sample replication, not a parameter sensitivity sweep. A parameter sensitivity sweep is deferred and listed as a gap in the results.
 
 ## Pre-run smoke (disclosed)
 
