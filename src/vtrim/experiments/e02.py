@@ -115,6 +115,10 @@ LABELS = {
     "checks": "a check passes only if its nontrivial condition holds (partial states, material "
     "history difference, interior non-saturating reversals, >= 20 relays); otherwise it is None "
     "with status vacuous. Unavailable (set A needed) is a separate status",
+    "min_relays": "MIN_RELAYS = 20 is a floor below which checks are vacuous, not proof that "
+    "20 or more relays resolve the partial-state distribution",
+    "vacuous_checks": "checks not exercised; no property verdict for these (listed in "
+    "data.checks_vacuous)",
     "check_population": "NLS-mode checks use a fixture spread CHECK_ETA_SIGMA = 0.1 (lognormal "
     "sigma of the local-field factor eta), not a physical value",
     "set_a_thickness": "set A was fitted on 8 nm (W/HZO/W); it is applied at the configured "
@@ -412,14 +416,19 @@ def _property_checks(
     # --- history dependence: same last extremum (u_h), same endpoint (0 V), different earlier
     # interior extremum (low_a vs low_b); both end states must be partial and differ
     u_h, low_a, low_b = 0.82 * m, -b / 3.0, -1.05 * b
-    ha = last(_ramp(-vm, m, low_a, u_h, 0.0, n=k), s_neg)
-    hb = last(_ramp(-vm, m, low_b, u_h, 0.0, n=k), s_neg)
+    tra = _drive(be, s_neg, _ramp(-vm, m, low_a, u_h, 0.0, n=k), t)
+    trb = _drive(be, s_neg, _ramp(-vm, m, low_b, u_h, 0.0, n=k), t)
+    ha, hb = tra[-1], trb[-1]
+    # the two histories must put a non-empty set of relays in different states at the interior
+    # extremum (index 2k); a distribution too narrow to resolve them makes the check vacuous
+    n_diff_low = int(np.sum(tra[2 * k].domain_state != trb[2 * k].domain_state))
     _flag(
         ck,
         info,
         "history_dependent",
-        enough and _partial(ha, ps_bar) and _partial(hb, ps_bar),
+        enough and n_diff_low >= 1 and _partial(ha, ps_bar) and _partial(hb, ps_bar),
         ha.P_C_per_m2 != hb.P_C_per_m2,
+        relays_differing_at_interior_extremum=n_diff_low,
         P_low_a_C_per_m2=ha.P_C_per_m2,
         P_low_b_C_per_m2=hb.P_C_per_m2,
         history="-Vm, m, low, 0.82 m, 0 with low = -b/3 vs -1.05 b",
@@ -731,6 +740,7 @@ def run(inputs: dict[str, Any], seed: int, runtime: Any = None) -> TargetOutput:
         artifacts,
         tuple(failed),
         {
+            "checks_vacuous": sorted(vacuous),
             "labels": LABELS,
             "inputs": {k: v for k, v in p.items()},
             "parameters_assumed": {k: par[k] for k in ("Ec_pos", "Ec_neg", "Ps", "t_FE")},

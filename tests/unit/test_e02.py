@@ -268,7 +268,7 @@ def test_history_ignoring_model_fails_history_check(monkeypatch: pytest.MonkeyPa
         def program(self, state: Any, pulse: Any, field: Any, temperature_K: float) -> Any:
             pop = self.population
             assert pop.Ec_V_per_m is not None
-            centre = pop.Ec_V_per_m - float(pop.Ec_V_per_m.mean())
+            centre = 10.0 * (pop.Ec_V_per_m - float(pop.Ec_V_per_m.mean()))  # wide spread
             up = pop.eta * field.E_V_per_m + pop.E_bias_V_per_m >= centre
             s = np.where(up, 1, -1).astype(state.domain_state.dtype)
             new = make_state(
@@ -305,3 +305,24 @@ def test_relay_matches_law_uses_analytic_median_time() -> None:
     assert t_med == pytest.approx(tau * math.log(2.0) ** (1.0 / law.beta), rel=1e-12)
     assert "E09 flips relay i iff u_i < F" in e02.LABELS["relay_matches_law"]
     assert "CHECK_ETA_SIGMA" in e02.LABELS["check_population"]
+
+
+def test_narrow_threshold_distribution_is_vacuous_not_a_false_fail() -> None:
+    """Regression: at ec_sigma_frac=0.01 the histories cannot be resolved; a correct hysteretic
+    model must not FAIL history_dependent (it is vacuous)."""
+    out = _run(ec_sigma_frac=0.01)
+    info = out.data["check_info"]["history_dependent"]
+    assert info["relays_differing_at_interior_extremum"] == 0 and info["nontrivial"] is False
+    assert out.metrics["check.history_dependent"] is None
+    assert out.failed_cases == ()
+    assert "history_dependent" in out.data["checks_vacuous"]
+
+
+def test_vacuous_checks_are_listed_and_labelled() -> None:
+    clean = _run()
+    assert clean.data["checks_vacuous"] == []
+    out = _run(ec_sigma_frac=0.0)
+    assert out.data["checks_vacuous"] == sorted(NONTRIVIAL_DEPENDENT)
+    assert out.metrics["checks_vacuous"] == float(len(out.data["checks_vacuous"]))
+    assert "no property verdict" in e02.LABELS["vacuous_checks"]
+    assert "floor" in e02.LABELS["min_relays"]
