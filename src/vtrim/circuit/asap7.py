@@ -40,6 +40,11 @@ ICRIT_NA_PER_SQ = 100.0  # default Vt criterion of docs/software/ASAP7_BSIMCMG.m
 FLAVOURS = ("slvt", "lvt", "rvt", "sram")
 CORNERS = ("TT", "FF", "SS")
 TIMEOUT_S = 180.0
+# Numerical sanity bounds (A-067): a solution outside these is a solver artefact, reported as a
+# status, never as a number. A 7 nm fin carries tens of microamps, so 1 mA per fin is a loose cap;
+# a CMOS inverter output sits between the rails up to a capacitive overshoot (DC: within 10 mV).
+I_SANE_PER_FIN_A = 1e-3
+V_RAIL_TOL_V = 0.01
 
 Mode = Literal["delvtrand", "series_gate"]
 MODES: tuple[Mode, ...] = ("delvtrand", "series_gate")
@@ -245,6 +250,25 @@ def _inverter_deck_body(n: Device, p: Device, mode: Mode) -> str:
     )
 
 
+def _nodeset(vdd_V: float) -> str:
+    """Start hint ``v(out) = VDD`` for the Vin = 0 operating point (the physical state: PMOS on).
+
+    A ``.nodeset`` only seeds Newton; it does not constrain the converged solution. Without it,
+    ngspice's DC operating point could land on a non-physical root of the BSIM-CMG equations
+    (isolated DELVTRAND values, see ASAP7_TRIM_INJECTION.md, A-067).
+    """
+    return f"\n.nodeset v(out)={vdd_V:.6g}"
+
+
+def _nonphysical(vout: FloatArray, idd: FloatArray, vdd_V: float, nfin: int) -> str:
+    """Reason string if a DC solution is outside the sanity bounds, else ``""`` (A-067)."""
+    if vout.max() > vdd_V + V_RAIL_TOL_V or vout.min() < -V_RAIL_TOL_V:
+        return f"non-physical solution: Vout in [{vout.min():.4g}, {vout.max():.4g}] V"
+    if np.abs(idd).max() > I_SANE_PER_FIN_A * nfin:
+        return f"non-physical solution: |I(Vdd)| = {np.abs(idd).max():.3g} A"
+    return ""
+
+
 def _cross(t: FloatArray, y: FloatArray, level: float, rising: bool, after: float) -> float | None:
     for k in range(len(t) - 1):
         if t[k] < after:
@@ -280,6 +304,7 @@ def inverter_dc(
         HEADER
         + f"Vdd vdd 0 {vdd_V:.6g}\nVin in 0 0\n"
         + _inverter_deck_body(n, p, mode)
+        + _nodeset(vdd_V)
         + f"\n{CTRL}dc Vin 0 {vdd_V:.6g} {step_V:.6g}\n"
         + "write out.raw v(out) i(Vdd)\nquit\n.endc\n.end\n"
     )
@@ -289,6 +314,9 @@ def inverter_dc(
     vin, vout, idd = res.axis, res.vectors["v(out)"], res.vectors.get("i(vdd)")
     if idd is None or not (np.isfinite(vout).all() and np.isfinite(idd).all()):
         return InverterResult(SimStatus.FAILED, "missing or non-finite vectors")
+    why = _nonphysical(vout, idd, vdd_V, n.nfin + p.nfin)
+    if why:
+        return InverterResult(SimStatus.AMBIGUOUS, why)
     if not np.all(np.diff(vout) <= 1e-6):
         return InverterResult(SimStatus.AMBIGUOUS, "VTC not monotone", vout_low_V=float(vout[-1]))
     vm = _cross(vin, vout, vdd_V / 2, False, 0.0)
@@ -325,6 +353,7 @@ def inverter_tran(
         HEADER
         + f"Vdd vdd 0 {vdd_V:.6g}\nVin in 0 {pulse}\n"
         + _inverter_deck_body(n, p, mode)
+        + _nodeset(vdd_V)
         + f"\nCl out 0 {load_F:g}\n{CTRL}tran 0.5p {t0 + 2 * per:g}\n"
         + "write out.raw v(in) v(out) i(Vdd)\nquit\n.endc\n.end\n"
     )
@@ -335,6 +364,10 @@ def inverter_tran(
     vi, vo, idd = (res.vectors.get(k) for k in ("v(in)", "v(out)", "i(vdd)"))
     if vi is None or vo is None or idd is None or not np.isfinite(vo).all():
         return InverterResult(SimStatus.FAILED, "missing or non-finite vectors")
+    if np.abs(idd).max() > I_SANE_PER_FIN_A * (n.nfin + p.nfin):
+        return InverterResult(
+            SimStatus.AMBIGUOUS, f"non-physical solution: |I(Vdd)| = {np.abs(idd).max():.3g} A"
+        )
     half = vdd_V / 2
     t_ir = _cross(t, vi, half, True, 0.0)
     t_if = _cross(t, vi, half, False, 0.0)

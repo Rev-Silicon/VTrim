@@ -251,8 +251,8 @@ Artifacts: `K.json` (matrix, uncertainty, σ_i, cond), sensitivity CSV, GCI tabl
 | Gate | Check | Method | Tolerance | Marker | Status |
 |---|---|---|---|---|---|
 | V-E05-1 | **VTC point symmetry** for complementary (mirrored) n/p parameters | Derived property: V_out(V_DD − V_in) = V_DD − V_out(V_in). Switching threshold V_M = V_DD/2 | \|V_M − V_DD/2\| ≤ 0.1% V_DD **(P)** | needs_ngspice | *planned* |
-| V-E05-2 | Monotonic VTC, rails reached | Sweep V_in | strictly decreasing beyond solver noise; output within 1% V_DD of the rails **(P)** | needs_ngspice | *planned* |
-| V-E05-3 | Direction test | Raising Vth_n raises V_M; raising \|Vth_p\| lowers V_M | sign exact | needs_ngspice | **PASS (F1 predictive-PDK card, relative only)** on ASAP7: `test_circuit_trim_asap7.py::test_real_e05_direction_and_delay_smoke` |
+| V-E05-2 | Monotonic VTC, rails reached | Sweep V_in | strictly decreasing beyond solver noise; output within 1% V_DD of the rails **(P)** | needs_ngspice | **PARTIAL (F1 predictive-PDK card, relative only)**: the guard (monotone, Vout within 10 mV of [0, VDD]) holds for the 15 E05 cases in each of TT, FF and SS (`asap7_corners_smoke.json`); the n-only -50 mV case, once a non-physical DC root, is fixed by the Vout seed and flagged otherwise (A-067; `test_circuit_trim_asap7.py::test_real_e05_minus_50mV_n_only_regression`, `test_nonphysical_dc_solution_is_flagged_not_returned`); the 1% VDD rail criterion is not tested |
+| V-E05-3 | Direction test | Raising Vth_n raises V_M; raising \|Vth_p\| lowers V_M | sign exact | needs_ngspice | **PASS (F1 predictive-PDK card, relative only)** on ASAP7 TT: `test_circuit_trim_asap7.py::test_real_e05_direction_and_delay_smoke`; same sign and a both-device slope of 1.000 in FF and SS (development runs, [`asap7_corners_smoke.json`](software/asap7_corners_smoke.json)) |
 | V-E05-4 | B0 vs B1 penalty reported with identical supply, load and input | Matched-config check (shared fields hash-equal) | exact | integration | *planned* |
 | V-E05-5 | Transient solution verification | §4 | ≤ 1% **(P)** | needs_ngspice, slow | *planned* |
 
