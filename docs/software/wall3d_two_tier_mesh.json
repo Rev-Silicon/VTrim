@@ -1,0 +1,880 @@
+{
+  "label": "F0 numerics, frozen-QF proxy, not transport; stage 2 machinery, no verdicts",
+  "is_fixture": true,
+  "classification": "assumed",
+  "geometry_nm": {
+    "width_nm": 16.0,
+    "thickness_nm": 5.0,
+    "gate_len_nm": 16.0,
+    "sd_len_nm": 20.0,
+    "gate_ox_nm": 2.337179487179487,
+    "wall_sep_nm": 2.0,
+    "hzo_nm": 10.0,
+    "isolation_nm": 10.0,
+    "metal_nm": 3.0
+  },
+  "geometry_classification": {
+    "width_nm": "assumed (v1.channel_width)",
+    "thickness_nm": "assumed (v1.channel_thickness)",
+    "gate_len_nm": "assumed (v1.channel_length; oxide, wall, film and fill z-extent = gate length: extra assumption)",
+    "gate_ox_nm": "derived (v1.logic_dielectric_physical_thickness)",
+    "wall_sep_nm": "assumed (v1.trim_logic_separation_dielectric)",
+    "hzo_nm": "assumed (v1.hzo_thickness)",
+    "isolation_nm": "assumed (v1.isolation_thickness; config defines it as the gate-envelope gap)",
+    "sd_len_nm": "assumed (no config entry; same 20 nm fixture as the single-tier pilot, short to bound the mesh)",
+    "metal_nm": "derived from v1.inter_tier_spacing (derived, H-10 proposal, no registry evidence): (spacing - t - isolation)/2 - ox = 3 nm; equals the F1 assumed 3 nm metal thickness"
+  },
+  "geometry_checks": {
+    "inter_tier_spacing_nm": 25.674358974358974,
+    "metal_nm_derived_from_spacing": 3.0,
+    "metal_nm_F1_assumed": 3.0,
+    "metal_matches_F1_assumption": true,
+    "sheet_pitch_nm": 14.999999999999998,
+    "sheet_pitch_note": "one sheet per tier: pitch is unused; consistency check only (config rule: pitch >= t_sheet + 2 t_ox + min metal fill)",
+    "sheet_pitch_ge_t_plus_2ox": true,
+    "sheet_count": 1,
+    "centre_to_centre_nm": 25.674358974358977
+  },
+  "y_levels_nm": {
+    "p_ox_bot": 0.0,
+    "p_si_bot": 2.337179487179487,
+    "p_si_top": 7.337179487179487,
+    "p_ox_top": 9.674358974358974,
+    "fill_bot": 12.674358974358974,
+    "fill_mid": 17.674358974358974,
+    "fill_top": 22.674358974358974,
+    "n_ox_bot": 25.674358974358974,
+    "n_si_bot": 28.01153846153846,
+    "n_si_top": 33.011538461538464,
+    "n_ox_top": 35.34871794871795
+  },
+  "variant": "V1",
+  "levels": [
+    {
+      "h_nm": 1.5,
+      "nodes": 11459,
+      "tets": 53952,
+      "cells": 8992,
+      "grid_cells": [
+        24,
+        28,
+        40
+      ],
+      "mesh_seconds": 0.9883826160003082,
+      "rss_estimate_MB": 352.6650234767478,
+      "under_8GB_estimate": true,
+      "checks": {
+        "regions": {
+          "fill_p": {
+            "tets": 9504,
+            "volume_nm3": 3691.7128205128197,
+            "analytic_nm3": 3691.71282051282,
+            "volume_ratio": 0.9999999999999999
+          },
+          "fill_n": {
+            "tets": 9504,
+            "volume_nm3": 3691.7128205128206,
+            "analytic_nm3": 3691.71282051282,
+            "volume_ratio": 1.0000000000000002
+          },
+          "gate_ox_p": {
+            "tets": 4320,
+            "volume_nm3": 1558.4073109796184,
+            "analytic_nm3": 1558.4073109796184,
+            "volume_ratio": 1.0
+          },
+          "gate_ox_n": {
+            "tets": 4320,
+            "volume_nm3": 1558.4073109796173,
+            "analytic_nm3": 1558.4073109796184,
+            "volume_ratio": 0.9999999999999992
+          },
+          "silicon_p": {
+            "tets": 10560,
+            "volume_nm3": 4480.0,
+            "analytic_nm3": 4480.0,
+            "volume_ratio": 1.0
+          },
+          "silicon_n": {
+            "tets": 10560,
+            "volume_nm3": 4480.000000000004,
+            "analytic_nm3": 4480.0,
+            "volume_ratio": 1.0000000000000009
+          },
+          "wall_sep_p": {
+            "tets": 576,
+            "volume_nm3": 160.0,
+            "analytic_nm3": 160.0,
+            "volume_ratio": 1.0
+          },
+          "wall_sep_n": {
+            "tets": 576,
+            "volume_nm3": 160.0000000000001,
+            "analytic_nm3": 160.0,
+            "volume_ratio": 1.0000000000000007
+          },
+          "hzo_p": {
+            "tets": 2016,
+            "volume_nm3": 800.0,
+            "analytic_nm3": 800.0,
+            "volume_ratio": 1.0
+          },
+          "hzo_n": {
+            "tets": 2016,
+            "volume_nm3": 800.0000000000006,
+            "analytic_nm3": 800.0,
+            "volume_ratio": 1.0000000000000007
+          }
+        },
+        "contacts": {
+          "drain_n": {
+            "area_nm2": 80.00000000000006,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0000000000000007
+          },
+          "drain_p": {
+            "area_nm2": 80.0,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0
+          },
+          "gate_n": {
+            "area_nm2": 741.5794871794872,
+            "analytic_nm2": 741.5794871794872,
+            "area_ratio": 1.0
+          },
+          "gate_p": {
+            "area_nm2": 741.5794871794872,
+            "analytic_nm2": 741.5794871794872,
+            "area_ratio": 1.0
+          },
+          "gatefill_n": {
+            "area_nm2": 389.3948717948718,
+            "analytic_nm2": 389.3948717948718,
+            "area_ratio": 1.0
+          },
+          "gatefill_p": {
+            "area_nm2": 389.3948717948718,
+            "analytic_nm2": 389.3948717948718,
+            "area_ratio": 1.0
+          },
+          "source_n": {
+            "area_nm2": 80.00000000000006,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0000000000000007
+          },
+          "source_p": {
+            "area_nm2": 80.0,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0
+          },
+          "trim_hzo_n": {
+            "area_nm2": 80.00000000000006,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0000000000000007
+          },
+          "trim_hzo_p": {
+            "area_nm2": 80.0,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0
+          }
+        },
+        "interfaces": [
+          "if_fill_n_fill_p",
+          "if_fill_n_gate_ox_n",
+          "if_fill_n_hzo_n",
+          "if_fill_n_wall_sep_n",
+          "if_fill_p_gate_ox_p",
+          "if_fill_p_hzo_p",
+          "if_fill_p_wall_sep_p",
+          "if_gate_ox_n_silicon_n",
+          "if_gate_ox_p_silicon_p",
+          "if_hzo_n_wall_sep_n",
+          "if_hzo_p_wall_sep_p",
+          "if_silicon_n_wall_sep_n",
+          "if_silicon_p_wall_sep_p"
+        ],
+        "worst_volume_ratio_deviation": 8.881784197001252e-16,
+        "missing_regions": []
+      }
+    },
+    {
+      "h_nm": 1.0,
+      "nodes": 27421,
+      "tets": 136512,
+      "cells": 22752,
+      "grid_cells": [
+        34,
+        38,
+        56
+      ],
+      "mesh_seconds": 2.647353505002684,
+      "rss_estimate_MB": 731.7507142310776,
+      "under_8GB_estimate": true,
+      "checks": {
+        "regions": {
+          "fill_p": {
+            "tets": 23232,
+            "volume_nm3": 3691.7128205128206,
+            "analytic_nm3": 3691.71282051282,
+            "volume_ratio": 1.0000000000000002
+          },
+          "fill_n": {
+            "tets": 23232,
+            "volume_nm3": 3691.7128205128206,
+            "analytic_nm3": 3691.71282051282,
+            "volume_ratio": 1.0000000000000002
+          },
+          "gate_ox_p": {
+            "tets": 12384,
+            "volume_nm3": 1558.4073109796184,
+            "analytic_nm3": 1558.4073109796184,
+            "volume_ratio": 1.0
+          },
+          "gate_ox_n": {
+            "tets": 12384,
+            "volume_nm3": 1558.4073109796173,
+            "analytic_nm3": 1558.4073109796184,
+            "volume_ratio": 0.9999999999999992
+          },
+          "silicon_p": {
+            "tets": 26880,
+            "volume_nm3": 4480.0,
+            "analytic_nm3": 4480.0,
+            "volume_ratio": 1.0
+          },
+          "silicon_n": {
+            "tets": 26880,
+            "volume_nm3": 4480.000000000004,
+            "analytic_nm3": 4480.0,
+            "volume_ratio": 1.0000000000000009
+          },
+          "wall_sep_p": {
+            "tets": 960,
+            "volume_nm3": 160.0,
+            "analytic_nm3": 160.0,
+            "volume_ratio": 1.0
+          },
+          "wall_sep_n": {
+            "tets": 960,
+            "volume_nm3": 160.0000000000001,
+            "analytic_nm3": 160.0,
+            "volume_ratio": 1.0000000000000007
+          },
+          "hzo_p": {
+            "tets": 4800,
+            "volume_nm3": 800.0,
+            "analytic_nm3": 800.0,
+            "volume_ratio": 1.0
+          },
+          "hzo_n": {
+            "tets": 4800,
+            "volume_nm3": 800.0000000000006,
+            "analytic_nm3": 800.0,
+            "volume_ratio": 1.0000000000000007
+          }
+        },
+        "contacts": {
+          "drain_n": {
+            "area_nm2": 80.00000000000006,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0000000000000007
+          },
+          "drain_p": {
+            "area_nm2": 80.0,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0
+          },
+          "gate_n": {
+            "area_nm2": 741.5794871794872,
+            "analytic_nm2": 741.5794871794872,
+            "area_ratio": 1.0
+          },
+          "gate_p": {
+            "area_nm2": 741.5794871794872,
+            "analytic_nm2": 741.5794871794872,
+            "area_ratio": 1.0
+          },
+          "gatefill_n": {
+            "area_nm2": 389.3948717948718,
+            "analytic_nm2": 389.3948717948718,
+            "area_ratio": 1.0
+          },
+          "gatefill_p": {
+            "area_nm2": 389.3948717948718,
+            "analytic_nm2": 389.3948717948718,
+            "area_ratio": 1.0
+          },
+          "source_n": {
+            "area_nm2": 80.00000000000006,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0000000000000007
+          },
+          "source_p": {
+            "area_nm2": 80.0,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0
+          },
+          "trim_hzo_n": {
+            "area_nm2": 80.00000000000006,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0000000000000007
+          },
+          "trim_hzo_p": {
+            "area_nm2": 80.0,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0
+          }
+        },
+        "interfaces": [
+          "if_fill_n_fill_p",
+          "if_fill_n_gate_ox_n",
+          "if_fill_n_hzo_n",
+          "if_fill_n_wall_sep_n",
+          "if_fill_p_gate_ox_p",
+          "if_fill_p_hzo_p",
+          "if_fill_p_wall_sep_p",
+          "if_gate_ox_n_silicon_n",
+          "if_gate_ox_p_silicon_p",
+          "if_hzo_n_wall_sep_n",
+          "if_hzo_p_wall_sep_p",
+          "if_silicon_n_wall_sep_n",
+          "if_silicon_p_wall_sep_p"
+        ],
+        "worst_volume_ratio_deviation": 8.881784197001252e-16,
+        "missing_regions": []
+      }
+    },
+    {
+      "h_nm": 0.6666666666666666,
+      "nodes": 89250,
+      "tets": 472896,
+      "cells": 78816,
+      "grid_cells": [
+        51,
+        58,
+        84
+      ],
+      "mesh_seconds": 6.0257355099965935,
+      "rss_estimate_MB": 1963.892694724286,
+      "under_8GB_estimate": true,
+      "checks": {
+        "regions": {
+          "fill_p": {
+            "tets": 82080,
+            "volume_nm3": 3691.7128205128197,
+            "analytic_nm3": 3691.71282051282,
+            "volume_ratio": 0.9999999999999999
+          },
+          "fill_n": {
+            "tets": 82080,
+            "volume_nm3": 3691.7128205128206,
+            "analytic_nm3": 3691.71282051282,
+            "volume_ratio": 1.0000000000000002
+          },
+          "gate_ox_p": {
+            "tets": 36864,
+            "volume_nm3": 1558.4073109796184,
+            "analytic_nm3": 1558.4073109796184,
+            "volume_ratio": 1.0
+          },
+          "gate_ox_n": {
+            "tets": 36864,
+            "volume_nm3": 1558.4073109796175,
+            "analytic_nm3": 1558.4073109796184,
+            "volume_ratio": 0.9999999999999994
+          },
+          "silicon_p": {
+            "tets": 96768,
+            "volume_nm3": 4480.0,
+            "analytic_nm3": 4480.0,
+            "volume_ratio": 1.0
+          },
+          "silicon_n": {
+            "tets": 96768,
+            "volume_nm3": 4480.000000000003,
+            "analytic_nm3": 4480.0,
+            "volume_ratio": 1.0000000000000007
+          },
+          "wall_sep_p": {
+            "tets": 3456,
+            "volume_nm3": 160.0,
+            "analytic_nm3": 160.0,
+            "volume_ratio": 1.0
+          },
+          "wall_sep_n": {
+            "tets": 3456,
+            "volume_nm3": 160.00000000000009,
+            "analytic_nm3": 160.0,
+            "volume_ratio": 1.0000000000000004
+          },
+          "hzo_p": {
+            "tets": 17280,
+            "volume_nm3": 800.0,
+            "analytic_nm3": 800.0,
+            "volume_ratio": 1.0
+          },
+          "hzo_n": {
+            "tets": 17280,
+            "volume_nm3": 800.0000000000006,
+            "analytic_nm3": 800.0,
+            "volume_ratio": 1.0000000000000007
+          }
+        },
+        "contacts": {
+          "drain_n": {
+            "area_nm2": 80.00000000000006,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0000000000000007
+          },
+          "drain_p": {
+            "area_nm2": 80.0,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0
+          },
+          "gate_n": {
+            "area_nm2": 741.5794871794872,
+            "analytic_nm2": 741.5794871794872,
+            "area_ratio": 1.0
+          },
+          "gate_p": {
+            "area_nm2": 741.5794871794872,
+            "analytic_nm2": 741.5794871794872,
+            "area_ratio": 1.0
+          },
+          "gatefill_n": {
+            "area_nm2": 389.3948717948718,
+            "analytic_nm2": 389.3948717948718,
+            "area_ratio": 1.0
+          },
+          "gatefill_p": {
+            "area_nm2": 389.39487179487185,
+            "analytic_nm2": 389.3948717948718,
+            "area_ratio": 1.0000000000000002
+          },
+          "source_n": {
+            "area_nm2": 80.00000000000006,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0000000000000007
+          },
+          "source_p": {
+            "area_nm2": 80.0,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0
+          },
+          "trim_hzo_n": {
+            "area_nm2": 80.00000000000006,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0000000000000007
+          },
+          "trim_hzo_p": {
+            "area_nm2": 80.0,
+            "analytic_nm2": 80.0,
+            "area_ratio": 1.0
+          }
+        },
+        "interfaces": [
+          "if_fill_n_fill_p",
+          "if_fill_n_gate_ox_n",
+          "if_fill_n_hzo_n",
+          "if_fill_n_wall_sep_n",
+          "if_fill_p_gate_ox_p",
+          "if_fill_p_hzo_p",
+          "if_fill_p_wall_sep_p",
+          "if_gate_ox_n_silicon_n",
+          "if_gate_ox_p_silicon_p",
+          "if_hzo_n_wall_sep_n",
+          "if_hzo_p_wall_sep_p",
+          "if_silicon_n_wall_sep_n",
+          "if_silicon_p_wall_sep_p"
+        ],
+        "worst_volume_ratio_deviation": 6.661338147750939e-16,
+        "missing_regions": []
+      }
+    }
+  ],
+  "rss_estimate_basis": "power-law fit to the single-tier probe (nodes, peak RSS) points [(1728, 84.2), (9384, 235.8), (27840, 664.7), (64086, 1807.2)]; an estimate, replaced by the measured value where a solve was run",
+  "variant_V2": {
+    "variant": "V2",
+    "levels": [
+      {
+        "h_nm": 1.5,
+        "nodes": 11459,
+        "tets": 53952,
+        "cells": 8992,
+        "grid_cells": [
+          24,
+          28,
+          40
+        ],
+        "mesh_seconds": 0.5643161269981647,
+        "rss_estimate_MB": 352.6650234767478,
+        "under_8GB_estimate": true,
+        "checks": {
+          "regions": {
+            "fill_p": {
+              "tets": 9504,
+              "volume_nm3": 3691.7128205128197,
+              "analytic_nm3": 3691.71282051282,
+              "volume_ratio": 0.9999999999999999
+            },
+            "fill_n": {
+              "tets": 9504,
+              "volume_nm3": 3691.7128205128206,
+              "analytic_nm3": 3691.71282051282,
+              "volume_ratio": 1.0000000000000002
+            },
+            "gate_ox_p": {
+              "tets": 4320,
+              "volume_nm3": 1558.4073109796184,
+              "analytic_nm3": 1558.4073109796184,
+              "volume_ratio": 1.0
+            },
+            "gate_ox_n": {
+              "tets": 4320,
+              "volume_nm3": 1558.4073109796173,
+              "analytic_nm3": 1558.4073109796184,
+              "volume_ratio": 0.9999999999999992
+            },
+            "silicon_p": {
+              "tets": 10560,
+              "volume_nm3": 4480.0,
+              "analytic_nm3": 4480.0,
+              "volume_ratio": 1.0
+            },
+            "silicon_n": {
+              "tets": 10560,
+              "volume_nm3": 4480.000000000004,
+              "analytic_nm3": 4480.0,
+              "volume_ratio": 1.0000000000000009
+            },
+            "wall_sep_p": {
+              "tets": 576,
+              "volume_nm3": 160.0,
+              "analytic_nm3": 160.0,
+              "volume_ratio": 1.0
+            },
+            "wall_sep_n": {
+              "tets": 576,
+              "volume_nm3": 160.0000000000001,
+              "analytic_nm3": 160.0,
+              "volume_ratio": 1.0000000000000007
+            },
+            "hzo_p": {
+              "tets": 2016,
+              "volume_nm3": 800.0,
+              "analytic_nm3": 800.0,
+              "volume_ratio": 1.0
+            },
+            "hzo_n": {
+              "tets": 2016,
+              "volume_nm3": 800.0000000000006,
+              "analytic_nm3": 800.0,
+              "volume_ratio": 1.0000000000000007
+            }
+          },
+          "contacts": {
+            "drain_n": {
+              "area_nm2": 80.00000000000006,
+              "analytic_nm2": 80.0,
+              "area_ratio": 1.0000000000000007
+            },
+            "drain_p": {
+              "area_nm2": 80.0,
+              "analytic_nm2": 80.0,
+              "area_ratio": 1.0
+            },
+            "gate_n": {
+              "area_nm2": 741.5794871794872,
+              "analytic_nm2": 741.5794871794872,
+              "area_ratio": 1.0
+            },
+            "gate_p": {
+              "area_nm2": 741.5794871794872,
+              "analytic_nm2": 741.5794871794872,
+              "area_ratio": 1.0
+            },
+            "gatefill_n": {
+              "area_nm2": 389.3948717948718,
+              "analytic_nm2": 389.3948717948718,
+              "area_ratio": 1.0
+            },
+            "gatefill_p": {
+              "area_nm2": 389.3948717948718,
+              "analytic_nm2": 389.3948717948718,
+              "area_ratio": 1.0
+            },
+            "source_n": {
+              "area_nm2": 80.00000000000006,
+              "analytic_nm2": 80.0,
+              "area_ratio": 1.0000000000000007
+            },
+            "source_p": {
+              "area_nm2": 80.0,
+              "analytic_nm2": 80.0,
+              "area_ratio": 1.0
+            },
+            "trim_fill_n": {
+              "area_nm2": 165.3948717948718,
+              "analytic_nm2": 165.3948717948718,
+              "area_ratio": 1.0
+            },
+            "trim_fill_p": {
+              "area_nm2": 165.3948717948718,
+              "analytic_nm2": 165.3948717948718,
+              "area_ratio": 1.0
+            },
+            "trim_hzo_n": {
+              "area_nm2": 80.00000000000006,
+              "analytic_nm2": 80.0,
+              "area_ratio": 1.0000000000000007
+            },
+            "trim_hzo_p": {
+              "area_nm2": 80.0,
+              "analytic_nm2": 80.0,
+              "area_ratio": 1.0
+            }
+          },
+          "interfaces": [
+            "if_fill_n_fill_p",
+            "if_fill_n_gate_ox_n",
+            "if_fill_n_hzo_n",
+            "if_fill_n_wall_sep_n",
+            "if_fill_p_gate_ox_p",
+            "if_fill_p_hzo_p",
+            "if_fill_p_wall_sep_p",
+            "if_gate_ox_n_silicon_n",
+            "if_gate_ox_p_silicon_p",
+            "if_hzo_n_wall_sep_n",
+            "if_hzo_p_wall_sep_p",
+            "if_silicon_n_wall_sep_n",
+            "if_silicon_p_wall_sep_p"
+          ],
+          "worst_volume_ratio_deviation": 8.881784197001252e-16,
+          "missing_regions": []
+        }
+      }
+    ],
+    "rss_estimate_basis": "power-law fit to the single-tier probe (nodes, peak RSS) points [(1728, 84.2), (9384, 235.8), (27840, 664.7), (64086, 1807.2)]; an estimate, replaced by the measured value where a solve was run"
+  },
+  "measured_solve_cost": [
+    {
+      "status": "converged",
+      "variant": "V1",
+      "h_nm": 1.5,
+      "nodes": 11459,
+      "tets": 53952,
+      "import_seconds": 0.7058906339952955,
+      "equilibrium_solve_seconds": 95.70800676500221,
+      "first_solve_seconds": 84.5686418050027,
+      "post_solve_max_dpsi_V": 1.1102230246251565e-16,
+      "coupling_diagnostics": [
+        {
+          "region": "silicon_n",
+          "tets": 10560,
+          "volume_ratio": 1.0000000000000007,
+          "node_volume_ratio": 1.0000000000000007,
+          "negative_edges": 0,
+          "edges": 14307
+        },
+        {
+          "region": "gate_ox_n",
+          "tets": 4320,
+          "volume_ratio": 0.9999999999999984,
+          "node_volume_ratio": 0.9999999999999984,
+          "negative_edges": 0,
+          "edges": 6416
+        },
+        {
+          "region": "wall_sep_n",
+          "tets": 576,
+          "volume_ratio": 0.9999999999999991,
+          "node_volume_ratio": 0.9999999999999991,
+          "negative_edges": 0,
+          "edges": 930
+        },
+        {
+          "region": "hzo_n",
+          "tets": 2016,
+          "volume_ratio": 0.9999999999999992,
+          "node_volume_ratio": 0.9999999999999992,
+          "negative_edges": 0,
+          "edges": 2855
+        },
+        {
+          "region": "fill_n",
+          "tets": 9504,
+          "volume_ratio": 0.9999999999999998,
+          "node_volume_ratio": 0.9999999999999998,
+          "negative_edges": 0,
+          "edges": 12680
+        },
+        {
+          "region": "silicon_p",
+          "tets": 10560,
+          "volume_ratio": 1.0000000000000004,
+          "node_volume_ratio": 1.0000000000000004,
+          "negative_edges": 0,
+          "edges": 14307
+        },
+        {
+          "region": "gate_ox_p",
+          "tets": 4320,
+          "volume_ratio": 1.0000000000000013,
+          "node_volume_ratio": 1.0000000000000013,
+          "negative_edges": 0,
+          "edges": 6416
+        },
+        {
+          "region": "wall_sep_p",
+          "tets": 576,
+          "volume_ratio": 1.0000000000000002,
+          "node_volume_ratio": 1.0000000000000002,
+          "negative_edges": 0,
+          "edges": 930
+        },
+        {
+          "region": "hzo_p",
+          "tets": 2016,
+          "volume_ratio": 0.9999999999999994,
+          "node_volume_ratio": 0.9999999999999994,
+          "negative_edges": 0,
+          "edges": 2855
+        },
+        {
+          "region": "fill_p",
+          "tets": 9504,
+          "volume_ratio": 0.9999999999999998,
+          "node_volume_ratio": 0.9999999999999998,
+          "negative_edges": 0,
+          "edges": 12680
+        }
+      ],
+      "peak_rss_MB": 276.3828125,
+      "total_seconds": 97.9024154170038
+    },
+    {
+      "status": "converged",
+      "variant": "V1",
+      "h_nm": 1.0,
+      "nodes": 27421,
+      "tets": 136512,
+      "import_seconds": 6.356721493000805,
+      "equilibrium_solve_seconds": 696.9204369409999,
+      "first_solve_seconds": 641.1140405080005,
+      "post_solve_max_dpsi_V": 1.1102230246251565e-16,
+      "coupling_diagnostics": [
+        {
+          "region": "silicon_n",
+          "tets": 26880,
+          "volume_ratio": 0.9999999999999987,
+          "node_volume_ratio": 0.9999999999999988,
+          "negative_edges": 0,
+          "edges": 35205
+        },
+        {
+          "region": "gate_ox_n",
+          "tets": 12384,
+          "volume_ratio": 1.0000000000000029,
+          "node_volume_ratio": 1.000000000000003,
+          "negative_edges": 0,
+          "edges": 17105
+        },
+        {
+          "region": "wall_sep_n",
+          "tets": 960,
+          "volume_ratio": 0.9999999999999984,
+          "node_volume_ratio": 0.9999999999999987,
+          "negative_edges": 0,
+          "edges": 1509
+        },
+        {
+          "region": "hzo_n",
+          "tets": 4800,
+          "volume_ratio": 0.9999999999999989,
+          "node_volume_ratio": 0.9999999999999989,
+          "negative_edges": 0,
+          "edges": 6501
+        },
+        {
+          "region": "fill_n",
+          "tets": 23232,
+          "volume_ratio": 0.9999999999999991,
+          "node_volume_ratio": 0.999999999999999,
+          "negative_edges": 0,
+          "edges": 30051
+        },
+        {
+          "region": "silicon_p",
+          "tets": 26880,
+          "volume_ratio": 0.9999999999999981,
+          "node_volume_ratio": 0.9999999999999983,
+          "negative_edges": 0,
+          "edges": 35205
+        },
+        {
+          "region": "gate_ox_p",
+          "tets": 12384,
+          "volume_ratio": 1.0000000000000018,
+          "node_volume_ratio": 1.000000000000002,
+          "negative_edges": 0,
+          "edges": 17105
+        },
+        {
+          "region": "wall_sep_p",
+          "tets": 960,
+          "volume_ratio": 0.9999999999999982,
+          "node_volume_ratio": 0.9999999999999982,
+          "negative_edges": 0,
+          "edges": 1509
+        },
+        {
+          "region": "hzo_p",
+          "tets": 4800,
+          "volume_ratio": 0.9999999999999984,
+          "node_volume_ratio": 0.9999999999999984,
+          "negative_edges": 0,
+          "edges": 6501
+        },
+        {
+          "region": "fill_p",
+          "tets": 23232,
+          "volume_ratio": 0.9999999999999991,
+          "node_volume_ratio": 0.9999999999999991,
+          "negative_edges": 0,
+          "edges": 30051
+        }
+      ],
+      "peak_rss_MB": 625.76953125,
+      "total_seconds": 716.9068472689978
+    }
+  ],
+  "status": "done",
+  "wall_seconds": 828.519017724997,
+  "provenance": {
+    "git_commit": "501ebd0350cc5067a4e88745db444dff062d5b1b",
+    "git_commit_source": "env VTRIM_GIT_COMMIT",
+    "git_dirty": false,
+    "config": {
+      "mode": "two_tier",
+      "variant": "V1"
+    },
+    "config_sha256": "7bc0f60c91b65f58857442b31452e5a2ace867924140d279d43ded9b23f02cd6",
+    "run_env": {
+      "python": "3.12.13",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "machine": "x86_64",
+      "cpu_count": 8,
+      "backends": {
+        "gmsh": {
+          "available": true,
+          "version": "4.15.2"
+        },
+        "devsim": {
+          "available": true,
+          "version": "2.12.0"
+        }
+      },
+      "numpy": "2.5.5"
+    }
+  }
+}
