@@ -66,6 +66,8 @@ Per-experiment state (E01–E10) is on the status board in [ROADMAP.md](ROADMAP.
 
 3D wall stage 2 machinery (two-tier geometry, Tier P cross-coupling observables) exists; F0 fixture; no verdict; V2/V1-C need a pre-registered config extension. See `tcad/devsim/wall3d_two_tier.py`, A-063 in [ASSUMPTIONS.md](ASSUMPTIONS.md), PR #74.
 
+F1 gate stack (A-064): the F1 cross-section behind E01, E03 and E07 to E10 now uses the config two-layer stack (SiO2 IL 0.35 nm assumed + HfO2, EOT 0.66 nm) instead of 2.337 nm of HfO2 (EOT 0.365 nm). K_psi[n,trim_n] rises 32% (0.721 to 0.952 V m^2/C) and alpha_g falls 0.7%; dimensionless E07/E08 results are unchanged, absolute volts scale by about 1.33. The z-y (M1, route P) and 3D wall models keep their own stacks. See [GATE_STACK_AUDIT.md](software/GATE_STACK_AUDIT.md).
+
 ## 5. Fidelity classes and the evidence ladder
 
 **Fidelity** (enum `Fidelity` in `src/vtrim/core/results.py`). A pipeline result carries the lowest fidelity of any stage that produced it.

@@ -3,25 +3,40 @@
 Geometry: H-10 V1 values where they exist (width, sheet thickness, oxide, isolation, film,
 trim-channel separation); metal thickness and padding have no H-10 entry (assumed). Relative
 permittivities are assumed (configs/materials).
+
+Gate dielectric (A-064): a two-layer stack, SiO2 interlayer (adjacent to the channel) plus
+HfO2, whose thicknesses and permittivities are read from configs/devices/V1.yaml and
+configs/materials/ by :mod:`vtrim.device.gate_stack` (total 2.337 nm, EOT 0.66 nm). Before A-064 the
+whole 2.337 nm was HfO2 (EOT 0.365 nm); that behaviour is reachable only with
+``single_layer=True`` (before/after comparison and its test).
 """
 
 from __future__ import annotations
 
 import functools
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
 
+from vtrim.device.gate_stack import GateStack, gate_stack, material_eps
 from vtrim.device.geometry import CrossSectionDimensions, TrimWall
 from vtrim.device.mesh import RectilinearMesh, build_cfet_mesh
 from vtrim.electrostatics.coupling import CouplingResult, extract_coupling
 
 NM = 1e-9
 EPS0 = 8.8541878128e-12
-DIMS = CrossSectionDimensions(16 * NM, 5 * NM, 2.337e-9, 3 * NM, 10 * NM, 10 * NM)
+STACK: GateStack = gate_stack("V1")  # config-derived IL + HfO2 (EOT = config EOT, checked)
+DIMS = CrossSectionDimensions(
+    16 * NM, 5 * NM, STACK.physical_thickness_m, 3 * NM, 10 * NM, 10 * NM, STACK.il_thickness_m
+)
 WALL = TrimWall(2 * NM, 10 * NM)
-EPS_R: dict[str, float] = {"si": 11.7, "hfo2": 25.0, "sio2": 3.9, "hzo": 30.0}
+EPS_R: dict[str, float] = {
+    "si": material_eps("si"),
+    "hfo2": STACK.hfo2_eps_r,
+    "sio2": STACK.il_eps_r,
+    "hzo": material_eps("hzo"),
+}
 LEVELS = (4, 8, 16)  # mesh-refinement study, ratio 2 ((2, 4, 8) is non-monotone and fails)
 REFINEMENT_RATIO = 2.0
 GCI_LIMIT = 0.02  # V-E01-13 pass limit (<= 2%)
@@ -38,9 +53,13 @@ def eps_r_table(overrides: dict[str, float] | None = None) -> dict[str, float]:
     return table
 
 
-def build_mesh(sub: int, eps_r: dict[str, float] | None = None) -> tuple[RectilinearMesh, Any]:
+def build_mesh(
+    sub: int, eps_r: dict[str, float] | None = None, *, single_layer: bool = False
+) -> tuple[RectilinearMesh, Any]:
+    """F1 V1 cross-section. ``single_layer`` restores the pre-A-064 all-HfO2 dielectric."""
     table = eps_r or EPS_R
-    mesh = build_cfet_mesh("V1", DIMS, upper_tier="n", wall=WALL, subdivisions=sub)
+    dims = replace(DIMS, gate_interlayer_m=0.0) if single_layer else DIMS
+    mesh = build_cfet_mesh("V1", dims, upper_tier="n", wall=WALL, subdivisions=sub)
     ids = mesh.geometry.region_ids.reshape(mesh.y_edges_m.size - 1, mesh.x_edges_m.size - 1)
     eps = np.vectorize(lambda r: table.get(mesh.geometry.materials[int(r)], 3.9) * EPS0)(ids)
     return mesh, eps
