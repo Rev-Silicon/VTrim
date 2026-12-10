@@ -105,7 +105,7 @@ Definitions (mine; the paper text I read does not define its extraction):
 `DIBL = (|Vtlin| - |Vtsat|) / 0.65 V`. `SS` from Icrit/100 to Icrit/10 on the 0.7 V curve with k = 100 (mV/decade).
 Vth_p is signed negative. The extraction criterion in the paper is not stated, so I report Vt for k = 1, 10, 100, 1000.
 
-| Model (per fin) | Idsat (uA) | Ioff (nA) | Ion/Ioff | Vtsat k=1 (V) | Vtsat k=10 (V) | Vtlin k=10 (V) | DIBL k=10 (mV/V) | SS (mV/dec) |
+| Model (per fin) | Idsat (uA) | Ioff (nA) | Ion/Ioff | Vtsat k=1 (V) (post-hoc criterion, not evidence) | Vtsat k=10 (V) | Vtlin k=10 (V) | DIBL k=10 (mV/V) | SS (mV/dec) |
 |---|---|---|---|---|---|---|---|---|
 | nmos_slvt | 48.59 | 1.23 | 3.9e4 | 0.027 | 0.089 | 0.105 | 24.7 | 61.8 |
 | nmos_lvt | 42.84 | 0.124 | 3.5e5 | 0.089 | 0.151 | 0.167 | 24.4 | 61.7 |
@@ -144,7 +144,7 @@ consistent with the simulated magnitudes. The paper gives no Vt current or Idsat
 | PMOS DIBL, RVT (mV/V) | 30.36 | 34.6 (k = 10), 34.8 (k = 1) | |
 | NMOS / PMOS SS, RVT (mV/dec) | 63.03 / 64.48 | 61.7 / 62.3 (my window) | |
 
-Reading: Idsat is 4 to 8 percent below the paper's, uniformly. Ioff agrees within a factor of about 2 for all flavours except NMOS SRAM (5x above the paper's 0.001 nA).
+Reading: Idsat is about 4 to 9 percent below the paper's, uniformly. Ioff agrees within a factor of about 2 for all flavours except NMOS SRAM (5x above the paper's 0.001 nA).
 The k = 1 current is the closest of my four criteria to the paper's Vt, but I chose it after seeing the results. It is **not** evidence that the paper used it.
 The ~5 percent Idsat deficit and the Ioff differences are consistent with, but not shown to be caused by, running 107 cards on 111.0.0 (or by differing extraction definitions). No attribution is made.
 
@@ -153,6 +153,7 @@ The ~5 percent Idsat deficit and the Ioff differences are consistent with, but n
 - DC transfer, Vin 0 to 0.7 V in 5 mV steps: **monotone non-increasing**, Vout = 0.700 V at Vin = 0 and 9.4e-8 V at Vin = 0.7 V.
   Switching point (Vout = VDD/2) at Vin = 0.347 V, peak |gain| 34.0. The switching point is below VDD/2 because the equal-fin pFET is weaker (Idsat ratio about 0.88 in Table above).
 - Transient, input 0 to 0.7 V, 10 ps edges, 1 fF load on the output, 400 ps period: tpHL = 8.6 ps, tpLH = 9.8 ps (50 percent to 50 percent). Output swings from -17 mV to 719 mV (gate-drain coupling overshoot).
+  **All delay and energy numbers from these cards are F1, uncertain by an unquantified C-V difference (`capmod` in 107 vs 111's always-on accumulation charge), and for relative use only.**
   This only shows the circuit works; no parasitic wiring is modelled, so the delays are not a performance claim.
 
 ## Caveats

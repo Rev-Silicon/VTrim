@@ -53,6 +53,16 @@ def test_transform_changes_only_model_headers() -> None:
     assert [ln for ln in out.splitlines() if ln.startswith("+")] == body_in
 
 
+def test_whole_file_differs_only_in_model_headers() -> None:
+    out, _ = rac.to_osdi_card(SYNTH)
+    a, b = SYNTH.splitlines(), out.splitlines()
+    assert len(a) == len(b)
+    for x, y in zip(a, b, strict=True):
+        if x != y:
+            assert x.lower().startswith(".model") and y.startswith(".model")
+            assert x.split()[1] == y.split()[1]
+
+
 def test_transform_rejects_unexpected_card() -> None:
     with pytest.raises(ValueError):
         rac.to_osdi_card(".model m nmos level = 54\n")
