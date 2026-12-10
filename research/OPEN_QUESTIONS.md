@@ -53,7 +53,7 @@ Priority: **P1** blocks a gate or a model, **P2** affects a figure or claim, **P
 
 | ID | P | Question | Why it matters | Raised in | Status |
 |---|---|---|---|---|---|
-| Q-CIR-01 | P1 | Can BSIM-CMG's `DELVTRAND` be set per instance in ngspice, and what are the signs of `DELVTRAND` and `delvto` for p-type devices? | This is how mismatch and trim get injected per transistor. A sign error flips the result. | COMPACT_MODEL, METHODOLOGY | open |
+| Q-CIR-01 | P1 | Can BSIM-CMG's `DELVTRAND` be set per instance in ngspice, and what are the signs of `DELVTRAND` and `delvto` for p-type devices? | This is how mismatch and trim get injected per transistor. A sign error flips the result. | COMPACT_MODEL, METHODOLOGY | answered (2026-12-09) for `DELVTRAND` on the ASAP7 cards, see Answers; `delvto` (BSIM3/4) not tested |
 | Q-CIR-02 | P1 | Do the Ubuntu-apt and Windows ngspice builds support OSDI, and which ngspice version is needed to load BSIM-CMG 111.2.1? | Decides whether the BSIM-CMG path is usable in CI and on Windows. | COMPACT_MODEL | open |
 | Q-CIR-03 | P1 | Do the ASAP7 v107 model cards run with the BSIM-CMG version available via OSDI? | The planned realistic model-card path. | METHODOLOGY | answered (2026-12-09): runs with caveats, see Answers |
 | Q-CIR-04 | P2 | What are the licences of PTM cards, the BSIM-CMG use agreement and OpenVAF, and is OpenVAF still maintained? | Determines what can be committed and redistributed. | METHODOLOGY, COMPACT_MODEL | open |
@@ -102,6 +102,13 @@ Priority: **P1** blocks a gate or a model, **P2** affects a figure or claim, **P
 ## Answers
 
 <!-- Add answers here using the template above, newest first. -->
+
+### Q-CIR-01 — answer (2026-12-09, engineer agent; Tier 2 evidence, awaiting lead approval)
+**Answer:** Yes. `DELVTRAND` is accepted per instance (`N1 ... nmos_rvt NFIN=1 DELVTRAND=0.05`) by ngspice 45.2 with our BSIM-CMG 111.0.0 OSDI, and it moves the extracted threshold exactly. Signs, with Vth signed (ADR 0005, Vth_p < 0): n gives `Vth_new = Vth_old - DELVTRAND` (slope -1.0000), p gives `Vth_new = Vth_old + DELVTRAND` (slope +1.0000). So the VTrim mapping is `DELVTRAND = -polarity * dVth`; the sign differs between n and p. Linear to < 3e-6 mV over +-100 mV, 9 points, RVT, 1 fin, TT, |Vds| = 0.05 V, constant-current criterion k = 100 as in #69. The series-gate-source fallback also works (`Vs = -dVth` for both) and is "DC-equivalent only". The BSIM3/BSIM4 `delvto` sign was not tested (no such card here).
+**Evidence:** [ASAP7_TRIM_INJECTION.md](../docs/software/ASAP7_TRIM_INJECTION.md) and `docs/software/asap7_delvtrand_report.json` from `tcad/compact/verify_delvtrand.py`; the only ngspice warnings are the four known ignored card parameters (`version`, `coremod`, `capmod`, `nseg`).
+**Confidence:** high for ASAP7 RVT on this OSDI build (exact by construction: the model adds `DELVTRAND` to the gate drive); not evidence that a real polarization shift behaves as a pure gate-drive offset (A-058).
+**Changes made:** `src/vtrim/circuit/asap7.py` (mapping, deck lines), E04, E05, E10 wired (A-063, A-064), METHODOLOGY 8.2 and COMPACT_MODEL updated.
+**Follow-ups:** the transient difference between `DELVTRAND` and the series source (COMPACT_MODEL "method G" check) is untested; FF and SS corners and other flavours not run.
 
 ### Q-CIR-03 — answer (2026-12-09, engineer agent; Tier 2 evidence, awaiting lead approval)
 **Answer:** Partly yes, runs with caveats. The ASAP7 `7nm_{TT,FF,SS}_160803.pm` cards (BSIM-CMG **107.0.0**, HSPICE `level = 72`) load and simulate in ngspice 45.2 with our BSIM-CMG **111.0.0** OSDI after a mechanical `.model` header rewrite (`level = 72` to `bsimcmg_va type=+/-1`). All 24 models give finite DC results. ngspice ignores four card parameters (`version`, `coremod`, `capmod`, `nseg`). `capmod = 0` hides a real 107 vs 111 difference (111 always includes accumulation capacitance for `bulkmod = 1`), which is unquantified. RVT Idsat per fin is 35.4 uA (N) and 31.1 uA (P) at VDD = 0.7 V, within 4 to 8 percent below Clark et al. 2016 Tables 3 and 4. A 2-fin RVT inverter has a monotone DC transfer and delays of 8.6 / 9.8 ps at 1 fF. ASAP7 is a FinFET predictive PDK, not CFET, so it supports relative, scenario-level comparisons only (R-09). It is not yet wired into E04, E05 or E10.

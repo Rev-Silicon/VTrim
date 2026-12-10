@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from vtrim.core.results import Fidelity
-from vtrim.experiments import e01, e03, e07, e08, e09, e10
+from vtrim.experiments import e01, e03, e04, e05, e07, e08, e09, e10
 
 
 @dataclass(frozen=True)
@@ -81,8 +81,35 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
             "Transistor characterization",
             "Id-Vg / Id-Vd, extraction criterion and fit error",
             "C",
+            "vtrim.experiments.e04:run",
+            is_fixture=True,
+            notes=(
+                "E04 label: F1 predictive-PDK card, relative only (ASAP7 RVT FinFET card on "
+                "BSIM-CMG 111 OSDI; not CFET, not calibrated, R-09); manifest fidelity is kept "
+                "at the lowest rung because the ladder has no compact-card level",
+                "E04 trim enters as DELVTRAND (A-063; n: -1, p: +1 V/V, verified, Q-CIR-01) or "
+                "mode=series_gate (DC-equivalent only); input card=level1 is the F0 synthetic "
+                "reference path (no subthreshold current, no Ioff); not experiment evidence",
+            ),
+            sweepable=e04.SWEEPABLE,
         ),
-        ExperimentSpec("E05", "Inverter", "VTC, switching delay, energy, B0/B1 penalty", "C"),
+        ExperimentSpec(
+            "E05",
+            "Inverter",
+            "VTC, switching delay, energy, B0/B1 penalty",
+            "C",
+            "vtrim.experiments.e05:run",
+            is_fixture=True,
+            notes=(
+                "E05 label: F1 predictive-PDK card, relative only (ASAP7 RVT FinFET inverter, "
+                "BSIM-CMG 111 OSDI; not CFET, not calibrated, R-09)",
+                "E05 delay carries the capmod caveat (cards set capmod=0, a 107-only switch; "
+                "111 includes accumulation charge; size not quantified): use relative to t=0 only",
+                "E05 per-device signed shifts via DELVTRAND (A-063); load is an assumed input "
+                "with no default (delays are None without it); B0/B1 penalty not built here",
+            ),
+            sweepable=e05.SWEEPABLE,
+        ),
         ExperimentSpec(
             "E06",
             "Sense amplifier",
@@ -182,9 +209,13 @@ EXPERIMENTS: dict[str, ExperimentSpec] = {
                 "E10 reuses E08's paired draws; mapping_status unvalidated_mapping inherited; "
                 "F1-informed F0 fixture, not experiment evidence; NO pass/fail verdict (H-06 "
                 "thresholds open; tolerance is E08's assumed TOL_FRAC * R)",
-                "E10 iso-offset area uses an ASSUMED Pelgrom form (A-061); delay, energy, "
-                "leakage, programming energy and area proxy are unavailable (None) at F0; "
-                "programming time needs the explicit pulse_width_s input",
+                "E10 iso-offset area uses an ASSUMED Pelgrom form (A-061); programming energy "
+                "and area proxy are unavailable (None); programming time needs the explicit "
+                "pulse_width_s input",
+                "E10 delay, energy, leakage: only with the explicit inv_load_F input, from an "
+                "ASAP7 inverter table (F1 predictive-PDK card, relative only; A-063, A-064: "
+                "offset mapped to dVth of the NMOS; capmod caveat on delay and energy; "
+                "out-of-table offsets are None); None otherwise, with a status label",
             ),
             aggregate="vtrim.experiments.e10:aggregate",
             sweepable=e10.SWEEPABLE,
