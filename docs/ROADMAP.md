@@ -67,7 +67,7 @@ Workstreams run in parallel. **Physics validation is the critical path.** The la
 | #67 | CF-ISPP probes both polarities before declaring saturation | merged |
 | #68 | 3D wall pilot, Tier P: V1 NOT MET, B2 NOT MET, B1 MET (informational) | merged |
 | #69 | Q-CIR-03: ASAP7 cards on BSIM-CMG OSDI (evidence) | merged |
-| #70 | 3D diagnostics (per the project lead; the 3D diagnostic reports on main are `wall3d_crosscheck_report.json` and `wall3d_pilot_tight_recheck.json`) | merged |
+| #70 | 3D diagnostics | merged to the wrong base; being ported to main (port PR pending) |
 | #71 | E02 ferroelectric model run target (F0 fixture) | merged |
 | #72 | `vtrim reproduce` (Tier 1) | merged |
 | #73 | `run_purpose` and `profile` manifest fields, RunManifest 0.3.0 (draft contract, lead approval pending) | merged |

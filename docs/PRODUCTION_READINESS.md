@@ -2,7 +2,7 @@
 
 > **Tier 2 (contains a go/no-go recommendation; needs lead approval).**
 >
-> **Status: items 3 to 14 refreshed 2026-12-10 against main at 322963b (PRs #59 to #77); the item-15 no-go and the Recommendation section below are unchanged from 2026-12-07. Production runs are not authorized.** No VTrim scientific result exists. Every artifact is a fixture or an assumed-input scenario, and simulation is not experimental validation. It restates what merged PRs and docs already say and adds no new result.
+> **Status: items 3 to 14 refreshed 2026-12-10 against main at 322963b (PRs #59 to #77); the item-15 no-go is unchanged; the Recommendation facts were corrected, its conclusion was not. Production runs are not authorized.** No VTrim scientific result exists. Every artifact is a fixture or an assumed-input scenario, and simulation is not experimental validation. It restates what merged PRs and docs already say and adds no new result.
 
 **Where the 15 items come from.** No explicit 15-item list exists in ROADMAP.md, SETUP.md, ADR 0004 or VALIDATION.md. The list below was supplied by the project orchestrator.
 
@@ -12,9 +12,9 @@
 
 | Status | Count | Items |
 |---|---|---|
-| Ready | 3 | 1, 2, 7 |
+| Ready | 4 | 1, 2, 7, 9 |
 | Partial | 9 | 3, 4, 5, 6, 8, 10, 11, 12, 13 |
-| Not ready | 3 | 9, 14, 15 |
+| Not ready | 2 | 14, 15 |
 
 ## Items
 
@@ -28,7 +28,7 @@
 | 6 | Fidelity levels per experiment | partial | E01 F1; E02 F0 (#71); E03 F1, mapping unvalidated; E04 and E05 labelled F1 predictive-PDK card, relative only, with the manifest fidelity kept at the lowest rung (level-1 option F0; #77); E06 F0; E07 to E10 F0 (F1-informed) fixtures on an unvalidated mapping (#46, #57, #61, #65); E10 delay, energy and leakage use the same F1 predictive-PDK card, relative only, when a load is supplied (#77). No F2 or F3 result. Labels per [ROADMAP.md](ROADMAP.md) experiment table. |
 | 7 | Executor and parallelism | ready | `SerialExecutor` and `ProcessExecutor` (spawn, serial-identical results, per-job timeouts and worker-death statuses), reachable by `--executor process --max-workers N` (#45, #50). Limit: a hung job's thread cannot be killed. Not tested on a cluster or scheduler (H-09). |
 | 8 | Run manifests and reproducibility | partial | RunManifest 0.2.0 and 0.3.0 record config hash, seeds and environment (#15, #17). `vtrim reproduce <run_dir>` (#72) re-runs from the recorded seed, samples, overrides, executor settings and config hash, then diffs status, metrics and `outputs/` (exit 0 identical, 1 differs, 2 cannot reproduce) and reports environment drift ([SETUP.md](SETUP.md)). Gaps: the config path and the sweep axes are not recorded, and the re-run does not link back to the original. Reference snapshots are tied to one ngspice version (SETUP.md). Clean-checkout rerun is a G6 task. |
-| 9 | Run-purpose and profile manifest fields | not ready | Merged as a draft contract change (RunManifest 0.3.0, #73; migration-log row marked pending human review in [INTERFACES.md](INTERFACES.md)). It still awaits the project lead's explicit approval (AGENTS.md, Tier 2), so the contract is not accepted. New runs record `run_purpose` and `profile`; legacy 0.2.0 manifests read with both `None`. `--purpose production` is refused without a recorded approval reference, which does not change the no-go in item 15. |
+| 9 | Run-purpose and profile manifest fields | ready | Merged and lead-approved (RunManifest 0.3.0, #73; INTERFACES.md migration log: approved by project lead 2026-12-09). New runs record `run_purpose` and `profile`; legacy 0.2.0 manifests read with both `None`. `--purpose production` is refused without a recorded approval reference, which does not change the no-go in item 15. |
 | 10 | Failure accounting | partial | Failures are statuses with null metrics, never zero. E07 lists nonconverged samples as failed cases (sample 6 `verify_failed`; run status partial) and refuses to run when `downstream_use_allowed` is false (#46). E08 lists nonconverged variants as failed cases and keeps failures in every denominator (success rate = successes / requested, #57), and the E07 controller probes both polarities before declaring saturation (#67). A run whose job flags itself partial, or whose property checks are vacuous, rolls up to PARTIAL rather than PASSED (#75; E02 flags vacuous checks). The preliminary E07 results keep failures in every denominator: 943 of 1000 converged, 57 failures (PRELIMINARY_RESULTS.md, #58). Fleet-wide failure accounting across E08 to E10 is not shown here. |
 | 11 | Known numerical issues | partial | DEVSIM raises a spurious `Uncaught FPE` on AVX-512 runners; mitigated in CI by `GLIBC_TUNABLES` ([software/DEVSIM_FPE.md](software/DEVSIM_FPE.md), #48). Mesh scale exactly 2/3 triggers a DEVSIM FPE (#52). Obtuse triangles are flagged by the Gmsh preflight, which is obtuse-only and not a Delaunay check (#44). The 313x conservation residual in #39 and #51 is undiagnosed. The 3D diagnostic reports (`docs/software/wall3d_crosscheck_report.json`, `wall3d_pilot_tight_recheck.json`) found no disagreement above 8.3 mV at the probe points between two meshes, trend not established, and identical results at tight Newton tolerances; neither resolves the W2 mesh failure. ASAP7 E05 delays carry the capmod caveat (ASAP7_BSIMCMG.md). |
 | 12 | Resource estimates | partial | Measured on WSL2, one core: full z–y study about 6 min (#39 PR body); follow-ups a 114 s, b about 185 s, c about 11 s, d 227 s (#51 PR body, "Runtimes"). Slow tests 209 s (#39 PR body). No estimate exists for E08 at scale or the target compute platform (H-09). The 3D two-tier smoke report records measured per-solve times and peak memory (`wall3d_two_tier_smoke.json`); it is a single-machine smoke, not a scale estimate. |
@@ -41,15 +41,15 @@
 **No-go for production runs.** Reasons, all from the items above:
 
 1. G3 is not met, so the K to ΔVth mapping cannot support downstream claims (#52).
-2. E08 to E10 do not exist, so the paired comparison that the central claim needs cannot be run.
-3. Inputs are assumed, and seven are unresolved (item 5).
+2. E08 to E10 are built only as F0 fixtures on an unvalidated mapping, with no verdict (H-06 open), so they give no evidence for the central claim (#57, #61, #65).
+3. Inputs are assumed (62 assumed, 10 derived, 2 literature; none measured or calibrated), and one config value is unresolved (item 5).
 4. No F2 or F3 evidence exists.
 
-Fixture and sensitivity runs may continue, each labelled with its fidelity. Conditions to revisit: a wall-film check that passes or a documented failure with the consequence stated; E08 to E10 merged and reviewed; the tau model form and `sheet_pitch` values chosen; the manifest purpose and profile fields approved by the project lead; `vtrim reproduce` implemented and a clean-checkout rerun recorded.
+Fixture and sensitivity runs may continue, each labelled with its fidelity. Conditions to revisit: a wall-film check that passes (the 3D Tier P pilot for V1 is NOT MET, #68; Tier T not merged) or a documented failure with the consequence stated; E08 to E10 reviewed against sourced inputs and frozen thresholds (H-06); the stand-alone tau resolved or formally dropped; a clean-checkout rerun recorded (the manifest purpose and profile fields, #73, and `vtrim reproduce`, #72, are done).
 
 ## Limitations of this report
 
 - Statuses are the writer's reading of merged PRs and docs. The reviewer has not yet signed off.
 - The list of 15 items is not drawn from a repo-defined standard.
 - Item 8: whether RunManifest 0.2.0 fields are sufficient for a full rerun was not tested here.
-- The 2026-12-10 refresh updates items 3 to 14 only. Item 15 and the Recommendation section were deliberately left as written on 2026-12-07, so some of their wording (for example that E08 to E10 do not exist) is stale and needs a separate lead-approved revision.
+- The 2026-12-10 refresh corrects facts in items 3 to 14 and in the Recommendation reasons and conditions. The no-go conclusion and item 15 are unchanged.
